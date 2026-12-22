@@ -1,0 +1,32 @@
+<!--
+title: IO 中的设计模式（io-design-patterns）
+date: 2026-12-22
+summary: 装饰器模式在 IO 中怎么体现？为什么不用继承？
+tags: [Java, IO]
+-->
+
+<h2 id="q-321">装饰器模式在 IO 中怎么体现？为什么不用继承？</h2>
+
+<p><strong>解答：</strong>装饰器模式<strong>在不改变原有对象的情况下拓展其功能</strong>，通过<strong>组合替代继承</strong>，在继承关系复杂的场景（IO 的类层次就是典型）更实用。字节流中 <code>FilterInputStream</code>（输入）和 <code>FilterOutputStream</code>（输出）是装饰器核心，分别用于增强 <code>InputStream</code>/<code>OutputStream</code> 子类：<code>BufferedInputStream</code>、<code>DataInputStream</code> 都是 <code>FilterInputStream</code> 的子类，<code>BufferedOutputStream</code>、<code>DataOutputStream</code> 都是 <code>FilterOutputStream</code> 的子类。典型用法 <code>new BufferedInputStream(new FileInputStream(&quot;input.txt&quot;))</code>——<code>BufferedInputStream</code> 构造函数接收一个 <code>InputStream</code>，即被装饰对象。不用继承（如直接造 <code>BufferedFileInputStream</code>）的原因是：功能组合会爆炸（缓冲 + 数据转换 + 字符编码等组合），而装饰器可以在运行时按需叠加、任意组合。</p>
+
+<p><strong>追问：</strong>装饰器和代理模式的区别是什么？</p>
+
+<p><strong>追问解答：</strong>两者都可包装相同接口，区别主要在意图：装饰器按层叠方式增强已有对象能力，如 BufferedInputStream 加缓冲；代理控制对对象的访问或生命周期，如远程代理、权限代理。实现形态可能相同，不能仅靠是否持有委托对象区分；关注对象创建、调用转发与新增行为的责任。</p>
+
+<h2 id="q-322">适配器模式在 IO 中怎么体现？</h2>
+
+<p><strong>解答：</strong>适配器模式主要用于<strong>接口互不兼容的类之间的协调工作</strong>，其中被适配对象称为 Adaptee，作用于它的对象称为 Adapter；分对象适配器（组合）和类适配器（继承）两种。IO 中字节流与字符流接口不同，能协调工作靠的就是<strong>对象适配器</strong>：<strong><code>InputStreamReader</code> 和 <code>OutputStreamWriter</code> 是两个适配器，也是字节流与字符流之间的桥梁</strong>。<code>InputStreamReader</code> 内部使用 <code>StreamDecoder</code>（流解码器）对字节解码，把字节流转换成字符流；<code>OutputStreamWriter</code> 用 <code>StreamEncoder</code> 编码，把字符流转换成字节流。<code>InputStream</code>/<code>OutputStream</code> 的子类是 Adaptee。典型组合：<code>new BufferedReader(new InputStreamReader(new FileInputStream(fileName), &quot;UTF-8&quot;))</code>——<code>InputStreamReader</code> 做适配、<code>BufferedReader</code> 再做装饰增强。</p>
+
+<p><strong>追问：</strong>为什么 <code>InputStreamReader</code> 构建时要显式指定编码？</p>
+
+<p><strong>追问解答：</strong>不指定会使用 JVM 默认 charset，部署机器、启动参数或 JDK 版本变化可能让相同字节解码成不同文本。明确 UTF-8 或协议规定编码可使读取可复现；还要为错误字节序列选择报告或替换策略，并处理 BOM 等文件格式细节。只指定读取编码而写入编码不同仍会乱码。</p>
+
+<h2 id="q-323">工厂模式和观察者模式在 NIO 中怎么体现？</h2>
+
+<p><strong>解答：</strong><strong>工厂模式</strong>在 NIO 中大量使用：<code>Files.newInputStream(...)</code> 用于创建 <code>InputStream</code>（静态工厂）、<code>Paths.get(...)</code> 创建 <code>Path</code>（静态工厂）、<code>sun.nio</code> 下 <code>ZipFileSystem</code> 的 <code>getPath</code> 创建 <code>Path</code>（简单工厂）。<strong>观察者模式</strong>用于 NIO 的<strong>文件目录监听服务</strong>：基于 <code>WatchService</code>（观察者）和 <code>Watchable</code>（被观察者）两个接口，<code>Watchable</code> 定义了 <code>register(WatchService watcher, WatchEvent.Kind&lt;?&gt;[] events, WatchEvent.Modifier... modifiers)</code>，用于把对象注册到监控服务并绑定监听事件；<code>Path</code> 接口就 <code>extends ... Watchable</code>。使用步骤：<code>FileSystems.getDefault().newWatchService()</code> 创建 <code>WatchService</code>，把 <code>Paths.get(&quot;workingDirectory&quot;)</code> 注册进去得到 <code>WatchKey</code>（<code>register</code> 的第二个参数是可变长参数，所以可同时监听多种事件），同一个 <code>WatchService</code> 能监听多个目录。</p>
+
+<p><strong>追问：</strong><code>WatchService</code> 的监听是阻塞还是轮询？</p>
+
+<p><strong>追问解答：</strong>API 的 take() 会阻塞直到有 WatchKey，poll() 可立即返回，poll(timeout) 限时等待；底层可使用操作系统文件事件机制，具体实现依平台而异。事件可能合并或溢出，OVERFLOW 后需重扫目录；目录新建、递归监听和文件写完判定都要业务额外处理，不能把收到 MODIFY 当成完整文件可读。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

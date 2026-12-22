@@ -1,0 +1,32 @@
+<!--
+title: Elasticsearch 核心概念与面试要点
+date: 2026-12-22
+summary: Elasticsearch 为什么适合全文检索？倒排索引是什么？
+tags: [数据库, Elasticsearch]
+-->
+
+<h2 id="q-812">Elasticsearch 为什么适合全文检索？倒排索引是什么？</h2>
+
+<p><strong>解答：</strong>ES 面向全文检索与复杂搜索，而 MySQL 擅长事务处理，这也是很多系统&quot;MySQL 作权威数据源、把搜索需要的字段整理成文档写入 ES&quot;的原因。它的检索能力建立在 <strong>Lucene 的倒排索引</strong>之上：正向索引是&quot;文档 → 包含哪些词&quot;，倒排索引则是&quot;<strong>词 → 出现在哪些文档</strong>&quot;的词项到文档列表的映射，因此按关键词检索时能直接命中候选文档集合，而不必逐篇扫描文档内容；配合分词与相关性打分（得分排序）即可实现全文搜索。倒排索引也是 ES 与&quot;在 MySQL 里用 <code>LIKE &#39;%词%&#39;</code> 全表扫描&quot;在检索性能上的根本差别，ES 文档声明覆盖的核心概念与原理即包含倒排索引。</p>
+
+<p><strong>追问：</strong>倒排索引的代价体现在写入路径的哪些环节？</p>
+
+<p><strong>追问解答：</strong>ES 写文档需分词、生成 term→doc posting、写 translog 和内存缓冲，再 refresh 成 segment；更新通常是旧文档标删除加新文档，后台 merge 又带来 IO/CPU 放大。字段越多、分析器越复杂、频繁 refresh 越贵。用 bulk、合理 refresh_interval 和映射控制写入成本。</p>
+
+<h2 id="q-813">ES 的分片（Shard）与副本（Replica）机制解决了什么问题？</h2>
+
+<p><strong>解答：</strong>分片解决<strong>容量与并行度</strong>：一个索引被切分为多个主分片，数据分散到不同节点上，检索时各分片并行执行再汇总结果，因此索引容量可以横向扩展、查询吞吐随节点增加而提升。副本解决<strong>高可用与读扩展</strong>：每个主分片可以有若干副本分片，主分片所在节点故障时副本可提升为新的主分片，保证服务不中断；副本同时可以承担读请求，提高查询吞吐。这也解释了同步到 ES 时为什么必须把 <strong>MySQL 主键作为文档 <code>_id</code></strong> 并保证幂等——分片数量决定了文档落在哪个分片（由路由公式决定），而按主键写入/更新才能稳定地更新同一份文档，避免重试写出重复文档、删除时找不到目标。</p>
+
+<p><strong>追问：</strong>主分片数量为什么在建索引时就要确定？</p>
+
+<p><strong>追问解答：</strong>ES 文档路由由主分片数参与计算，主分片数影响每分片大小、并行度和集群元数据；创建后不能像副本数那样随意原地改，需 split/shrink 或重建索引并切别名，且有条件限制。数量过多浪费堆与调度，过少限制单索引扩展；按未来数据量和节点容量规划。</p>
+
+<h2 id="q-814">ES 的查询 DSL、聚合分析与集群调优有哪些面试要点？</h2>
+
+<p><strong>解答：</strong><strong>查询 DSL</strong> 用 JSON 描述查询：既有基于词项/全文的查询（配合 <code>text</code> + 分词实现全文检索），也有布尔组合、范围、过滤等结构化条件，设计 mapping 时要<strong>按查询方式选择字段类型</strong>——需要全文检索的名称、标题、描述用 <code>text</code>，还要排序、聚合或精确过滤时再加 <code>keyword</code> 子字段，状态码、标签、邮箱等结构化字符串直接用 <code>keyword</code>，否则动态 mapping 可能把日期/数字/字符串识别成错误类型甚至引发 <strong>mapping explosion</strong>。<strong>聚合分析</strong>用于分组统计、指标计算（如按类目统计数量、求均值），常与查询组合使用；大数据量下应尽量利用 filter 上下文做可缓存的条件过滤，减少参与打分的文档数。<strong>集群调优</strong>方面：写入侧关注 Bulk 批量写入的批次大小、刷新频率与并发度（要结合文档大小、分片数、写入队列和压测结果调整，并逐条检查 Bulk 响应 <code>items</code> 而不是只看 HTTP 状态码），读取侧关注分片数、副本数与查询缓存，运维侧关注集群健康、节点负载与索引重建（用<strong>索引别名</strong>在新索引上全量回灌并校验后再切换，避免在用户正在查询的旧索引上边删边写）。</p>
+
+<p><strong>追问：</strong>为什么聚合字段最好设计成 <code>keyword</code> 而不是 <code>text</code>？</p>
+
+<p><strong>追问解答：</strong>text 会分词，聚合原字段通常需要按完整原值分桶；text 默认不为常规 terms 聚合启用适合的 doc values，强开 fielddata 可能大量占堆。keyword 不分词并支持 doc values，适合排序/精确过滤/聚合；同一字段既要搜索又要聚合，可用 text + keyword 多字段。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

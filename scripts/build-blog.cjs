@@ -6,7 +6,7 @@ const { resourceHref, copyResources } = require("./content.cjs");
 const SITE = "https://fanyongqing7.github.io/hello-xhxy/";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG_PATTERN = /^[a-z][a-z\d-]*$/;
-const FIELDS = ["title", "date", "summary", "tags", "category", "draft"];
+const FIELDS = ["title", "date", "summary", "tags", "draft"];
 
 const escape = value => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const displayDate = date => {
@@ -56,9 +56,7 @@ function parsePost(source, file) {
   // 回读 ISO 日期，拒绝 2026-02-30 这类格式正确但不存在的日期。
   const stamp = Date.parse(date + "T00:00:00Z");
   if (Number.isNaN(stamp) || new Date(stamp).toISOString().slice(0, 10) !== date) throw new Error("文章信息中的 date 不是有效日期（" + file + "）：" + date);
-  // 每篇文章必须归入一个主题。仅未填写草稿字段时默认公开，拒绝非布尔写法。
-  const category = fields.category;
-  if (!category) throw new Error("文章信息缺少 category：" + file);
+  // 分类由文章目录唯一确定。草稿标记只允许布尔写法，避免误发未完成的正文。
   const draft = fields.draft === undefined ? "false" : fields.draft;
   if (draft !== "true" && draft !== "false") throw new Error("文章信息中的 draft 只能是 true 或 false（" + file + "）");
   // 标签与日期先完成校验，避免正文错误掩盖重复标签。
@@ -69,47 +67,88 @@ function parsePost(source, file) {
     throw new Error("正文应为非空的 HTML 片段，不能含整页、主标题、样式或脚本：" + file);
   }
   return {
-    meta: { title, date, summary: fields.summary || "", tags, category, draft: draft === "true" },
+    meta: { title, date, summary: fields.summary || "", tags, draft: draft === "true" },
     body
   };
 }
 
+// 两层分类共用 category-<id>.html 地址空间，必须在读取清单时排除重名和层级错误。
 function readCategories(file) {
+  // 清单是必需的受版本控制的文件，不应通过符号链接从仓库外引入配置。
   if (!fs.existsSync(file)) throw new Error("缺少博客分类清单：" + file);
-  const data = JSON.parse(fs.readFileSync(file, "utf8"));
-  if (!Array.isArray(data) || !data.length) throw new Error("博客分类清单为空：" + file);
+  if (fs.lstatSync(file).isSymbolicLink()) throw new Error("分类清单不允许符号链接：" + file);
+  const groups = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(groups) || !groups.length) throw new Error("博客分类清单为空：" + file);
   const seen = new Set();
-  return data.map(item => {
-    if (!item || typeof item !== "object") throw new Error("分类格式错误：" + file);
-    if (typeof item.id !== "string" || !SLUG_PATTERN.test(item.id)) throw new Error("分类 id 非法：" + String(item.id));
+  // 验证每个层级的目录名、公开地址与显示名称，错误时提供冲突标识供维护者定位。
+  function validate(item) {
+    if (!item || typeof item.id !== "string" || !SLUG_PATTERN.test(item.id)) throw new Error("分类 id 非法：" + item?.id);
     if (seen.has(item.id)) throw new Error("分类 id 重复：" + item.id);
-    seen.add(item.id);
     if (typeof item.name !== "string" || !item.name.trim()) throw new Error("分类缺少名称：" + item.id);
-    if (typeof item.description !== "string" || !item.description.trim()) throw new Error("分类缺少说明：" + item.id);
-    return { id: item.id, name: item.name.trim(), english: (item.english || item.name).trim(), description: item.description.trim() };
-  });
+    // 去掉名称两侧的空白，按清单顺序保留菜单和首页入口。
+    item.name = item.name.trim();
+    seen.add(item.id);
+  }
+  for (const group of groups) {
+    // 一级分类至少包含一个可写作的专题，允许专题暂时没有文章。
+    validate(group);
+    if (!Array.isArray(group.children) || !group.children.length) throw new Error("缺少二级分类：" + group.id);
+    for (const category of group.children) {
+      // 只维护两个目录层级，更细的内容通过文章标签检索。
+      validate(category);
+      if (Object.hasOwn(category, "children")) throw new Error("不支持三级分类：" + category.id);
+    }
+  }
+  return groups;
 }
 
-// 只读取 content/blog 下的文章目录；categories.json 和系统元数据不参与扫描。
-function readPosts(blogDir, categories) {
-  const ids = new Set(categories.map(category => category.id));
+// 逐层扫描真实目录，不静默跳过放错路径的文章，避免迁移时丢失收录或误发附件。
+function readPosts(blogDir, groups) {
   const posts = [];
-  for (const entry of fs.readdirSync(blogDir).sort()) {
-    if (entry === "categories.json" || entry === ".DS_Store") continue;
-    const directory = path.join(blogDir, entry);
-    const stat = fs.lstatSync(directory);
-    if (stat.isSymbolicLink()) throw new Error("博客文章目录不允许符号链接：" + entry);
-    if (!stat.isDirectory()) throw new Error("content/blog 下只允许文章目录和 categories.json：" + entry);
-    if (!SLUG_PATTERN.test(entry)) throw new Error("文章目录名只允许小写字母、数字和连字符：" + entry);
-    const source = path.join(directory, "index.html");
-    if (!fs.existsSync(source)) throw new Error("文章缺少 index.html：" + entry);
-    // 入口文件和文章目录一样不能通过符号链接读取仓库外的内容。
-    if (fs.lstatSync(source).isSymbolicLink()) throw new Error("文章正文不允许符号链接：" + entry);
-    const { meta, body } = parsePost(fs.readFileSync(source, "utf8"), "content/blog/" + entry + "/index.html");
-    if (!ids.has(meta.category)) throw new Error("文章分类不存在（" + entry + "）：" + meta.category);
-    posts.push({ slug: entry, file: "blog/" + entry + "/index.html", ...meta, body });
+  const slugs = new Set();
+  // 各层只允许普通目录，入口处额外接受分类清单。任何一级符号链接都可能跳出内容根目录。
+  function directories(...parts) {
+    const directory = path.join(blogDir, ...parts);
+    const names = [];
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      // 系统元数据不属于博客内容，已单独校验的清单也不参与分类遍历。
+      if (entry.name === ".DS_Store" || (!parts.length && entry.name === "categories.json")) continue;
+      // Git 依靠普通占位文件保留空专题目录，不将它视作正文，也不允许同名链接绕过下一步检查。
+      if (parts.length === 2 && entry.name === ".gitkeep" && entry.isFile()) continue;
+      const location = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) throw new Error("分类和文章目录不允许符号链接：" + location);
+      if (!entry.isDirectory() || !SLUG_PATTERN.test(entry.name)) throw new Error("分类或文章目录名非法：" + location);
+      names.push(entry.name);
+    }
+    return names.sort();
   }
-  // 新文章在前，同一天按 slug 保证稳定顺序。
+
+  // 以目录为准核对隶属关系，允许还未创建物理目录的空分类。
+  for (const groupId of directories()) {
+    const group = groups.find(item => item.id === groupId);
+    if (!group) throw new Error("未知一级分类：" + groupId);
+    for (const category of directories(groupId)) {
+      // 即使二级名称存在，放错父级也会破坏汇总，因此必须在当前父级内查找。
+      if (!group.children.some(child => child.id === category)) throw new Error("二级分类不存在或放错目录：" + groupId + "/" + category);
+      for (const slug of directories(groupId, category)) {
+        // 公开地址不包含分类，草稿也要预留地址，避免发布后覆盖归档、分类页或其他文章。
+        const relative = path.join(groupId, category, slug, "index.html");
+        if (slugs.has(slug) || slug === "index" || slug === "tags" || slug.startsWith("category-")) {
+          throw new Error("文章地址重复或与系统页面冲突：" + relative);
+        }
+        slugs.add(slug);
+        // 入口必须是实际 HTML 文件，禁止从其他文章目录借用正文。
+        const source = path.join(blogDir, relative);
+        const stat = fs.lstatSync(source, { throwIfNoEntry: false });
+        if (stat?.isSymbolicLink()) throw new Error("文章正文不允许符号链接：" + source);
+        if (!stat?.isFile()) throw new Error("文章缺少 index.html：" + source);
+        // 分类只取自路径。附件解析需要真实路径，归档和站内链接继续使用旧文章名。
+        const { meta, body } = parsePost(fs.readFileSync(source, "utf8"), source);
+        posts.push({ slug, group: groupId, category, file: path.join("blog", relative), ...meta, body });
+      }
+    }
+  }
+  // 文件移动不能改变同日文章的前后顺序。
   posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
   return posts;
 }
@@ -197,8 +236,11 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
     return null;
   }
   const contentDir = path.join(root, "content");
-  const categories = readCategories(path.join(blogDir, "categories.json"));
-  const allPosts = readPosts(blogDir, categories);
+  // 在访问分类清单前检查内容根目录，避免从仓库外的符号链接读取整套文章。
+  if (fs.lstatSync(contentDir).isSymbolicLink() || fs.lstatSync(blogDir).isSymbolicLink()) throw new Error("博客根目录不允许符号链接：" + blogDir);
+  const groups = readCategories(path.join(blogDir, "categories.json"));
+  const categories = groups.flatMap(group => group.children);
+  const allPosts = readPosts(blogDir, groups);
   const published = allPosts.filter(post => !post.draft);
   // 仅从本站模板读取固定 ID，新增菜单项或图标后无需手工维护保留名称。
   const template = fs.readFileSync(path.join(__dirname, "blog-template.html"), "utf8");
@@ -217,7 +259,7 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
     post.words = characters + words;
     post.minutes = Math.max(1, Math.round(characters / 400 + words / 200));
   }
-  if (published.length) copyResources(contentDir, published.map(post => ({ file: post.file })), directory);
+  if (published.length) copyResources(contentDir, published, directory);
 
   const page = data => template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
     if (!Object.hasOwn(data, key)) throw new Error("模板变量缺失：" + key);
@@ -227,11 +269,19 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
   const pageData = (rootPath, active, { title, description, canonical, ogType = "website", cover, body, scenery = "", extraHead = "" }) => ({
     pageTitle: escape(title), description: escape(description), canonical, ogType,
     scenery, cover, coverClass: active === "home" ? "cover-home" : ogType === "article" ? "cover-inner cover-post" : "cover-inner",
-    stats: published.length + " 篇文章 · " + categories.length + " 个分类",
+    stats: published.length + " 篇文章 · " + groups.length + " 个一级分类 · " + categories.length + " 个二级分类",
     root: rootPath, nav: navItems(rootPath, active), body, extraHead, year: String(new Date().getFullYear())
   });
 
-  const categoryById = new Map(categories.map(category => [category.id, category]));
+  // 分类页和首页计数共用同一份公开文章索引。一次按归档顺序分发，同时保留零篇的预设分类。
+  const allCategories = [...groups, ...categories];
+  const categoryById = new Map(allCategories.map(category => [category.id, category]));
+  const postsByCategory = new Map(allCategories.map(category => [category.id, []]));
+  for (const post of published) {
+    // 一篇文章仅属于一个二级分类，在所属一级分类的汇总页也只出现一次。
+    postsByCategory.get(post.group).push(post);
+    postsByCategory.get(post.category).push(post);
+  }
   // 只有归档和分类页输出具体文章，两者的正文、分类和标签链接均相对于 blog 目录。
   const postRows = items => items.map(post => {
     // 每篇文章的标题与“阅读全文”共用地址，搜索数据继续包含标题、可选摘要和全部标签。
@@ -272,16 +322,23 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
       <a class="scroll-down" href="#categories" aria-label="浏览文章分类">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </a>`;
-    // 按清单顺序展示全部分类，插画由稳定的分类 ID 选择，调整顺序不会错配。
-    const directory = categories.map(category => {
-      // 首页仅汇总各分类的已发布文章，空分类仍保留入口。
-      const count = published.filter(post => post.category === category.id).length;
-      // 整个分类只使用一个原生链接，分类名与说明按普通文本转义。
-      return `<a class="category-card" data-category="${category.id}" href="./blog/category-${category.id}.html">
-        <h3>${escape(category.name)}</h3>
-        <span class="category-count">${count ? count + " 篇文章" : "待更新"}</span>
-        <p>${escape(category.description)}</p>
-      </a>`;
+    // 两级入口全部使用普通链接，读者从首页就能直接打开任一专题，无需先展开菜单。
+    const directory = groups.map(group => {
+      const count = postsByCategory.get(group.id).length;
+      // 每个专题的计数与列表共用索引，暂未写作的主题标为待更新，不借用同组文章。
+      const links = group.children.map(child => {
+        const total = postsByCategory.get(child.id).length;
+        return `<a class="category-item" data-category="${child.id}" href="./blog/category-${child.id}.html">
+          <span>${escape(child.name)}</span><small>${total ? total + '<span class="sr-only"> 篇文章</span>' : '待更新'}</small></a>`;
+      }).join("");
+      // 一级分类标题和各二级入口互相独立，避免嵌套链接影响键盘和触屏访问。
+      return `<section class="category-card" data-category="${group.id}" id="group-${group.id}" aria-labelledby="title-${group.id}">
+        <div class="category-intro">
+          <h3 id="title-${group.id}"><a class="category-title" href="./blog/category-${group.id}.html">${escape(group.name)}</a></h3>
+          <span class="category-count">${count} 篇文章</span>
+        </div>
+        <div class="category-items">${links}</div>
+      </section>`;
     }).join("");
     // 通过目录标题旁的归档链接浏览全部博文。
     const body = `
@@ -340,21 +397,31 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
     }));
   };
 
-  // 分类页只展示当前主题的已发布博文，保留空分类的返回导航。
-  const renderCategory = category => {
-    const posts = published.filter(post => post.category === category.id);
+  // 一级页默认汇总该组的全部文章，二级页只显示当前专题，两个层级共用切换导航。
+  const renderCategory = (group, current = group) => {
+    const posts = postsByCategory.get(current.id);
+    const title = escape(current.name);
+    // 页面标题保留父子关系，直接从搜索引擎进入时也能返回该组或选择其他专题。
+    const parent = group === current ? "" : `<a href="./category-${group.id}.html">${escape(group.name)}</a> · `;
+    const links = [group, ...group.children].map(item => {
+      // 选中的标题同时标注给读屏器；空分类仍然可切回其他有文章的专题。
+      const active = current.id === item.id ? ' aria-current="page"' : "";
+      const label = item === group ? "全部" : escape(item.name);
+      return `<a href="./category-${item.id}.html"${active}>${label}<span>${postsByCategory.get(item.id).length}</span></a>`;
+    }).join("");
     const body = `
+<nav class="category-switch" aria-label="${escape(group.name)}分类">${links}</nav>
 ${posts.length ? '<ol class="post-list" aria-label="博客文章">' + postRows(posts) + "</ol>" : '<p class="empty">这个分类还没有文章。</p>'}
 <nav class="category-nav" aria-label="分类导航">
-  <a href="../index.html#categories">← 文章分类</a>
+  <a href="../index.html#group-${group.id}">← 文章分类</a>
   <a class="all-posts" href="./index.html">全部文章 →</a>
 </nav>`;
-    // 分类说明与标题一起进入内页封面，供读者确认当前主题。
+    // 使用稳定的分类 ID 生成唯一网址，分类改名无需修改引用。
     return page(pageData("../", "category", {
-      title: category.name + " · Hello xhxy",
-      description: category.description,
-      canonical: SITE + "blog/category-" + category.id + ".html",
-      cover: `<h1>${escape(category.name)}</h1><p>${escape(category.description)}</p>`,
+      title: current.name + " · Hello xhxy",
+      description: (group === current ? "" : group.name + " · ") + current.name + "，共 " + posts.length + " 篇文章。",
+      canonical: SITE + "blog/category-" + current.id + ".html",
+      cover: `<h1>${title}</h1><p>${parent}${posts.length} 篇文章</p>`,
       body
     }));
   };
@@ -365,6 +432,8 @@ ${posts.length ? '<ol class="post-list" aria-label="博客文章">' + postRows(p
     const index = published.indexOf(post);
     const newer = published[index - 1];
     const older = published[index + 1];
+    // 文章页保留大类和当前专题两个返回地址，入口文字来自同一份分类清单。
+    const group = categoryById.get(post.group);
     const category = categoryById.get(post.category);
     // 桌面把可折叠目录放在正文右侧，窄屏复用原生 details，关闭脚本也能按标题跳转。
     const toc = post.toc.length ? '<details class="toc" open><summary>文章目录</summary><nav aria-label="文章目录">' + post.toc.map(item =>
@@ -378,7 +447,10 @@ ${posts.length ? '<ol class="post-list" aria-label="博客文章">' + postRows(p
         <span><svg aria-hidden="true"><use href="#i-blog"/></svg>${post.words} 字</span>
         <span><svg aria-hidden="true"><use href="#i-read"/></svg>约 ${post.minutes} 分钟</span>
       </p>
-      <div class="post-tags"><a class="tag tag-category" href="./category-${post.category}.html">${escape(category.name)}</a>${tags}</div>`;
+      <div class="post-tags">
+        <span class="tag tag-category"><a href="./category-${group.id}.html">${escape(group.name)}</a> <span aria-hidden="true">›</span> <a href="./category-${category.id}.html">${escape(category.name)}</a></span>
+        ${tags}
+      </div>`;
     // 阻止文章标题或摘要中的尖括号提前闭合结构化数据脚本。
     const extraHead = '<meta property="article:published_time" content="' + post.date + '">\n<script type="application/ld+json">' + JSON.stringify({ "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, datePublished: post.date, url: SITE + "blog/" + post.slug + ".html", description: post.summary }).replace(/</g, "\\u003c") + "</script>";
     // 阅读栏只承载正文和前后翻页，标题较长时让封面自行增高。
@@ -430,7 +502,7 @@ ${published.length ? "    <lastBuildDate>" + rssDate(published[0].date) + "</las
       { loc: SITE, lastmod: published[0] ? published[0].date : "", priority: "1.0" },
       { loc: SITE + "blog/", lastmod: published[0] ? published[0].date : "", priority: "0.8" },
       { loc: SITE + "blog/tags.html", priority: "0.5" },
-      ...categories.map(category => ({ loc: SITE + "blog/category-" + category.id + ".html", priority: "0.6" })),
+      ...allCategories.map(category => ({ loc: SITE + "blog/category-" + category.id + ".html", priority: "0.6" })),
       ...published.map(post => ({ loc: SITE + "blog/" + post.slug + ".html", lastmod: post.date, priority: "0.8" }))
     ];
     const body = urls.map(url => "  <url>\n    <loc>" + escape(url.loc) + "</loc>\n" + (url.lastmod ? "    <lastmod>" + url.lastmod + "</lastmod>\n" : "") + "    <priority>" + url.priority + "</priority>\n  </url>").join("\n");
@@ -458,7 +530,11 @@ ${body}
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>页面未找到 · Hello xhxy</title>
 <script>
-  // 只接管曾经公开的总览和 11 个章节地址。其他栏目找不到页面时保留正常的 404。
+  // 旧的工具与面试合并入口已拆为相邻两组，旧书签直接定位到这两组所在的首页区域。
+  if (location.pathname === "/hello-xhxy/blog/category-tools-career.html") {
+    location.replace("/hello-xhxy/index.html#group-tools");
+  }
+  // 兼容曾经公开的总览和 11 个章节地址，其余未知页面保留正常的 404。
   const oldPage = /^\\/hello-xhxy\\/java-guide(?:\\/(?:index\\.html|chapter-(0[1-9]|1[01])\\.html)?)?$/.exec(location.pathname);
   if (oldPage) {
     // 旧章节没有指定题号时打开对应的首篇文章，最后一章是资料来源。
@@ -483,7 +559,14 @@ ${body}
   files.set("index.html", renderHome());
   files.set(path.join("blog", "index.html"), renderArchive());
   files.set(path.join("blog", "tags.html"), renderTags());
-  for (const category of categories) files.set(path.join("blog", "category-" + category.id + ".html"), renderCategory(category));
+  // 两层各自提供独立静态列表。地址保持扁平，旧分类书签可以继续定位同名主题。
+  for (const group of groups) {
+    files.set(path.join("blog", "category-" + group.id + ".html"), renderCategory(group));
+    // 已知空分类也输出页面，让导航中的所有链接可直接打开。
+    for (const child of group.children) {
+      files.set(path.join("blog", "category-" + child.id + ".html"), renderCategory(group, child));
+    }
+  }
   for (const post of published) {
     const name = path.join("blog", post.slug + ".html");
     // 一份正文只生成一个地址，所有页面都继承博客主题。
@@ -498,8 +581,8 @@ ${body}
     fs.writeFileSync(destination + ".tmp", content);
     fs.renameSync(destination + ".tmp", destination);
   }
-  console.log("Generated blog: home + " + published.length + " post pages + " + categories.length + " category pages + tags + feed + sitemap");
-  return { posts: published, categories, directory };
+  console.log("Generated blog: home + " + published.length + " post pages + " + groups.length + " groups + " + categories.length + " subcategories + tags + feed + sitemap");
+  return { posts: published, categories: groups, directory };
 }
 
 if (require.main === module) buildBlog().catch(error => { console.error("build-blog: " + error.message); process.exitCode = 1; });

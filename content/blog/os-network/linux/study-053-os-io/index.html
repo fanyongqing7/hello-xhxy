@@ -1,0 +1,56 @@
+<!--
+title: I/O 多路复用
+date: 2026-12-22
+summary: 什么是 I/O 多路复用？它解决了什么问题？
+tags: [操作系统, IO]
+-->
+
+<h2 id="q-390">什么是 I/O 多路复用？它解决了什么问题？</h2>
+
+<p><strong>解答：</strong>它解决的不是&quot;单次读写更快&quot;，而是&quot;一个线程如何同时等待多个文件描述符的就绪事件&quot;。一次网络读取通常分成两个阶段：先等数据从网卡到达并进入内核缓冲区，再把数据从内核缓冲区拷贝到用户缓冲区；阻塞 I/O 的问题在第一阶段——线程调用 <code>recv</code> 后如果这个连接没数据就只能卡着等。I/O 多路复用把一批 fd 交给内核，让线程阻塞在 <code>select</code>、<code>poll</code> 或 <code>epoll</code> 上，只要其中任意 fd 就绪调用就返回，应用再去处理对应连接，于是一个线程能管理成千上万个连接，特别适合&quot;大量连接空闲、少量连接活跃&quot;的场景，如 Redis、Nginx、Netty。要注意它仍然属于同步 I/O：内核只是通知&quot;可以读/可以写了&quot;，真正的 <code>read</code>/<code>recv</code> 还得应用自己调用，内核缓冲区到用户缓冲区这一步并没有被省掉。</p>
+
+<p><strong>追问：</strong>那真正的异步 I/O（如 <code>io_uring</code>、Windows IOCP）和它差在哪一步？</p>
+
+<p><strong>追问解答：</strong>若“它”指同步非阻塞多路复用，select/epoll 通知“现在可以读/写”，应用仍需调用 read/write 并处理 EAGAIN；完成式异步接口提交 IO 操作后，内核/系统完成传输再通知结果。底层可能因操作类型回退或占用工作线程，不能以 API 名称断言所有路径完全无阻塞。</p>
+
+<h2 id="q-391">select 有哪些硬伤？</h2>
+
+<p><strong>解答：</strong><code>select</code> 使用 <code>fd_set</code> 位图，每一位对应一个 fd，配套 <code>FD_ZERO</code>、<code>FD_SET</code>、<code>FD_CLR</code>、<code>FD_ISSET</code> 四个宏。硬伤有四条：其一，fd 数量有上限，Linux/glibc 下位图大小由 <code>FD_SETSIZE</code> 决定（默认 1024），只能安全表示 0~1023 的 fd，这个限制来自用户态固定大小的数据结构和宏而不是内核，超出范围使用这些宏属于未定义行为，重定义 <code>FD_SETSIZE</code> 或重编译内核都绕不过去；其二，每次调用都要把位图在用户态和内核态之间来回拷贝，内核检查和回写的范围由 <code>nfds</code> 决定，fd 编号越大越费；其三，位图是&quot;传入即传出&quot;参数，内核返回时会把没就绪的位清零，所以下一轮必须 <code>FD_ZERO</code> + 重新 <code>FD_SET</code>；其四，返回后还要自己 O(N) 遍历候选范围并调用 <code>FD_ISSET</code>，一万个连接哪怕只有一个来数据也可能检查一万次。<code>timeout</code> 参数倒是有用：NULL 表示一直阻塞，0 值的 <code>timeval</code> 表示立即返回（轮询），具体值表示最多等多久。</p>
+
+<p><strong>追问：</strong>如果只想监听 1024 以上的 fd，不换 epoll 有没有别的办法？</p>
+
+<p><strong>追问解答：</strong><code>select</code> 的 fd_set 容量常由 FD_SETSIZE 限制，简单修改运行时参数不安全，因为用户程序与库的位集大小必须一致；可改用 <code>poll</code>，它用 fd 数组而不是 fd 值作位索引，不受 1024 这个典型 select 位集限制，但每次仍要线性扫描。也可采用 epoll 等机制，依据平台选择。</p>
+
+<h2 id="q-392">poll 改进了什么，又没改什么？</h2>
+
+<p><strong>解答：</strong><code>poll</code> 和 <code>select</code> 同代，思路一致但换掉了数据结构，改用 <code>pollfd</code> 结构体数组。它改对了两件事：一是没有 1024 的硬上限，监听多少个 fd 取决于传入数组多大，上限主要看进程能打开的 fd 数；二是把关心的事件和发生的事件分开，<code>events</code> 由应用填写（输入），<code>revents</code> 由内核回填（输出），下一轮不用像 <code>select</code> 那样重置整个关心列表。但 <code>poll</code> 没解决 <code>select</code> 最要命的两个性能问题：每次调用还是要把整个数组从用户态拷到内核态，返回后还是要 O(N) 遍历整个数组才能找出哪些 fd 就绪，连接规模上去后开销照样线性增长。说白了，<code>poll</code> 是把 <code>select</code> 的接口擦干净了，性能模型没变，真正的质变在 <code>epoll</code>。</p>
+
+<p><strong>追问：</strong><code>poll</code> 的 <code>revents</code> 每次返回都需要应用清零吗？</p>
+
+<p><strong>追问解答：</strong>通常不必：<code>poll()</code> 调用会为每个 pollfd 填写本轮 revents，应用通过 events 表示关注事件，下一轮调用重新得到结果。若复用数组且在调用前读取旧 revents 才会混淆；更重要的是处理 POLLERR/POLLHUP/POLLNVAL 与 EINTR，并确认 fd 列表更新。</p>
+
+<h2 id="q-393">epoll 为什么是质变？它到底省掉了哪次拷贝？</h2>
+
+<p><strong>解答：</strong><code>epoll</code> 把监听集合长期维护在内核里：<code>epoll_ctl</code> 负责增删改，内核维护 interest list（Linux 当前实现通常用红黑树组织）和 ready list（就绪链表），fd 就绪后由回调把事件放进就绪链表，<code>epoll_wait</code> 主要返回已经就绪的事件，等待阶段不扫描完整监听集合，返回成本主要与就绪事件数相关。这里要纠正一个流传很广的说法：&quot;epoll 快是因为用 mmap 在内核和用户态之间共享内存、省掉了拷贝&quot;——翻内核实现可以看到 <code>epoll_wait</code> 返回时是实打实用 <code>__put_user</code> 把就绪事件拷到用户态 <code>events</code> 数组的，并没有什么 mmap 共享区。epoll 省掉的是 <code>select</code>/<code>poll</code> 那种&quot;每次调用都把全量 fd 列表搬进内核&quot;的重复拷贝，而不是省掉返回就绪事件这一次拷贝。它另外还支持 LT（水平触发）和 ET（边缘触发）两种模式，这是 <code>select</code>/<code>poll</code> 所没有的能力。</p>
+
+<p><strong>追问：</strong>既然仍是 O(就绪数) 拷贝，epoll 在什么规模下反而比 poll 慢？</p>
+
+<p><strong>追问解答：</strong>监视 fd 很少、几乎全部一直就绪、集合频繁变动且每次需 epoll_ctl 时，epoll 的维护和系统调用开销可能抵消避免全量扫描的收益；poll 的顺序数组遍历反而简单。复杂度不能代替基准测试，需按活跃比例、fd 数量和事件变更频率比较 CPU 与延迟。</p>
+
+<h2 id="q-394">水平触发和边缘触发的区别是什么？ET 为什么必须配合非阻塞 fd？</h2>
+
+<p><strong>解答：</strong>LT（水平触发）是默认模式：只要 fd 上还有数据没读完（或还有空间可写），每次 <code>epoll_wait</code> 都会一直通知你，<code>select</code>/<code>poll</code> 只有这一种模式；ET（边缘触发）需要显式加 <code>EPOLLET</code>，只在状态发生变化的那一刻通知一次。经典例子是对端写了 2 KB：LT 下你只读 1 KB，下次 <code>epoll_wait</code> 还会继续通知直到读完；ET 下只通知一次，你读 1 KB 就走了，剩下的 1 KB 除非对端又写了新数据、状态再次变化，否则不会再收到通知，可能长期躺在缓冲区里导致连接得不到处理。所以用 ET 必须遵守两条铁律：fd 设为非阻塞，并且循环 <code>read</code> 直到返回 <code>EAGAIN</code>/<code>EWOULDBLOCK</code>，确保一次把数据读空；如果 fd 是阻塞的，最后一次没数据的 <code>read</code> 会把整个线程卡死。ET 减少 <code>epoll_wait</code> 唤醒次数、适合追求极致吞吐的场景，代价是编程门槛高；反过来为了&quot;读干净&quot;在单个活跃 fd 上一直读还可能饿死其他连接，工程上常给每个 fd 设单轮处理预算并配合应用层就绪队列轮转。LT 编程简单不易出错，绝大多数业务用 LT 就够了，Nginx 这类对性能敏感的服务才会用 ET。</p>
+
+<p><strong>追问：</strong>ET 模式下 <code>accept</code> 需要循环吗？为什么？</p>
+
+<p><strong>追问解答：</strong>需要在非阻塞监听 socket 上循环 accept，直到返回 EAGAIN/EWOULDBLOCK；一次边沿通知可能对应多个已完成连接，若只 accept 一次，剩余连接可能长期留在队列里而没有新边沿。循环还要限制单轮工作量避免饿死其他 fd，并处理 EMFILE、EINTR 等错误。</p>
+
+<h2 id="q-395">select、poll、epoll 三者怎么横向对比？epoll 的边界在哪？</h2>
+
+<p><strong>解答：</strong>可以在几个维度比较：平台方面 <code>select</code> 跨平台较好（Unix/Windows 都有），<code>poll</code> 主要用于 Unix-like，<code>epoll</code> 是 Linux 专有（2.6+，macOS/BSD 对应 kqueue、Windows 对应 IOCP）；内核侧管理方面 <code>select</code>/<code>poll</code> 每次调用临时检查集合，<code>epoll</code> 长期维护 interest list 和 ready list；fd 限制方面 <code>select</code> 受 <code>FD_SETSIZE</code>（Linux glibc 通常 1024）约束，<code>poll</code>/<code>epoll</code> 不受它限制但仍受 <code>RLIMIT_NOFILE</code>、内存、<code>max_user_watches</code> 等约束；传参方面 <code>select</code> 每轮传完整位图且返回后集合被修改、必须重建，<code>poll</code> 每轮传完整数组但 <code>events</code> 不用重建，<code>epoll</code> 通过 <code>epoll_ctl</code> 维护监听集合、<code>epoll_wait</code> 只接收就绪事件；查找就绪 fd 的开销方面前两者是 O(N)，<code>epoll</code> 等待阶段不扫描完整集合；触发模式方面前两者仅 LT，<code>epoll</code> 默认 LT 且支持 ET。但 <code>epoll</code> 不是银弹：连接少且都很活跃时它维护红黑树、挂回调、走就绪链表本身有固定开销，反而不如一把梭遍历直接；它是 Linux 专有，跨平台一般用 libevent、libuv 这类封装；多进程/线程在同一个 listen fd 上等事件还有惊群问题，Linux 4.5 之后可用 <code>EPOLLEXCLUSIVE</code> 缓解。写生产级事件循环还要处理 <code>epoll_wait</code> 被信号打断返回 <code>EINTR</code> 重试、<code>EPOLLERR</code>/<code>EPOLLHUP</code>/<code>EPOLLRDHUP</code>、<code>read</code> 返回 0 表示对端关闭写方向、<code>write</code> 短写要缓存未发完数据并注册 <code>EPOLLOUT</code>、多线程处理同一 fd 时用 <code>EPOLLONESHOT</code> 配合重新武装。</p>
+
+<p><strong>追问：</strong>为什么&quot;连接数几万但活跃的只有几百&quot;是 epoll 的主场？</p>
+
+<p><strong>追问解答：</strong>epoll 在内核维护关注集合和就绪集合，epoll_wait 主要返回就绪 fd，用户态不必每轮拷贝、扫描全部几万连接；活跃比例低时收益明显。它不能解决每连接内存、文件描述符和应用处理能力限制；若几乎全活跃，收益相对缩小。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

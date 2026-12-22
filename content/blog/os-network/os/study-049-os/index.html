@@ -1,0 +1,80 @@
+<!--
+title: 内存管理
+date: 2026-12-22
+summary: VSZ、RSS 和 PSS 分别是什么？
+tags: [操作系统]
+-->
+
+<h2 id="q-362">VSZ、RSS 和 PSS 分别是什么？</h2>
+
+<p><strong>解答：</strong>VSZ（<code>ps</code> 里的 VSZ、<code>/proc/&lt;pid&gt;/status</code> 里的 <code>VmSize</code>）是进程已经映射的虚拟地址空间大小，包含尚未真正驻留的匿名映射、文件映射、共享库和预留地址，不能当成物理内存占用。RSS 是当前已驻留在 RAM 中、并映射给该进程的页面总量，共享库、共享内存和 Page Cache 中的共享页也会算进每个相关进程的 RSS，因此把多个进程的 RSS 相加通常会把共享页重复计算。PSS 是按比例分摊共享页后的占用：一个物理页被 4 个进程共享，每个进程的 PSS 只算四分之一。所以看单进程常驻内存可参考 RSS，要估算多个进程合计占用用 PSS 更合适，进程级汇总可以看 <code>smaps_rollup</code>。</p>
+
+<p><strong>追问：</strong>看到 Java 进程 RSS 远大于 <code>-Xmx</code>，能直接判定堆泄漏吗？</p>
+
+<p><strong>追问解答：</strong>不能。Xmx 仅约束 Java 堆上限，RSS 还包含线程栈、元空间、直接缓冲、代码缓存、JNI、本地分配和共享库常驻页。先比较堆已提交/已使用、NMT、BufferPoolMXBean、线程数及容器限制；若堆稳定而 RSS 增长，优先查 native 内存。RSS 还受页驻留和共享页统计口径影响。</p>
+
+<h2 id="q-363">内存碎片是怎么产生的？伙伴系统和 SLAB 各解决什么？</h2>
+
+<p><strong>解答：</strong>内部碎片是&quot;已经分配给进程但没用上&quot;的内存，典型成因是按 2 的幂次分配：进程只要 65 字节却分到 128 字节，那 63 字节就是内部碎片；外部碎片是&quot;没分配给任何进程但又用不了&quot;的零散小空洞，分段机制会产生外部碎片。Linux 的连续内存管理采用伙伴系统，把内存按 2 的幂划分并要求相邻两块才是伙伴，分配时找到最合适（过大就一分为二）的块，释放时若相邻伙伴都空闲就合并，从而缓解外部碎片；代价是只能分配 2^n 大小的块，需要 65 字节就得给 128 字节，仍有内部碎片。对于小对象频繁分配的场景，Linux 还用 SLAB/SLUB 把常用内核对象缓存起来按类型复用，减少重复分配、初始化和释放的成本。</p>
+
+<p><strong>追问：</strong>为什么高频小对象分配会让&quot;分配器&quot;本身成为性能热点？</p>
+
+<p><strong>追问解答：</strong>小对象通常在 TLAB 内通过指针碰撞快速分配，但 TLAB 频繁耗尽、线程间竞争共享分配路径、清零对象和写屏障都需成本；更明显的是高分配率增加 GC 频率与存活对象复制。用 JFR/async-profiler 看 allocation rate、TLAB refill 和 GC 时间，优化对象生命周期，勿只凭对象数量猜瓶颈。</p>
+
+<h2 id="q-364">分页是怎么完成地址转换的？页表项里都有什么？</h2>
+
+<p><strong>解答：</strong>分页把虚拟地址空间切成固定大小的虚拟页，把物理内存切成同样大小的页帧（Linux x86-64 常见一页 4 KB，具体和架构有关），虚拟地址拆成&quot;虚拟页号 + 页内偏移&quot;：MMU 用虚拟页号查页表得到物理页帧号，再拼上页内偏移得到物理地址。页表项不只保存物理页帧号，还保存 present 位（页面是否已在物理内存）、读写权限、用户/内核权限、脏位、访问位等；权限位用于保护，访问位和脏位参与页面回收判断。每个进程都有自己的页表，所以不同进程里数值相同的虚拟地址可以映射到不同物理页，这正是进程隔离和 IPC 的基础。如果页表项不存在、页面不在内存或权限不匹配，CPU 会触发 Page Fault，由内核判断能否修复。</p>
+
+<p><strong>追问：</strong>页表项里的&quot;脏位&quot;对页面回收决策有什么影响？</p>
+
+<p><strong>追问解答：</strong>脏位表示页自上次写回后被修改。回收干净文件页可直接丢弃并在需要时重新读取；脏文件页须先写回，匿名页可能需写入 swap 或被其他机制处理，因而回收更慢。硬件/内核合作维护标志，具体行为随体系结构和文件系统变化；高脏页比例会带来写回突发。</p>
+
+<h2 id="q-365">为什么需要多级页表？能省多少？</h2>
+
+<p><strong>解答：</strong>单级页表空间开销太大：32 位地址空间 4 GB、页大小 4 KB 时，需要 <code>4 GB / 4 KB = 2^20</code> 约 100 万个页表项，每项 4 字节，单个进程的页表就要约 4 MB，100 个进程就是 400 MB；更别扭的是单级页表必须把整个虚拟地址空间一次性铺满，而绝大多数进程只用一小片地址，大量页表项都是空的。多级页表的思路是：顶层页表覆盖整个地址空间且必须常驻，下级页表按需创建，某段虚拟地址完全没用到就不建下级页表。以二级页表为例，一级页表 1024 项共 4 KB，每项指向一张 1024 项的二级页表；假设只有 20% 的一级表项被用到，总开销约 <code>4 KB + 20% × 4 MB ≈ 0.804 MB</code>，比单级的 4 MB 省很多。64 位下子级不够用，Linux 通用页表抽象是五级：PGD、P4D、PUD、PMD、PTE；x86-64 主流是四级分页、48 位虚拟地址，每级 512 项各占 9 位、最低 12 位是页内偏移，每个页表项 8 字节，512 × 8 = 4 KB 刚好占一页。</p>
+
+<p><strong>追问：</strong>五级页表（LA57）把虚拟地址扩到多少位？为什么内核默认不主动用高位地址？</p>
+
+<p><strong>追问解答：</strong>x86-64 LA57 支持 57 位线性地址（典型实现的 canonical 地址空间），高位地址使用可能影响依赖 48 位地址假设的旧程序、指针标记与 JIT。硬件/内核支持不代表所有进程都自动把映射放到高位；分配策略常保留兼容性。物理地址位数与虚拟地址位数也不是同一概念。</p>
+
+<h2 id="q-366">TLB 解决了什么问题？大页为什么有用？</h2>
+
+<p><strong>解答：</strong>多级页表省了空间却让地址转换多走几次访存，一次数据访问背后可能藏着四五次查表，成本太高；TLB（Translation Lookaside Buffer，快表）是 MMU 里的页表项缓存，CPU 先查 TLB：命中就直接拿到物理页帧号、跳过多级页表，未命中才去查页表并把结果回填。TLB 命中率通常不低，靠的还是局部性原理——程序一段时间内反复访问的页通常只有少数几批，因此多级页表带来的查表成本大部分被 TLB 扛掉了。这也是大页的价值之一：普通 4 KB 页下一个 TLB 项只能覆盖 4 KB，用 2 MB 大页时一个 TLB 项能覆盖更大地址范围，TLB miss 可能减少；但大页也带来更大的分配、回收、清零和 COW 成本，数据库和 JVM 是否启用 THP/HugeTLB 要按延迟和吞吐目标实测。</p>
+
+<p><strong>追问：</strong>页表映射被修改后，为什么内核必须让相关 TLB 项失效？</p>
+
+<p><strong>追问解答：</strong>TLB 缓存虚拟页到物理页及权限映射；修改页表后若继续用旧项，CPU 可能读写旧物理页或绕过新权限。内核执行本地 invalidation，若映射被其他 CPU 使用还需跨核 TLB shootdown；这也是频繁映射变更或 COW 的成本之一。失效粒度与 PCID 等优化依硬件而异。</p>
+
+<h2 id="q-367">缺页异常分哪几类？排查内存问题该看哪些指标？</h2>
+
+<p><strong>解答：</strong>从性能统计看，缺页常分两类：次缺页（Minor Page Fault）指页其实已在物理内存里，只是当前进程页表还没建映射（如多个进程共享的库），COW 触发的新建或复制页面通常也算次缺页，因为它不用读盘，开销小；主缺页（Major Page Fault）指页确实不在内存，必须从文件或 Swap 读进来，开销大。排查时按来源拆开看：进程侧看 RSS/PSS 和 <code>smaps_rollup</code>，确认常驻内存落在匿名页、文件页还是共享内存；缺页侧看 <code>pgmajfault</code> 和 <code>major-faults</code>，确认慢在真实 I/O 还是只是建映射；系统侧看 Swap、回收扫描和 PSI（<code>some</code> 表示至少有任务因该资源压力停顿，<code>full</code> 表示所有非 idle 任务都同时停顿，对内存和 I/O 更能反映对业务延迟的影响）。还要注意不要只看 <code>free</code>，Linux 会尽量把空闲内存用于 Page Cache，低 <code>MemFree</code> 不一定表示压力大，更应结合 <code>MemAvailable</code>、Swap 活跃度、主缺页和 PSI 判断。</p>
+
+<p><strong>追问：</strong>一个服务延迟抖动，<code>pgmajfault</code> 周期性飙升，你会先怀疑什么？</p>
+
+<p><strong>追问解答：</strong>先怀疑工作集超过可用内存、频繁 swap，或周期任务扫描冷文件导致 Page Cache 失效；也可能是 mmap 文件首次访问。按进程统计 major fault、内存 available、si/so、块设备 await 与业务时间窗，确认是否同因。若只是启动预热阶段一次性读盘，与持续内存泄漏的处理不同。</p>
+
+<h2 id="q-368">Overcommit 和 OOM 是什么关系？容器里有什么不同？</h2>
+
+<p><strong>解答：</strong>Linux 允许进程承诺的虚拟内存超过当前 RAM 与 Swap，这叫内存 overcommit，适合那些申请很大地址空间但只实际使用一部分的程序；<code>vm.overcommit_memory</code> 常见三种模式：<code>0</code> 启发式判断并拒绝明显不合理的申请，<code>1</code> 尽量允许直到真正耗尽，<code>2</code> 使用更严格的 commit 限制。因此 <code>malloc()</code> 或 <code>mmap()</code> 成功通常只表示地址空间和 commit 检查通过，并不代表物理页已经准备好，很多物理页要等首次访问才真正分配。当页面被实际访问、内核又无法通过回收、写回或 Swap 拿到足够内存时，可能触发 OOM Killer 选择进程杀掉以释放资源。容器环境里还可能先触发 cgroup 范围内的 OOM：宿主机整体仍有可用内存，某个容器也可能因为达到 <code>memory.max</code> 被限制，cgroup v2 的 <code>memory.events</code> 会记录 <code>high</code>、<code>max</code>、<code>oom</code>、<code>oom_kill</code> 等事件。</p>
+
+<p><strong>追问：</strong>为什么&quot;JVM 启动参数把堆开得比容器 limit 还大&quot;是常见事故？</p>
+
+<p><strong>追问解答：</strong>Xmx 是 JVM 允许增长的堆上限，容器 limit 限的是整个进程及可能的缓存开销；堆接近 limit 时再加元空间、线程栈和直接内存，很容易被 cgroup OOM killer 杀死，甚至没有 Java OOM 堆栈。应给 native 内存和波动留余量，检查容器感知参数与实际 limit。</p>
+
+<h2 id="q-369">mmap、COW 和共享内存是什么关系？</h2>
+
+<p><strong>解答：</strong><code>mmap()</code> 在进程虚拟地址空间里创建一段映射，既可映射文件也可创建匿名映射，映射建立时不一定马上读入数据，真正访问到未驻留的页时才可能触发缺页；多个进程映射同一个文件时，内核可以让它们共享 Page Cache 中的物理页。<code>MAP_SHARED</code> 的修改对其他映射可见并可写回底层文件，<code>MAP_PRIVATE</code> 创建私有 COW 映射，写入不传播给其他进程也不写回原文件；共享内存 IPC 也是类似思路，不同进程的虚拟地址映射到同一批物理页，读写数据不必每次经过内核拷贝，但同步要自己做。COW（写时复制）常见于 <code>fork()</code>：父子进程刚创建时可以共享同一批物理页，页表先标记只读，谁先写谁触发缺页，内核再复制一份页面给写入方，从而避免立刻复制整个地址空间。但 COW 不是免费午餐：Redis 做 RDB 快照时会 <code>fork()</code> 子进程而父进程继续处理写请求，写请求越多被复制的页越多、内存压力越大，Redis 官方也提醒写密集时额外内存可能接近平时用量的一倍。</p>
+
+<p><strong>追问：</strong>为什么 Redis 官方会建议在 fork/COW 场景下谨慎对待 THP？</p>
+
+<p><strong>追问解答：</strong>Transparent Huge Pages 让多个普通页合成大页；Redis 做 RDB/AOF 重写 fork 后，父进程写入触发 COW，可能复制更大的页粒度，增加内存和延迟。是否真正退化取决于内核 THP 模式和写入模式；用 Redis latency、fork 用时、RSS 与 THP 统计验证，再按部署建议配置。</p>
+
+<h2 id="q-370">操作系统内存管理和 Java 后端有什么关系？</h2>
+
+<p><strong>解答：</strong>JVM 堆只是虚拟地址空间的一部分：<code>-Xmx</code> 限的是 Java 堆最大值，但进程 RSS 还包含元空间、线程栈、JIT 代码缓存、DirectBuffer、本地库、mmap 文件映射等，所以看到 RSS 大于 <code>-Xmx</code> 不能直接判断堆泄漏。线程栈同样要占地址空间和物理页，平台线程很多时线程栈、调度开销、TLB 与缓存失效都会变重；虚拟线程能降低大量阻塞任务对平台线程的依赖，但 CPU 密集型任务仍受核心数限制。DirectBuffer 和 mmap 不在 Java 堆里，由 JVM 或本地代码管理，最终仍落到进程地址空间和物理页上，排查时不能只看 GC 日志，还要结合 NMT（HotSpot NMT 默认关闭，需在启动参数开启）、<code>pmap</code>、<code>smaps_rollup</code> 和 cgroup 指标；但 NMT 也不是操作系统级的完整进程内存账本，覆盖不了所有第三方 native 库的分配。另外大页不一定总是收益，THP 的直接回收、内存紧凑、大页清零和 COW 都可能带来延迟波动。</p>
+
+<p><strong>追问：</strong>NMT 显示 Java Heap 正常、RSS 却持续增长，接下来查什么？</p>
+
+<p><strong>追问解答：</strong>先确认 NMT 已开启且使用 baseline/diff，区分已提交与保留；检查线程数/栈、Class、Code、GC、Internal、Direct buffer。NMT 不能覆盖所有第三方 native malloc、mmap 和内核页缓存，继续看 <code>/proc/&lt;pid&gt;/smaps_rollup</code>、pmap、JNI/本地库和容器指标。RSS 增长要与业务流量和周期性释放比较。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

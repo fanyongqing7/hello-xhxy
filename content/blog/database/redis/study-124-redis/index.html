@@ -1,0 +1,32 @@
+<!--
+title: Redis 跳表
+date: 2026-12-22
+summary: 为什么 Redis 的 ZSet 底层用跳表，不用平衡树？
+tags: [数据库, Redis]
+-->
+
+<h2 id="q-762">为什么 Redis 的 ZSet 底层用跳表，不用平衡树？</h2>
+
+<p><strong>解答：</strong>跳表可以理解为在有序链表之上建立<strong>多级索引</strong>，通过多级索引定位把增删改查从 O(n) 降到 <strong>O(log n)</strong>；它与平衡树（AVL）的插入、删除、查询复杂度同为 O(log n)，范围查询也能通过中序遍历达到类似效果。但平衡树每次插入或删除都必须保证整棵树左右节点的<strong>绝对平衡</strong>，只要不平衡就要旋转，这个过程耗时；<strong>跳表使用概率平衡而不是严格强制的平衡</strong>，因此插入和删除算法比平衡树等效算法简单得多、速度也快得多。这正是跳表诞生的初衷——用概率结构替代严格平衡树。</p>
+
+<p><strong>追问：</strong>跳表的&quot;概率平衡&quot;如何保证不会退化成链表？</p>
+
+<p><strong>追问解答：</strong>不能给确定性保证。随机层高让每层节点数期望按比例下降，查找期望 O(log n)，但极端随机结果仍可能退化。合理随机源、最大层数和输入顺序独立性降低风险；若业务要求严格最坏 O(log n)，应选确定性平衡树。</p>
+
+<h2 id="q-763">跳表相比红黑树、B+ 树有哪些优势？</h2>
+
+<p><strong>解答：</strong>相比 <strong>红黑树</strong>：红黑树是黑平衡树，插入时要通过旋转和<strong>染色（红黑变换）</strong>保证黑平衡，跳表实现更简单，不需要旋转和染色；并且<strong>按区间查找数据时红黑树的效率没有跳表高</strong>（跳表底层本身是有序链表，区间遍历非常直接，还便于做范围与排名操作）。相比 <strong>B+ 树</strong>：B+ 树是多叉树、非叶子节点存多个 key、叶子节点存 value，节点能存更多键、树更矮，适合磁盘 IO 场景，但 Redis 数据在内存中、不依赖&quot;降低树高减少磁盘 IO&quot;这一优势，而跳表在内存中的实现与区间操作更简单。</p>
+
+<p><strong>追问：</strong>Redis 作者给出的理由里，&quot;内存不敏感&quot;具体指什么？</p>
+
+<p><strong>追问解答：</strong>通常指在 ZSet 的预期规模/用途下，跳表每节点额外前向指针和跨度元数据相对可接受，换取实现简单、范围操作好维护；并不是 Redis 整体不在乎内存。现代 Redis 会对小集合用紧凑编码，大集合仍需监控每元素开销和 bigkey，选型理由应结合版本。</p>
+
+<h2 id="q-764">ZSet 的底层编码是什么？什么时候会转成跳表？</h2>
+
+<p><strong>解答：</strong>ZSet 有两种实现：<strong>ziplist（压缩列表）与 skiplist（跳表）</strong>。设计者考虑 Redis 数据存放在内存中，为节约空间，当有序集合<strong>元素小于 64 字节且元素个数小于 128</strong> 时使用 ziplist，这两个默认阈值来自配置 <code>zset-max-ziplist-value 64</code> 和 <code>zset-max-ziplist-entries 128</code>；<strong>只要有任意一个条件被突破</strong>就转为 skiplist（实际是 <strong>dict + skiplist</strong>，还借用字典提高按成员获取的效率和 O(1) 定位）。可以用 <code>OBJECT ENCODING key</code> 观察编码变化。</p>
+
+<p><strong>追问：</strong>为什么转成跳表后还要配一个 dict？</p>
+
+<p><strong>追问解答：</strong>跳表按 score/member 有序，适合范围、rank 查询；若只靠跳表按 member 精确查找或改分数，可能需扫描。dict 以 member 定位对应元素/分数，平均 O(1) 精确访问；两种结构共同维护同一 ZSet，写入要同步更新以保持一致，代价是额外内存。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

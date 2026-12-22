@@ -1,0 +1,144 @@
+<!--
+title: RPC 与流量入口
+date: 2026-12-22
+summary: RPC 的原理包含哪几个核心部分？完整调用链是怎样的？
+tags: [分布式, RPC]
+-->
+
+<h2>3.1 RPC 基础</h2>
+
+<h3 id="q-1013">RPC 的原理包含哪几个核心部分？完整调用链是怎样的？</h3>
+
+<p><strong>解答：</strong>核心是五部分：客户端（服务消费端）、客户端 Stub（代理类，负责把调用的方法/类/参数信息组装成可网络传输的消息体）、网络传输（Socket 或性能与封装更好的 Netty）、服务端 Stub（接收请求后反序列化并调用本地方法，把结果封装回响应）、服务端（服务提供端）。完整链路是：消费端以本地调用方式调用远程服务 → 客户端 Stub 序列化成 <code>RpcRequest</code> 并找到远程服务地址发送 → 服务端 Stub 反序列化 → 根据类、方法、参数调用本地方法 → 结果序列化为 <code>RpcResponse</code> 返回 → 客户端 Stub 反序列化得到最终结果。RPC 的出现就是为了让你调用远程方法像调用本地方法一样简单。</p>
+
+<p><strong>追问：</strong>为什么说&quot;能自己画出 RPC 原理图&quot;在面试中很重要？</p>
+
+<p><strong>追问解答：</strong>图上应能标出客户端代理、序列化、连接/协议帧、服务发现、负载均衡、服务端分发与响应，再沿图解释超时、重试和异常在哪里发生。这样能回答“请求已执行但响应丢了怎么办”等问题，而不是背框架名。图是推理工具，不是面试形式要求。</p>
+
+<h3 id="q-1014">常见的 RPC 框架应该怎么选？</h3>
+
+<p><strong>解答：</strong>Dubbo 是 Apache 顶级项目，提供从服务定义、服务发现、服务通信到流量管控的完整服务治理能力，支持 Triple 协议（基于 HTTP/2 定义的下一代 RPC 通信协议）、应用级服务发现和 Dubbo Mesh，是 Java 技术栈的首选。gRPC 是 Google 开源的跨语言框架，基于 HTTP/2 和 ProtoBuf，支持双向流、消息头压缩，通信层设计优秀（Dubbo-go 3.0 借鉴过），但几乎没有服务治理能力，需要依赖 PolarisMesh 这类外部组件。Thrift 是 Facebook 开源的跨语言框架，支持语言更多、性能出色，同样偏底层。Motan 更像精简版 Dubbo，资料少、不推荐新项目使用。注意 Feign 这类需要解析封装 HTTP 请求响应的框架不算严格意义上的 RPC 框架。</p>
+
+<p><strong>追问：</strong>既然有了 HTTP 协议，为什么还需要 RPC？</p>
+
+<p><strong>追问解答：</strong>HTTP 是传输/应用协议，RPC 关注像调用方法一样定义服务契约、序列化、服务发现、超时、错误、重试和治理；RPC 可运行在 HTTP/2 上。若现有 HTTP API 已满足需求，无须为“更像函数调用”上复杂框架；跨网络调用仍有部分失败，不能隐藏成普通本地调用。</p>
+
+<h3 id="q-1015">自己设计一个 RPC 框架需要哪些模块？</h3>
+
+<p><strong>解答：</strong>除五大核心部件外，还需要服务注册与发现（让调用方拿到提供者地址列表）、负载均衡（从可用实例中选一个）、序列化协议选型、超时与重试（重试必须配合幂等）、连接管理与线程模型、异常处理与版本兼容。一个可参考的入门实现思路是基于 Netty + Kryo + ZooKeeper 从零构建，麻雀虽小五脏俱全。真正的难点通常不在通信本身，而在超时、重试、幂等、故障处理和服务治理这些边界上。</p>
+
+<p><strong>追问：</strong>RPC 和消息队列在用途、通信方式、架构和时效性上有什么本质区别？</p>
+
+<p><strong>追问解答：</strong>RPC 通常是请求响应，调用方等待结果，适合需要即时返回的查询/命令；MQ 以投递和消费解耦时间，适合异步削峰与事件广播，但引入积压、重复、顺序和最终一致性。两者都可有超时/持久化变体，关键是调用方是否必须同步知道业务结果。</p>
+
+<h2>3.2 Dubbo</h2>
+
+<h3 id="q-1016">Dubbo 架构中有哪些核心角色？注册中心和监控中心是必需的吗？</h3>
+
+<p><strong>解答：</strong>Container（服务运行容器，负责加载、运行服务提供者，必须）、Provider（暴露服务并注册到注册中心，必须）、Consumer（调用远程服务并订阅所需服务，必须）、Registry（注册中心，返回服务提供者地址列表给消费者，非必须）、Monitor（统计各服务调用次数和调用时间，消费者和提供者定时上报，非必须）。注册中心负责服务地址的注册与查找，相当于目录服务，服务提供者和消费者只在启动时与注册中心交互，注册中心不转发请求，压力较小。</p>
+
+<p><strong>追问：</strong>注册中心和监控中心都宕机，服务都会挂掉吗？</p>
+
+<p><strong>追问解答：</strong>已有服务实例若缓存了地址，注册中心短时不可用不一定影响现有 RPC，但新实例发现、下线和故障切换会受影响；监控中心宕机通常不影响业务请求，却失去告警与诊断。具体还取决于客户端本地缓存、心跳与失败策略，需故障注入验证，不能假定“完全无影响”。</p>
+
+<h3 id="q-1017">Dubbo 的 SPI 机制和 Java 原生 SPI 有什么区别？如何扩展默认实现？</h3>
+
+<p><strong>解答：</strong>SPI（Service Provider Interface）的原理是把接口实现类放在配置文件中，程序运行时读取配置文件并通过反射加载实现类，从而在运行时动态替换接口实现，与 IoC 的解耦思想类似。Java 本身就提供了 SPI 实现（<code>java.util.ServiceLoader</code>），但 Dubbo 没有直接使用，而是做了增强以更好满足自己的需求。扩展方式是：自己写一个类实现 <code>LoadBalance</code> 接口或继承 <code>AbstractLoadBalance</code>，然后把实现类路径写入 <code>resources/META-INF/dubbo/org.apache.dubbo.rpc.cluster.LoadBalance</code>，内容形如 <code>xxx=com.xxx.XxxLoadBalance</code>。</p>
+
+<p><strong>追问：</strong>Dubbo 为什么采用微内核 + 插件架构？它用什么方式管理插件生命周期？</p>
+
+<p><strong>追问解答：</strong>Dubbo 用扩展点 SPI 让协议、注册中心、序列化、集群策略可替换，核心调用模型保持稳定；扩展由 ExtensionLoader 按名称加载/缓存、注入并可包装为自适应/Wrapper 扩展。具体生命周期与作用域依扩展类型和版本，业务扩展须考虑线程安全及资源关闭。</p>
+
+<h3 id="q-1018">Dubbo 中的 Invoker 是什么概念？</h3>
+
+<p><strong>解答：</strong>Invoker 是 Dubbo 对远程调用的抽象，分为服务提供 Invoker 和服务消费 Invoker，源码中随处可见。要调用远程方法就需要动态代理屏蔽远程调用的细节，而被屏蔽掉的这些细节就依赖对应的 Invoker 实现——Invoker 实现了真正的远程服务调用。Dubbo 从下至上分十层且各层单向依赖：config 配置层（以 <code>ServiceConfig</code>、<code>ReferenceConfig</code> 为中心）、proxy 服务代理层（以 <code>ServiceProxy</code> 为中心）、registry 注册中心层、cluster 路由层（封装多个提供者的路由与负载均衡，以 <code>Invoker</code> 为中心）、monitor 监控层、protocol 远程调用层、exchange 信息交换层、transport 网络传输层、serialize 数据序列化层。</p>
+
+<p><strong>追问：</strong>集群容错和负载均衡分别发生在哪一层？</p>
+
+<p><strong>追问解答：</strong>客户端先由目录拿可用 Invoker 列表，负载均衡从候选中选一个目标；集群容错策略决定失败后是否重试、换节点、快速失败或广播。重试可能再次调用负载均衡选择其他节点，故需幂等和总超时预算。框架具体调用链按版本核对。</p>
+
+<h3 id="q-1019">Dubbo 提供了哪些负载均衡策略？</h3>
+
+<p><strong>解答：</strong>默认是 <code>random</code> 加权随机，做法是把各服务权重分布在坐标区间（如 S1 权重 7、S2 权重 3 时 S1 占 [0,7)、S2 占 [7,10)），生成 [0, totalWeight) 随机数落在哪个区间就选哪个。<code>leastactive</code> 是最小活跃数负载均衡：每个服务提供者的每个方法对应一个活跃数，收到请求 +1、处理完 -1，活跃数越少说明处理越快，优先把请求给它；活跃数相同时退化为加权随机。<code>consistenthash</code> 是一致性哈希，没有权重概念，相同参数的请求总是发到同一个提供者，并用虚拟节点避免数据倾斜。<code>roundrobin</code> 是加权轮询，Dubbo 2.6.5 版本实现为平滑加权轮询算法。所有实现类都继承 <code>AbstractLoadBalance</code>。</p>
+
+<p><strong>追问：</strong>为什么 10 次请求下加权随机可能出现 9 次都落到同一台机器，而加权轮询不会？</p>
+
+<p><strong>追问解答：</strong>随机每次独立抽样，只在大量请求的期望频率上接近权重，小样本可显著偏斜；加权轮询按确定序列分配，短窗口内通常更接近目标比例。但轮询不感知慢节点和长请求，权重也可能动态变化；不能说它绝不会出现局部偏斜。</p>
+
+<h3 id="q-1020">Dubbo 支持哪些序列化方式？默认使用哪个？为什么不推荐 JDK 原生序列化？</h3>
+
+<p><strong>解答：</strong>Dubbo 支持 JDK 自带序列化、hessian2、JSON、Kryo、FST、Protostuff、ProtoBuf 等，默认使用 hessian2。一般不直接使用 JDK 自带序列化，原因有两个：不支持跨语言调用（调用其他语言开发的服务时不支持），以及性能差——序列化后的字节数组体积较大，导致传输成本加大；JSON 也因性能问题一般不考虑。Protostuff、ProtoBuf、hessian2 是跨语言方案，有跨语言需求时优先考虑；Kryo 和 FST 是 Dubbo 后来引入的，性能非常好但专门针对 Java，官方文档提到推荐使用 Kryo 作为生产环境的序列化方式。</p>
+
+<p><strong>追问：</strong>更换序列化协议时，需要考虑哪些兼容性问题？</p>
+
+<p><strong>追问解答：</strong>检查新旧客户端同时在线时字段新增/删除、默认值、枚举未知值、数字精度、日期/时区和多语言类型映射；协议版本/魔数需让接收端辨识格式。先双读或按连接能力协商、灰度切换，监控反序列化失败；仅比较编码大小不够。</p>
+
+<h2>3.3 API 网关</h2>
+
+<h3 id="q-1021">API 网关的核心价值和两类核心职责是什么？</h3>
+
+<p><strong>解答：</strong>网关是位于客户端与后端服务之间的统一入口，所有客户端请求先经过网关，再由网关路由到具体的目标服务。核心价值在于：微服务架构下安全认证、流量控制、日志、监控等功能是每个服务都需要的，如果没有网关就要在每个服务中单独实现，导致代码重复、管理分散、维护成本高。网关的功能虽然繁多，但核心可以概括为两件事：请求转发（动态路由、负载均衡、协议转换）和请求过滤（身份认证、权限校验、限流熔断、日志记录），其余十余项能力都是这两类的衍生。引入网关会增加一次网络转发并引入新的单点风险，因此网关自身必须通过外层 Nginx 负载转发来保证高可用。</p>
+
+<p><strong>追问：</strong>网关提供的典型功能都有哪些？</p>
+
+<p><strong>追问解答：</strong>统一路由、TLS 终止、认证、限流、跨域、请求/响应转换、灰度、日志与追踪等；每项都应有边界，复杂业务编排放后端服务。网关是公共入口，需高可用、配置灰度和故障降级，避免把所有下游故障集中放大。</p>
+
+<h3 id="q-1022">网关适合承载哪些逻辑？哪些逻辑不该放进网关？</h3>
+
+<p><strong>解答：</strong>网关更适合做协议级、通用型、跨服务的能力，例如请求转发、负载均衡、安全认证、参数校验、日志记录、监控告警、流量控制、熔断降级、响应缓存、灰度发布、异常处理、API 文档、协议转换、证书管理。强业务规则校验、复杂字段映射、长事务、长连接业务逻辑、细粒度业务授权通常应该回到业务服务、BFF 或 GraphQL 层处理；复杂响应聚合也更推荐放在 BFF 或 GraphQL 层，避免把业务编排逻辑沉淀到基础设施层，否则网关会演化成难以维护的&quot;巨石网关&quot;。</p>
+
+<p><strong>追问：</strong>为什么一般不建议在网关里做复杂的响应聚合？</p>
+
+<p><strong>追问解答：</strong>聚合多个下游会让网关承担业务字段语义、超时/重试/部分失败编排及大量内存缓冲，增加所有流量的故障半径。简单 BFF 聚合可接受，但复杂交易应由有业务所有权的服务处理，设置并发上限和总 deadline，防止网关被慢依赖拖垮。</p>
+
+<h3 id="q-1023">Spring Cloud Gateway 为什么比 Zuul 1.x 性能更好？</h3>
+
+<p><strong>解答：</strong>Zuul 1.x 基于同步阻塞的 Servlet 模型，每个请求分配一个线程，吞吐量低、延迟高；Zuul 2.x 虽然改用 Netty 异步 IO 且性能大幅改进，但并未被 Spring Cloud 主流版本集成。Spring Cloud Gateway 基于 Spring WebFlux（而不是传统 Spring Web MVC），使用 Reactor 库实现响应式编程模型，底层基于 Netty 实现异步非阻塞 I/O，无需为每个请求分配独立线程，少量线程即可处理大量并发连接，线程上下文切换开销大幅降低。它起步时间还早于 Zuul 2.x。不过 Reactor 的背压主要作用于网关进程内部的响应式链路，端到端的过载保护仍需依赖显式的限流、舱壁、超时和熔断。</p>
+
+<p><strong>追问：</strong>Zuul 1.x、Ribbon、Hystrix 现在还能用于新项目吗？</p>
+
+<p><strong>追问解答：</strong>“能运行”与“适合新项目”不同；这些 Netflix OSS 组件多已进入维护/停更生态，具体状态需查所用 Spring Cloud 版本。新项目常评估 Spring Cloud Gateway、Spring Cloud LoadBalancer、Resilience4j 等受维护替代方案，并通过兼容矩阵和压测验证；遗留项目不必盲目一次性迁移。</p>
+
+<h3 id="q-1024">Kong、APISIX、OpenResty、ShenYu 各有什么特点，怎么选？</h3>
+
+<p><strong>解答：</strong>OpenResty 基于 Nginx 与 Lua，集成了 <code>ngx_http_lua_module</code> 等模块把 LuaJIT 整合进 Nginx，解决 Nginx 用 C 开发二次门槛高的问题。Kong 基于 OpenResty 封装，提供插件机制，传统模式依赖 PostgreSQL 存储配置（3.4 起移除 Cassandra 支持），1.1 起支持 DB-less 模式，还有 Hybrid 模式和 K8s Ingress 模式。APISIX 基于 OpenResty + etcd（etcd 用 Go 开发、用 Raft 做共识），支持动态路由和插件热加载，除了 Lua 还能通过 Plugin Runner 用 Java/Python/Go 开发插件（本地 RPC 通信，有性能损失）或用 Wasm 开发。ShenYu 基于 WebFlux，插件可扩展且热插拔，Java 团队学习曲线平缓。选型要结合技术栈、性能要求、团队能力和运维成本，性能对比高度依赖版本、部署拓扑、路由数量、插件链长度和 TLS 开关，必须用自己的流量画像实测。</p>
+
+<p><strong>追问：</strong>什么是双层网关架构？什么情况下才需要拆成两层？</p>
+
+<p><strong>追问解答：</strong>外层接入网关处理公网 TLS/WAF/限流和通用路由，内层业务网关/BFF 处理领域聚合、客户端适配与细粒度策略。只有团队/流量/安全边界确实不同，单层网关已难治理时拆分；否则两跳增加延迟、配置和排障复杂度。</p>
+
+<h2>3.4 Spring Cloud Gateway</h2>
+
+<h3 id="q-1025">Spring Cloud Gateway 的完整工作流程是怎样的？</h3>
+
+<p><strong>解答：</strong>① 路由判断：客户端请求到达网关后先经过 Gateway Handler Mapping，在其中做断言（Predicate）判断，看符合哪个路由规则，这个路由映射后端的某个服务；② 请求过滤：请求到达 Gateway Web Handler，其中有很多过滤器组成过滤器链（Filter Chain），对请求进行拦截和修改（添加请求头、参数校验等），逻辑上称为 Pre-Filters；③ 服务处理：请求被转发到实际的后端服务；④ 响应过滤：后端处理完结果返回给网关的过滤器再次处理，称为 Post-Filters；⑤ 响应返回：经过过滤处理后返回给客户端。</p>
+
+<p><strong>追问：</strong>Pre 类型和 Post 类型的过滤器分别适合做什么？</p>
+
+<p><strong>追问解答：</strong>若指 Zuul 1.x，Pre 在路由前做认证、限流、路由选择和上下文注入；Post 在下游响应后做响应头、日志和指标。错误处理需单独路径，不能假设下游异常一定走正常 Post。Spring Cloud Gateway 使用不同的 Filter/GlobalFilter 顺序模型，不能混套。</p>
+
+<h3 id="q-1026">Spring Cloud Gateway 的断言是什么？路由和断言是什么关系？</h3>
+
+<p><strong>解答：</strong>断言（Predicate）基于 Java 8 的 <code>Predicate</code> 函数式接口实现，用于匹配 HTTP 请求，常见规则包括 <code>Path=/api/users/**</code>、<code>Method=GET</code>、<code>Header=X-Request-Id, \d+</code> 等。它与 Route 的对应关系有三条：一对多（一个路由规则可以包含多个断言）、同时满足（一个路由里有多个断言时必须全部满足才能匹配该路由）、第一个匹配成功（如果一个请求可以匹配多个路由，则映射配置文件中靠前的那个）。Route 是网关的基本构建块，由 ID、目标 URI、断言集合和过滤器集合组成。</p>
+
+<p><strong>追问：</strong>一个请求同时满足 Route3 和 Route4 的断言时，为什么会走 Route3？</p>
+
+<p><strong>追问解答：</strong>若当前路由表按 order 排序且 Route3 排在 Route4 前，Gateway 通常选择第一个匹配的 Route；同优先级的实际顺序不应依赖注册偶然性。给重叠断言设置明确 order 或使谓词互斥，并在路由调试日志/集成测试中验证最终 routeId。</p>
+
+<h3 id="q-1027">Spring Cloud Gateway 如何实现动态路由？它支持限流吗？</h3>
+
+<p><strong>解答：</strong>官方文档提供的方案基于配置文件或代码配置，而配置更改需要重启服务，无法满足生产中的动态刷新、实时变更需求，因此需要在运行时动态配置网关。一种推荐方式是基于 Nacos 注册中心：网关从注册中心获取服务元数据（服务名、路径等）自动生成路由规则，新增、移除或更新服务实例时网关自动感知并调整，无需手动维护；配合 Nacos Server 和 Spring Cloud Alibaba Nacos Config 即可实现配置的动态变更。限流方面，网关自带 <code>RequestRateLimiter</code> 过滤器，接口只有一个实现类 <code>RedisRateLimiter</code>（基于 Redis + Lua，令牌桶），功能比较简易；从 Sentinel 1.6.0 起可引入适配模块，按 route 维度和自定义 API 维度提供更强大的流量控制。</p>
+
+<p><strong>追问：</strong>配置里写 <code>uri: lb://passjava-member</code> 时，背后是哪个全局过滤器在工作？</p>
+
+<p><strong>追问解答：</strong>Spring Cloud Gateway 的 ReactiveLoadBalancerClientFilter 通常处理 <code>lb://</code> URI，从负载均衡器选实例并改写目标请求地址；老版本可能是 LoadBalancerClientFilter。需要服务发现与 Spring Cloud LoadBalancer 配置，找不到实例通常返回错误或按配置处理。版本差异要查依赖树。</p>
+
+<h3 id="q-1028">为什么网关不能用 <code>@RestControllerAdvice</code> 做全局异常处理？</h3>
+
+<p><strong>解答：</strong>在 Spring Boot 项目中捕获全局异常通常只需配置 <code>@RestControllerAdvice</code> 和 <code>@ExceptionHandler</code>，但这种方式在 Spring Cloud Gateway 下不适用，因为网关基于 WebFlux 响应式栈。网关提供了多种全局处理方式，比较常用的一种是实现 <code>ErrorWebExceptionHandler</code> 并重写其中的 <code>handle(ServerWebExchange exchange, Throwable ex)</code> 方法，用 <code>@Order(-1)</code> 保证优先级，返回 <code>Mono&lt;Void&gt;</code>。这样可以把业务侧返回的异常细节隐藏，转换成用户友好的错误提示返回。</p>
+
+<p><strong>追问：</strong>网关做异常转换时，需不需要区分网关自身错误和下游返回的错误？</p>
+
+<p><strong>追问解答：</strong>需要。网关路由/鉴权/超时等自身失败由网关生成状态和统一错误码；下游返回的 4xx/5xx 通常应保留语义并附 trace，而非全部包装成“网关异常”。否则监控归因、客户端重试与责任定位都会错。错误体可统一格式，但来源字段和状态不能被吞掉。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

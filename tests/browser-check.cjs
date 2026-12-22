@@ -22,10 +22,14 @@ assert.ok(expectedPosts >= 12 + 241);
     await page.setViewportSize({ width: 1440, height: 600 });
     await page.goto(new URL("index.html", root).href);
     assert.equal(await page.locator(".post-row,.post-title,.post-summary,.read-more").count(), 0);
-    assert.equal(await page.locator("#categories a.category-card").count(), 9);
+    // 每个一级分类都有聚合入口，AI 和个人成长分别收录自己的二级分类。
+    assert.equal(await page.locator("#categories a.category-title").count(), 8);
+    assert.equal(await page.locator("#categories a.category-item").count(), 38);
+    assert.equal(await page.locator('.category-card[data-category="ai"] [data-category="agent"]').count(), 1);
+    assert.equal(await page.locator('.category-card[data-category="growth"] [data-category="interview"]').count(), 1);
     // 公共导航和首页不再提供独立知识库入口，所有分类都应有可阅读的文章。
     assert.equal(await page.locator('.knowledge-card,.chapter-card,a[href*="java-guide/"]').count(), 0);
-    for (const card of await page.locator("#categories a.category-card").allInnerTexts()) {
+    for (const card of await page.locator("#categories .category-card").allInnerTexts()) {
       // 每个主题只汇总已发布的文章数量，不再列出章节数。
       assert.match(card, /[1-9]\d*\s*篇文章/);
       assert.doesNotMatch(card, /个章节/);
@@ -90,13 +94,22 @@ assert.ok(expectedPosts >= 12 + 241);
     await theme.click();
     assert.equal(await theme.getAttribute("aria-checked"), "false");
     // 数据库分类同时收录学习专题与原文，用完整地址锁定原 Redis 文章，避免误选同主题的新文章。
-    await page.locator('.category-card[href="./blog/category-database.html"]').click({ timeout: 3000 });
+    await page.locator('.category-title[href="./blog/category-database.html"]').click({ timeout: 3000 });
     await page.waitForURL(/blog\/category-database\.html$/, { timeout: 3000 });
     assert.equal(await page.locator(".chapter-card").count(), 0);
     assert(await page.locator('.post-title a[href^="./study-"]').count() > 0);
     const redis = page.locator(".post-row").filter({ has: page.locator('.post-title a[href="./redis-core-knowledge.html"]') });
     assert.equal(await redis.count(), 1);
     assert.equal(await redis.locator(".read-more").getAttribute("href"), "./redis-core-knowledge.html");
+    // 从大类进入 Redis，核对当前选项、文章列表与详情封面上的两级返回链接。
+    await page.locator('.category-switch a[href="./category-redis.html"]').click();
+    assert.equal(await page.locator('.category-switch [aria-current="page"]').getAttribute("href"), "./category-redis.html");
+    assert.equal(await page.locator('.post-title a[href*="mysql"]').count(), 0);
+    await redis.locator(".read-more").click();
+    for (const id of ["database", "redis"]) {
+      // 两级链接都应从正文直接返回相应列表，避免只能退到首页重新查找。
+      assert.equal(await page.locator('.post-tags a[href="./category-' + id + '.html"]').count(), 1);
+    }
     // 窄屏通过菜单检索所有文章，验证键盘关闭、全角查询和清空后的地址。
     await page.setViewportSize({ width: 390, height: 844 });
     // 减少动态效果时首页仍随机选句，但不闪烁、不裁剪，也不会触发自动换句。
@@ -215,37 +228,15 @@ assert.ok(expectedPosts >= 12 + 241);
       }
       console.log("PASS", file, "blog layout");
     }
-    // 设计预览保留旧首页的目录交互，作为独立页面继续回归。
-    for (const file of ["designs/a.html", "designs/b.html", "designs/c.html"]) {
-      await page.setViewportSize({ width: 1440, height: 1000 });
-      await page.goto(new URL(file, root).href);
-      assert.equal(await page.locator(".subject-card").count(), 2, file);
-      assert.equal(await page.locator(".resource-row").count(), 9, file);
-      await page.locator('.subject-card[data-subject="ai"]').click();
-      assert.equal(await page.locator(".resource-row").count(), 1);
-      // 预览站与正式站均链接到 AI 博客分类。
-      assert.match(decodeURI(await page.locator(".resource-row").getAttribute("href")), /blog\/category-ai\.html$/);
-      await page.locator("#subject-select").selectOption("all");
-      await page.locator("#library-search").fill("Ｒｅｄｉｓ MySQL");
-      assert.equal(await page.locator(".resource-row").count(), 1);
-      await page.locator("#library-search").fill("<script>");
-      assert(await page.locator("#library-empty").isVisible());
-      await page.locator("#library-reset").click();
-      assert.equal(await page.locator(".resource-row").count(), 9);
-      // 覆盖装饰图形旋转后的边界，防止窄屏出现横向滚动。
-      for (const width of [1440, 1024, 768, 390, 320]) {
-        await page.setViewportSize({ width, height: 900 });
-        const dimensions = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: innerWidth }));
-        assert(dimensions.scroll <= dimensions.inner, file + " overflow at " + width + "px");
+    // 所有层级的分类列表及暂未发布文章的分类也要适配窄屏。
+    for (const id of ["frameworks", "ai", "agent", "kubernetes", "growth"]) {
+      await page.goto(new URL("blog/category-" + id + ".html", root).href);
+      // 断点两侧都检查标签换行和页面宽度，防止长分类名称挤出视口。
+      for (const width of [320, 768, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + " " + width);
       }
-      console.log("PASS", file, "responsive layout, search, reset, AI link");
-    }
-    for (const style of ["a", "b", "c", "__proto__", "https://example.com"]) {
-      await page.goto(new URL("designs/index.html?style=" + encodeURIComponent(style), root).href);
-      const selected = ["a", "b", "c"].includes(style) ? style : "a";
-      assert.equal(await page.locator("#design-frame").getAttribute("src"), "./" + selected + ".html");
-      await page.locator('[data-width="mobile"]').click();
-      assert.match(await page.locator("#design-frame").getAttribute("class"), /mobile/);
+      assert.equal(await page.locator('.category-switch [aria-current="page"]').count(), 1);
     }
     // 后台标签页的动画可能被冻结，使用减少动态效果模式验证无脚本的原生导航。
     const noScript = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
@@ -256,6 +247,11 @@ assert.ok(expectedPosts >= 12 + 241);
     assert.equal(await staticPage.locator(".cover-quote").innerText(), "把问题想清楚，把答案写下来。");
     // 没有脚本接管换图时隐藏开关，避免留下无法响应的操作。
     assert(!(await staticPage.locator(".scene-controls").isVisible()));
+    // 无脚本时直接从首页打开二级分类，并能切回所属的 AI 汇总页。
+    await staticPage.locator('.category-item[data-category="agent"]').click();
+    assert.equal(await staticPage.locator("h1").innerText(), "Agent");
+    await staticPage.locator('.category-switch a[href="./category-ai.html"]').click();
+    assert.equal(await staticPage.locator("h1").innerText(), "AI");
     await staticPage.locator(".menu-button").press("Enter");
     await staticPage.locator(".site-nav a", { hasText: "全部文章" }).click({ timeout: 3000 });
     assert.equal(await staticPage.locator(".post-row:visible").count(), expectedPosts);
@@ -267,7 +263,7 @@ assert.ok(expectedPosts >= 12 + 241);
     await noScript.close();
     console.log("PASS", archive.length, "blog links,", articles.length, "article layouts, search, mobile, no-JS");
     assert.deepEqual(errors, []);
-    console.log("PASS preview selection, URL allowlist, mobile toggle; zero JS errors");
+    console.log("PASS two-level categories, article navigation, mobile, zero JS errors");
   } finally {
     await browser.close();
   }

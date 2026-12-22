@@ -1,0 +1,88 @@
+<!--
+title: AQS 原理（aqs）
+date: 2026-12-22
+summary: AQS 是什么？它解决了什么问题？
+tags: [Java, 并发]
+-->
+
+<h2 id="q-243">AQS 是什么？它解决了什么问题？</h2>
+
+<p><strong>解答：</strong>AQS（<code>AbstractQueuedSynchronizer</code>）是一个抽象类，为同步器提供通用的<strong>执行框架</strong>：它定义了资源<strong>获取和释放的通用流程</strong>，而具体的资源获取逻辑由子类通过重写<strong>模板方法</strong>实现，因此可以把它看作同步器的「底座」，<code>ReentrantLock</code>、<code>Semaphore</code>、<code>CountDownLatch</code> 则是基于它的具体「应用」。它封装了底层的线程同步机制（排队、阻塞、唤醒、中断处理），把复杂的线程管理逻辑隐藏起来，让开发者只关注具体的同步语义（怎样算获取成功、怎样算释放）。核心是 <code>volatile int state</code> 同步状态 + CLH 变体的双向等待队列，<code>state</code> 的读写通过 <code>getState()</code>/<code>setState()</code>/<code>compareAndSetState()</code> 三个 final 方法操作，子类无法重写。</p>
+
+<p><strong>追问：</strong>继承 AQS 后必须实现哪些方法？</p>
+
+<p><strong>追问解答：</strong>按同步器模式覆写 protected 的 tryAcquire/tryRelease（独占）或 tryAcquireShared/tryReleaseShared（共享）；默认实现抛 UnsupportedOperationException。AQS 负责排队、阻塞和唤醒，子类负责 state 含义及获取释放规则。还应正确实现 isHeldExclusively，供 ConditionObject 检查独占所有权。</p>
+
+<h2 id="q-244">AQS 为什么使用 CLH 锁队列的变体？做了哪些改进？</h2>
+
+<p><strong>解答：</strong>CLH 锁是基于<strong>自旋锁</strong>的优化实现。自旋锁的问题是：多个线程对同一原子变量不断 <code>compareAndSet</code>，高并发下某个线程的 CAS 可能长时间失败，造成<strong>饥饿</strong>；CLH 引入队列，每个线程作为节点入队并<strong>自旋监控前驱节点的状态</strong>，按序排队从而避免饥饿。AQS 在此基础上做了两点改进：① <strong>自旋 + 阻塞</strong>——获取失败先短暂自旋，仍失败则阻塞等待被唤醒，避免纯自旋浪费 CPU；② <strong>单向队列改为双向队列</strong>——新增 <code>next</code> 指针，节点不仅能知道前驱，还能直接唤醒后继，简化队列操作、提高唤醒效率。AQS 内部还用 CAS 控制队列初始化和节点入队这两处并发安全（性能好但编码复杂度高）。</p>
+
+<p><strong>追问：</strong>双向队列相比单向队列具体省掉了什么操作？</p>
+
+<p><strong>追问解答：</strong>AQS 等待队列的 prev 让节点能快速判断前驱是否为 head，并在取消节点时找到有效前驱、重接链；只有 next 的单向链表通常需从 head 扫描才能找前驱。next 仍用于后继唤醒，但并发入队/取消时可能暂不可靠，必要时还会从 tail 反向搜索。</p>
+
+<h2 id="q-245">Node 的 waitStatus 有哪几种状态？各自什么含义？</h2>
+
+<p><strong>解答：</strong><code>waitStatus</code> 类似状态机，<code>0</code> 是新节点入队的初始状态；<code>CANCELLED</code>（1）表示线程已取消获取锁（等待中被中断或超时会更新为该状态）；<code>SIGNAL</code>（-1）表示<strong>后继节点需要当前节点唤醒</strong>，当前节点释放锁后要唤醒后继；<code>CONDITION</code>（-2）表示节点在等待 Condition，被 <code>signal()</code> 后会从等待队列转移到同步队列；<code>PROPAGATE</code>（-3）用于共享模式，解决并发下线程节点无法被唤醒的问题。源码常用 <code>&gt; 0</code> / <code>&lt; 0</code> 判断：<code>&gt; 0</code> 表示已取消等待，<code>&lt; 0</code> 表示处于正常状态。状态流转典型有三条：新节点入队时其<strong>前驱</strong>由 <code>0</code> 变为 <code>SIGNAL</code>；唤醒后继时 <code>head</code> 由 <code>SIGNAL</code> 清回 <code>0</code>；共享模式下 <code>0 -&gt; PROPAGATE</code>。其中 <code>SIGNAL</code> 最重要。</p>
+
+<p><strong>追问：</strong>为什么判断取消用的是 <code>&gt; 0</code> 而不是等于 <code>CANCELLED</code>？</p>
+
+<p><strong>追问解答：</strong>在经典 AQS waitStatus 编码里 CANCELLED 是唯一正值 1，其他状态非正；用 &gt;0 表示“已取消”的分类语义，便于代码按正负号区分。不要把数值常量当公共 API：不同 JDK 的 AQS 内部节点状态实现已变化，面试解释须注明所讨论源码版本。</p>
+
+<h2 id="q-246">state 在不同同步器里代表什么？</h2>
+
+<p><strong>解答：</strong><code>state</code> 是 AQS 的通用同步状态变量，由具体同步器赋予语义：<code>ReentrantLock</code>（独占）中表示<strong>锁的重入次数</strong>，<code>state == 0</code> 表示锁空闲、<code>state &gt; 0</code> 表示被持有且值为重入次数；<code>ReentrantReadWriteLock</code>（独占+共享）用<strong>高 16 位表示读锁持有数量、低 16 位表示写锁重入次数</strong>；<code>Semaphore</code>（共享）表示<strong>可用许可证数量</strong>，<code>acquire()</code> 减少、<code>release()</code> 增加；<code>CountDownLatch</code>（共享）表示<strong>需要等待的计数</strong>，每次 <code>countDown()</code> 减 1，减到 0 时唤醒所有等待线程。所以同一个 <code>state</code> 字段在独占模式下是「资源是否被占」，在共享模式下是「还剩多少资源」。</p>
+
+<p><strong>追问：</strong>ReentrantReadWriteLock 为什么要按位拆分 state？</p>
+
+<p><strong>追问解答：</strong>AQS 只有一个 int state；读写锁需同时记录共享读持有次数和独占写重入次数，因此常将高 16 位作读计数、低 16 位作写计数，一次 CAS 可协调二者。还需单独跟踪首读线程及各线程读重入次数；单个总读数不足以判断某线程可否正确释放读锁。</p>
+
+<h2 id="q-247">独占模式下 acquire 的完整流程是怎样的？CANCELLED 什么时候产生？</h2>
+
+<p><strong>解答：</strong>入口是 <code>public final void acquire(int arg)</code>：先 <code>tryAcquire(arg)</code>（子类实现），失败则 <code>addWaiter(Node.EXCLUSIVE)</code> 入队，再 <code>acquireQueued(node, arg)</code>，若期间被中断则在返回后 <code>selfInterrupt()</code> 补上中断标记。<code>acquireQueued</code> 是一个 <code>for(;;)</code> 自旋：① 取前驱 <code>p = node.predecessor()</code>，只有 <code>p == head</code> 时才 <code>tryAcquire</code> 尝试获取锁，成功则 <code>setHead(node)</code>、把旧 head 的 <code>next</code> 置 null 帮助 GC，返回中断标记；② 否则用 <code>shouldParkAfterFailedAcquire(p, node)</code> 判断能否阻塞（一般是把前驱状态置为 <code>SIGNAL</code>），可以就 <code>parkAndCheckInterrupt()</code> 挂起；③ <code>finally</code> 中若失败（<code>failed</code> 为 true）则 <code>cancelAcquire(node)</code>，把节点状态更新为 <strong>CANCELLED</strong>。CANCELLED 的两个典型来源就是等待中被中断和超时。</p>
+
+<p><strong>追问：</strong>为什么只有前驱是 head 时才尝试获取锁？</p>
+
+<p><strong>追问解答：</strong>在 AQS 独占队列中，head 代表已成功获取并出队的边界；只有其直接后继参与竞争，能减少后来节点插队、无效 CAS 和唤醒风暴，并维持公平排队意图。非公平锁的外部快速获取路径仍可能插队；取消节点还需先跳过，确保“前驱”是有效节点。</p>
+
+<h2 id="q-248">独占模式下 release 做了什么？</h2>
+
+<p><strong>解答：</strong><code>release(int arg)</code> 只做两件事：先调模板方法 <code>tryRelease(arg)</code> 尝试释放，成功后再判断 <code>Node h = head; if (h != null &amp;&amp; h.waitStatus != 0) unparkSuccessor(h);</code> 唤醒后继节点。以 <code>ReentrantLock</code> 的 <code>tryRelease</code> 为例：<code>int c = getState() - releases</code> 减少重入次数，若当前线程不是持有锁的线程（<code>Thread.currentThread() != getExclusiveOwnerThread()</code>）直接抛 <code>IllegalMonitorStateException</code>；计算后为 0 说明锁完全释放，需要把 <code>exclusiveOwnerThread</code> 置 null 并 <code>setState(0)</code>；否则只是重入次数递减，仍返回 false（不唤醒后继）。</p>
+
+<p><strong>追问：</strong>为什么 <code>unparkSuccessor</code> 还要判断 <code>waitStatus != 0</code>？</p>
+
+<p><strong>追问解答：</strong>经典 AQS 实现先把节点上表示需通知的负状态清零，避免重复保留“待唤醒”标记，再寻找有效后继并 unpark。即使状态为 0，也可能因并发条件需要检查后继；关键是对状态与队列链接的并发变化做容错。具体方法和状态常量属于旧版源码细节，不应套到所有 JDK。</p>
+
+<h2 id="q-249">共享模式下为什么需要 PROPAGATE 状态？</h2>
+
+<p><strong>解答：</strong><code>PROPAGATE</code> 只在 <code>doReleaseShared()</code> 中用一次，目的是解决共享模式下并发时<strong>节点无法被唤醒</strong>的问题。典型场景：4 个线程抢 2 个资源，T3、T4 拿到资源，T1、T2 在队列中（<code>head(-1) -&gt; T1(-1) -&gt; T2(0)</code>）。时刻 2：T3 释放，<code>doReleaseShared()</code> 把 head 由 <code>SIGNAL</code> 改成 <code>0</code> 并唤醒 T1；T1 被唤醒后 <code>tryAcquireShared()</code> 成功，但还<strong>没来得及</strong>执行 <code>setHeadAndPropagate()</code> 把自己设为 head，此时队列是 <code>head(0) -&gt; T1(-1) -&gt; T2(0)</code>。时刻 3：T4 释放，若 <code>ws == 0</code> 时<strong>什么都不做</strong>，T4 就无法唤醒 head 的后继节点，T2 将永远等不到唤醒。因此发现 head 状态为 <code>0</code> 时要把 head 置为 <code>PROPAGATE</code>，让后续释放者仍能继续传播唤醒。</p>
+
+<p><strong>追问：</strong>共享模式获取成功后 <code>setHeadAndPropagate</code> 的判断条件是什么？</p>
+
+<p><strong>追问解答：</strong>经典 AQS 共享传播参考 tryAcquireShared 的返回值：大于 0 表示可能允许后继继续获取；还会检查原 head 或新 head 的通知状态，以防并发释放与入队之间漏唤醒。返回 0 代表当前线程成功但暂无额外共享余量，负值代表失败。具体判断分支随 JDK 版本变化。</p>
+
+<h2 id="q-250">AQS 内部有几种队列？Condition 的 await/signal 是怎么工作的？</h2>
+
+<p><strong>解答：</strong>AQS 维护<strong>两种队列</strong>：① <strong>同步队列</strong>（CLH 变体双向队列），存放获取资源失败而等待的线程节点；② <strong>条件队列</strong>，是<strong>单向链表</strong>（用 <code>Node.nextWaiter</code> 串联，头 <code>firstWaiter</code>、尾 <code>lastWaiter</code>），每个 <code>Condition</code> 实例各自维护一个，存放调用 <code>Condition.await()</code> 的线程节点。<code>await()</code> 流程：把当前线程封装为 <code>waitStatus = CONDITION</code> 的节点加入条件队列尾部 → <strong>完全释放当前线程持有的锁</strong>（state 置 0）并保存释放前的 state → 阻塞等待 <code>signal()</code> 唤醒或被中断 → 被唤醒后通过 <code>acquireQueued()</code> 重新进入<strong>同步队列</strong>竞争锁，并恢复之前保存的 state（重入次数）。相比 <code>Object.wait/notify</code>，<code>Condition</code> 的优势是<strong>支持多个等待队列</strong>（一个 Lock 可建多个 Condition，实现选择性通知）、支持 <code>awaitUninterruptibly()</code> 不响应中断的等待、支持 <code>awaitNanos</code>/<code>await(time, unit)</code> 超时等待。</p>
+
+<p><strong>追问：</strong><code>signal()</code> 之后线程会立刻拿到锁吗？</p>
+
+<p><strong>追问解答：</strong>不会。Condition.signal 将一个等待节点转移到同步队列，使其有资格竞争锁；发信号的线程仍持有锁，须解锁后被唤醒线程才能尝试获取。await 返回前会重新拿到锁，且可能因中断或虚假唤醒变化，因此应在 while 循环中反复检查条件。</p>
+
+<h2 id="q-251">公平锁和非公平锁在源码和性能上有什么差异？</h2>
+
+<p><strong>解答：</strong>差异集中在 <code>tryAcquire</code>：公平锁在 <code>c == 0</code> 时要求 <code>!hasQueuedPredecessors()</code>（队列中无前驱）才会 <code>compareAndSetState(0, acquires)</code> 并 <code>setExclusiveOwnerThread(current)</code>；非公平锁的 <code>nonfairTryAcquire</code> 在 <code>c == 0</code> 时直接 CAS 抢锁，不检查队列——这就是「插队」。代价上，非公平锁减少了线程挂起/唤醒次数（刚释放锁时新来的线程可以直接拿到，避免了唤醒等待线程的开销），因此<strong>吞吐量通常更高</strong>，但可能导致队列中的线程饥饿；公平锁按 FIFO 授权等待者，公平性更好但吞吐量较低，而且这只是队列中的等待顺序，不等于操作系统严格按墙上时间调度线程。注意 <code>ReentrantLock</code> 无参 <code>tryLock()</code> 不遵守公平设置，<code>unlock()</code> 流程则公平/非公平完全一致。</p>
+
+<p><strong>追问：</strong>为什么说非公平锁「减少唤醒」反而更快？</p>
+
+<p><strong>追问解答：</strong>非公平 ReentrantLock 新线程可直接 CAS 获取刚释放的锁，避免已排队线程被唤醒后的调度延迟，可能提高吞吐。它并非保证唤醒次数总更少，也可能让队列中的线程长期等待；在高竞争和有尾延迟要求时要测吞吐与等待分位数，不能只凭平均速度选锁。</p>
+
+<h2 id="q-252">怎么基于 AQS 自定义一个同步工具？</h2>
+
+<p><strong>解答：</strong>继承 <code>AbstractQueuedSynchronizer</code>，用 <code>state</code> 表达资源、用 <code>compareAndSetState</code> 修改状态，对外暴露的方法只调用 AQS 的模板方法。一个排他锁示例：内部 <code>Sync extends AbstractQueuedSynchronizer</code>，<code>tryAcquire(arg)</code> 用 <code>compareAndSetState(0, 1)</code> 抢锁并 <code>setExclusiveOwnerThread(Thread.currentThread())</code>；<code>tryRelease(arg)</code> 校验 <code>getState() == 0 || getExclusiveOwnerThread() != Thread.currentThread()</code> 时抛 <code>IllegalMonitorStateException</code>，然后清持有者并 <code>setState(0)</code>；<code>isHeldExclusively()</code> 返回 <code>getState() == 1 &amp;&amp; getExclusiveOwnerThread() == Thread.currentThread()</code>。外部 <code>lock()</code> 调 <code>sync.acquire(1)</code>、<code>unlock()</code> 调 <code>sync.release(1)</code>。要点是：子类只需定义「怎样算成功」，排队、阻塞、唤醒、中断交给 AQS。</p>
+
+<p><strong>追问：</strong>这样实现的锁是可重入的吗？</p>
+
+<p><strong>追问解答：</strong>取决于 tryAcquire 是否识别当前 owner：若 state&gt;0 且 owner 是当前线程，可增加持有次数，则可重入；只在 state==0 时 CAS 获取的最小锁不可重入，同线程再次 lock 会自我阻塞。释放时也应由 owner 递减，只有次数归零才清除 owner 并真正唤醒后继。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

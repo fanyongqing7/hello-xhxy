@@ -1,0 +1,40 @@
+<!--
+title: MySQL 查询缓存
+date: 2026-12-22
+summary: MySQL 查询缓存的原理是什么？为什么 SQL 必须完全一致才能命中？
+tags: [数据库, MySQL]
+-->
+
+<h2 id="q-718">MySQL 查询缓存的原理是什么？为什么 SQL 必须完全一致才能命中？</h2>
+
+<p><strong>解答：</strong>为提高完全相同的查询语句的响应速度，MySQL Server 会对查询语句做 <strong>Hash 计算</strong>，再拿 Hash 值到查询缓存中匹配结果：命中则把结果集直接返回客户端，不必再解析、优化和执行查询。关键在于<strong>MySQL 不对 SQL 做任何处理</strong>，Hash 的输入是查询语句文本、当前所在 Database、客户端字符集以及协议版本等环境参数，因此大小写、空格、使用数据库、协议版本、字符集任何一处不同都会导致 Hash 不同、缓存不命中。</p>
+
+<p><strong>追问：</strong>为什么说这个&quot;严格匹配&quot;就是它在业务系统中命中率低的原因？</p>
+
+<p><strong>追问解答：</strong>若指 MySQL 旧 Query Cache，它按查询文本、相关上下文等条件匹配；语义相同但空格、大小写、参数不同的 SQL 往往不能复用，表一更新还会使相关缓存失效。业务系统的高变参数和频繁写入让命中率低且锁竞争高。应按实际旧版本配置核对，MySQL 8.0 已移除该功能。</p>
+
+<h2 id="q-719">查询缓存的内存是怎么管理的？</h2>
+
+<p><strong>解答：</strong>查询缓存完全存储在内存中并使用<strong>内存池技术</strong>自行管理分配和释放，基本单位是变长的 <strong>block</strong>（记录类型、大小、数据等信息），一个结果集的缓存通过链表把若干 block 串起来，block 最短长度为 <code>query_cache_min_res_unit</code>。服务器启动时初始化一整块空闲内存；查询开始返回结果时由于无法预知完整结果集大小，先申请一个 <code>query_cache_min_res_unit</code> 大小的基础块，结果集超出就继续按需申请新块并用链表拼接。另外，缓存结果是通过 <strong>sessions 共享</strong>的，一个 client 的缓存结果另一个 client 也能用。</p>
+
+<p><strong>追问：</strong>block 太大会造成什么浪费？</p>
+
+<p><strong>追问解答：</strong>若指旧 Query Cache 的 <code>query_cache_min_res_unit</code>，分配块过大会让小查询结果占用多余空间，内部碎片增加、有效缓存项减少；过小则频繁分配/扩展、管理成本增加。这个参数只适用仍支持 Query Cache 的旧 MySQL，不是现代缓存调优建议。</p>
+
+<h2 id="q-720">为什么 DBA 建议关掉查询缓存？MySQL 什么时候移除的它？</h2>
+
+<p><strong>解答：</strong>从 MySQL <strong>5.7.20</strong> 开始查询缓存已被默认弃用，MySQL <strong>8.0</strong> 直接删除了该功能。原因是它虽然省去了优化与执行开销，但引入了额外管理成本：读查询开始前必须检查缓存命中，需要获取 <code>LOCK_query_cache</code> <strong>共享锁</strong>，高并发下大量读请求争抢同一把全局互斥锁会形成排队（<code>SHOW PROCESSLIST</code> 能看到 <code>Waiting for query cache lock</code>）；可缓存的读查询执行后还要把结果写入缓存，涉及内存分配与链表拼接且同样要持锁，因此在高并发多核环境下 TPS/QPS 反而可能大幅下降。此外缓存失效规则很粗暴：<strong>只要对某张表做更新，该表上的所有查询缓存都会被清空</strong>，业务写入频繁时几乎无法命中。</p>
+
+<p><strong>追问：</strong>那把 query_cache 调大能解决问题吗？</p>
+
+<p><strong>追问解答：</strong>只能容纳更多候选，不能解决 SQL 文本严格匹配、频繁更新导致全表相关项失效及全局锁竞争；缓存更大还可能增加维护/碎片成本。MySQL 8.0 已无该查询缓存。要缓存高频业务结果，应在应用层定义稳定 key、TTL、失效和一致性策略。</p>
+
+<h2 id="q-721">查询缓存还适合什么场景？</h2>
+
+<p><strong>解答：</strong>它属于适用场景很窄的机制，只有在&quot;应用对数据库更新很少、读多写少且相对静态&quot;时作用才显著，典型如博客系统——博客更新较慢、数据表相对稳定，查询缓存的收益比较明显。反过来，任何写入频繁的 OLTP 业务都不适合：更新会使表级缓存全部失效，而每次查询又要额外持锁检查与写入缓存，净收益为负。所以面试结论应表述为：不是查询缓存没价值，而是它的命中前提（SQL 完全一致 + 表几乎不写）在业务系统中很难同时满足。</p>
+
+<p><strong>追问：</strong>同样是为了减少重复查询开销，应用层缓存与它相比好在哪？</p>
+
+<p><strong>追问解答：</strong>应用缓存可按业务主键而非 SQL 字符串组织，明确 TTL、版本/事件失效、热点保护和多级缓存，并可跨数据库实例复用。代价是应用要承担一致性、穿透、击穿和容量治理；不是自动更快。用命中率、回源 QPS、数据新鲜度与维护成本比较。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

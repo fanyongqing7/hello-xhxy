@@ -1,0 +1,32 @@
+<!--
+title: AQS 派生同步工具（并发面试题·下）
+date: 2026-12-22
+summary: Semaphore 有什么用？原理是什么？
+tags: [Java, 并发]
+-->
+
+<h2 id="q-186">Semaphore 有什么用？原理是什么？</h2>
+
+<p><strong>解答：</strong><code>synchronized</code>/<code>ReentrantLock</code> 一次只允许一个线程访问资源，而 <code>Semaphore</code> 控制<strong>同时访问特定资源的线程数量</strong>：<code>new Semaphore(5)</code> 表示同一时刻最多 5 个线程拿到许可，其他线程阻塞，直到有线程 <code>release()</code>。原理上它是<strong>共享锁</strong>的一种实现，构造时把 AQS 的 <code>state</code> 设为 <code>permits</code>；<code>acquire()</code> 尝试获取许可，够就 CAS 把 <code>state</code> 减 1，不够就创建 Node 加入阻塞队列并挂起线程。它区分公平/非公平模式，常用于限流、连接池/资源池并发控制。</p>
+
+<p><strong>追问：</strong><code>Semaphore(1)</code> 和 <code>ReentrantLock</code> 有什么区别？</p>
+
+<p><strong>追问解答：</strong>容量为 1 的信号量允许一个许可同时被持有，能限制并发数；许可的释放不强制由获取它的同一线程执行，也没有可重入语义。<code>ReentrantLock</code> 有线程所有权、可重入次数和条件变量，适合保护共享状态的不变量。把 <code>Semaphore(1)</code> 误当锁，重复 acquire 可能把自己阻塞，错误 release 又可能把许可数加到预期上限之外；选型要看是“限流量”还是“临界区互斥”。</p>
+
+<h2 id="q-187">CountDownLatch 有什么用？原理是什么？和 CyclicBarrier 有什么区别？</h2>
+
+<p><strong>解答：</strong><code>CountDownLatch</code> 让任意数量的线程在 <code>await()</code> 处等待，直到发生 <code>count</code> 次 <code>countDown()</code>；计数表示<strong>事件/操作次数</strong>，不一定对应 count 个不同线程，常用场景是「多线程处理多个文件后汇总结果」。原理是共享模式同步器：构造时把 AQS 的 <code>state</code> 设为 <code>count</code>，每次 <code>countDown()</code> 经 <code>tryReleaseShared</code> 把 state 减 1 直到 0，<code>await()</code> 时 state 不为 0 则等待；计数归零时无参 <code>await()</code> 正常返回，带超时版本返回 <code>true</code>，等待中被中断抛 <code>InterruptedException</code>，超时到期返回 <code>false</code>。它是<strong>一次性</strong>的，计数初始化后无法重置、用完不能再用；CyclicBarrier 则可以循环复用，语义是「一组线程互相等待到齐」。</p>
+
+<p><strong>追问：</strong><code>await()</code> 超时返回 false 后计数会怎样？</p>
+
+<p><strong>追问解答：</strong>若指 <code>CountDownLatch.await(timeout, unit)</code>，超时返回 <code>false</code> 只表示调用线程没有在期限内观察到计数归零；它<strong>不会</strong>替其他参与方调用 <code>countDown()</code>，计数保持由实际执行的 <code>countDown</code> 决定。若指 <code>CyclicBarrier.await(timeout, unit)</code>，该方法不返回 boolean，超时会抛 <code>TimeoutException</code> 并可能使屏障进入 broken 状态。题目应先指明同步器类型，不能把两个 <code>await</code> 的语义混用。</p>
+
+<h2 id="q-188">用 Semaphore 做限流和用线程池做限流有什么区别？</h2>
+
+<p><strong>解答：</strong>线程池限制的是<strong>同时执行的任务数</strong>，并且配套提供了队列排队、拒绝策略，但它天然与「执行线程」绑定；<code>Semaphore</code> 限制的是<strong>同时访问某个资源的线程数</strong>，它不创建也不管理线程——调用方可以是业务线程、虚拟线程、MQ 消费线程，甚至异步回调线程。因此当瓶颈是一个稀缺的<strong>外部资源</strong>（老系统只允许 20 并发、第三方接口限流、连接池配额）时，用 <code>Semaphore(20)</code> 在资源访问点做 <code>acquire()</code>/<code>finally release()</code> 更准确，因为这时你把并发预算加在资源上，而不是加在任务执行上；而线程池更适合控制「计算/任务」的并发度并顺带做排队与拒绝。要注意 <code>Semaphore</code> 必须放在 <code>finally</code> 里释放，否则许可泄漏会导致后续请求永久阻塞；<code>tryAcquire()</code> 系列则提供不阻塞、带超时的获取方式，可用于快速失败或降级。</p>
+
+<p><strong>追问：</strong>虚拟线程场景下为什么更推荐用 Semaphore 而不是固定大小的线程池？</p>
+
+<p><strong>追问解答：</strong>虚拟线程很便宜，通常可按任务创建，不必为节省平台线程而复用固定数量虚拟线程；但数据库连接数、第三方接口并发和内存仍有限。用 <code>Semaphore</code> 限制进入稀缺资源的并发，保留虚拟线程的简单阻塞写法，语义比“限制虚拟线程数量”更贴近瓶颈。还应设置获取许可的 deadline、在 <code>finally</code> 释放、监控等待者数量；任务无上限创建也可能耗尽内存，需要入口限流。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

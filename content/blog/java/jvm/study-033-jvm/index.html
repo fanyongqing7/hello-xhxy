@@ -1,0 +1,48 @@
+<!--
+title: 类加载过程（class-loading-process）
+date: 2026-12-22
+summary: 类的生命周期有哪几个阶段？
+tags: [Java, JVM]
+-->
+
+<h2 id="q-281">类的生命周期有哪几个阶段？</h2>
+
+<p><strong>解答：</strong>7 个阶段：<strong>加载（Loading）、验证（Verification）、准备（Preparation）、解析（Resolution）、初始化（Initialization）、使用（Using）、卸载（Unloading）</strong>，其中验证、准备、解析合称<strong>连接（Linking）</strong>。概括说就是「加载 → 连接 → 初始化」，连接又可细分为「验证 → 准备 → 解析」。注意各阶段通常按序开始但不要求严格串行完成，解析阶段甚至可能推迟到初始化之后（为了支持动态绑定）。</p>
+
+<p><strong>追问：</strong>为什么解析阶段可以推迟？</p>
+
+<p><strong>追问解答：</strong>类文件的符号引用不一定都会被执行到；延迟解析可减少启动时工作并避免加载无用依赖。规范允许实现选择较早或按需解析，但必须在使用时表现出规定的链接语义。延迟意味着某些类路径问题要到调用分支真正执行才暴露，测试不能只验证应用能启动。</p>
+
+<h2 id="q-282">准备阶段做了什么？为什么 <code>static int value = 111</code> 在准备阶段是 0？</h2>
+
+<p><strong>解答：</strong>准备阶段为<strong>类变量（静态变量）</strong>分配内存并设置初始值，内存<strong>概念上分配在方法区</strong>（JDK 7 起 HotSpot 把字符串常量池、静态变量移到堆中，类变量随 Class 对象存放在 Java 堆）；<strong>不包括实例变量</strong>，实例变量在对象实例化时随对象分配在堆中。这里设置的通常是<strong>数据类型的默认零值</strong>（0、0L、null、false 等），所以 <code>public static int value = 111</code> 在准备阶段得到 0，到<strong>初始化阶段</strong>才赋值为 111。特殊情况是字段带 <code>ConstantValue</code> 属性时，准备阶段会直接赋为该属性指定的值——<code>public static final int value = 111</code> 这类编译期常量是典型例子，但<strong>并非所有 <code>static final</code> 字段都有 <code>ConstantValue</code> 属性</strong>。</p>
+
+<p><strong>追问：</strong><code>static final String s = new String(&quot;x&quot;)</code> 在准备阶段的值是什么？</p>
+
+<p><strong>追问解答：</strong>s 虽是 static final，却不是编译期常量，因为 new String(&quot;x&quot;) 必须在类初始化代码中求值；准备阶段仅为该静态字段分配默认值 null，执行 <code>&lt;clinit&gt;</code> 后才引用新对象。作为对照，<code>static final String s=&quot;x&quot;</code> 可带 ConstantValue，在准备阶段赋常量且其他类可能直接内联。</p>
+
+<h2 id="q-283">验证阶段验证什么？能关掉吗？</h2>
+
+<p><strong>解答：</strong>验证是连接阶段的第一步，目的是<strong>确保 Class 文件字节流中的信息符合《Java 虚拟机规范》的全部约束</strong>，保证被当作代码运行后不会危害虚拟机自身安全，是四个检查阶段组成的，虽然耗费资源较多但很有必要，可有效防止恶意代码。HotSpot 曾提供 <code>-Xverify:none</code> 和 <code>-noverify</code> 关闭大部分类验证，但这会削弱字节码安全检查，<strong>不应作为生产环境的通用优化手段</strong>；这两个选项已在 JDK 13 弃用，现代 JDK 还可能忽略或移除它们。</p>
+
+<p><strong>追问：</strong>验证阶段主要检查哪几类内容？</p>
+
+<p><strong>追问解答：</strong>通常涵盖 class 文件格式是否合法、元数据是否符合语言/类型规则、字节码控制流与操作数栈的类型安全、符号引用访问是否合法等。验证可在加载与链接的不同时间推进，不是只看魔数。错误可导致 VerifyError 或其他 LinkageError；来源不可信的字节码更要依赖验证边界。</p>
+
+<h2 id="q-284">哪些情况会触发类的初始化？</h2>
+
+<p><strong>解答：</strong>规范列出的主要主动使用场景：① 遇到 <code>new</code>、<code>getstatic</code>、<code>putstatic</code>、<code>invokestatic</code> 四条字节码指令（<code>getstatic/putstatic</code> 针对被 <code>final</code> 修饰且编译期已把结果放入常量池的静态字段除外）；② 使用 <code>java.lang.reflect</code> 反射调用类，如 <code>Class.forName(...)</code>、<code>newInstance()</code>；③ <strong>初始化一个类时若其父类还未初始化，先触发父类初始化</strong>；④ 虚拟机启动时先初始化包含 <code>main</code> 方法的主类；⑤ 首次调用解析结果为 <code>REF_getStatic</code>、<code>REF_putStatic</code>、<code>REF_invokeStatic</code>、<code>REF_newInvokeSpecial</code> 的 <code>MethodHandle</code> 时，初始化声明该目标的类或接口；⑥ 接口中定义了 JDK 8 的 default 方法时，如果该接口的实现类发生初始化，该接口要在其之前初始化。初始化阶段执行编译器生成的 <code>&lt;clinit&gt;()</code>（静态字段初始化表达式 + 静态代码块；没有类初始化代码时 Class 文件里可以不存在该方法），<strong>JVM 会同步类初始化过程，确保同一时刻只有一个线程执行</strong>，其他线程可能阻塞等待，这不是说 <code>&lt;clinit&gt;()</code> 本身带 Java 锁。</p>
+
+<p><strong>追问：</strong>为什么 <code>static final</code> 编译期常量不触发类初始化？</p>
+
+<p><strong>追问解答：</strong>引用另一类的编译期常量时，javac 通常把常量值直接写入调用方常量池，运行时无需读取定义类的字段，所以不会因为这次读取初始化定义类。前提是基本类型或 String 的常量表达式；new 对象、运行时计算、反射读取等不符合。修改常量后未重编译调用方还会拿到旧内联值。</p>
+
+<h2 id="q-285">类在什么条件下会被卸载？</h2>
+
+<p><strong>解答：</strong>类卸载的前提是该类已成为「无用的类」，需<strong>同时</strong>满足三条：堆中不存在该类的任何实例、加载该类的 <code>ClassLoader</code> 已被回收、该类对应的 <code>java.lang.Class</code> 对象没有在任何地方被引用（无法通过反射访问）。由于 <code>ClassLoader</code> 很难被回收，通常只有自定义类加载器（OSGi、热部署、JSP、动态代理生成类）场景才真的能卸载类；JNI 中通过 <code>NewGlobalRef</code> 创建的 <code>jclass</code> 全局引用也会阻止卸载。</p>
+
+<p><strong>追问：</strong>热部署框架是怎么避免类泄漏的？</p>
+
+<p><strong>追问解答：</strong>每次部署用可释放的子类加载器加载应用类；卸载时停止该应用线程、注销驱动与回调、清理 ThreadLocal、静态缓存、定时器和全局注册表，使旧加载器不再被父加载器或 GC Roots 引用。框架只能协助，业务持有跨部署引用仍会泄漏；用 heap dump 查到旧 loader 的强引用链。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

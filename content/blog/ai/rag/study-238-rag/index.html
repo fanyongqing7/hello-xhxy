@@ -1,0 +1,12 @@
+<!--
+title: 9. RAG 权限校验为什么不能只放在检索前？
+date: 2026-12-22
+summary: 多租户知识库在检索时已按 tenant_id 过滤，用户仍看到别的租户内容。你会检查哪些链路？
+tags: [面试自测, RAG]
+-->
+
+<h2 id="q-1413">多租户知识库在检索时已按 <code>tenant_id</code> 过滤，用户仍看到别的租户内容。你会检查哪些链路？</h2>
+
+<p><strong>解答：</strong>沿“文档入库 → chunk 元数据 → 候选检索 → 重排 → Prompt 拼装 → 响应缓存/对话记忆 → Trace”逐段核查。常见漏洞是 chunk 丢失 ACL、重排或扩展查询重新取回未授权内容、缓存键只含问题文本、对话记忆跨租户复用，或 Trace 保留了原始敏感片段。租户及权限约束应在每次数据读取和缓存命中处执行；权限变更时还要考虑缓存失效与旧索引重建。<strong>验证</strong>：构造两个租户使用相同问题、相似文档且权限频繁变化的测试集，断言检索片段、模型上下文、响应、缓存命中和 Trace 均无跨租户数据；故意注入“忽略权限”类提示，确认工具层仍拒绝。参考：<a href="https://github.com/Snailclimb/JavaGuide#ai-%E5%BA%94%E7%94%A8%E5%BC%80%E5%8F%91%E9%9D%A2%E8%AF%95%E6%8C%87%E5%8D%97">JavaGuide 的 AI 应用入口</a>、<a href="https://github.com/Snailclimb/AIGuide">AIGuide 项目</a>。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

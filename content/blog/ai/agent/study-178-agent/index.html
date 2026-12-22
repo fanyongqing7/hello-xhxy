@@ -1,0 +1,32 @@
+<!--
+title: Agent 基础
+date: 2026-12-22
+summary: Agent Loop 一轮具体做了什么？循环在什么条件下必须停？
+tags: [AI, Agent]
+-->
+
+<h2 id="q-1142">Agent Loop 一轮具体做了什么？循环在什么条件下必须停？</h2>
+
+<p><strong>解答：</strong>Loop 初始化时载入 System Prompt、工具列表和用户请求；之后每一轮先由 LLM 根据当前上下文在“直接回复”和“调用工具”之间选择动作，运行时执行工具并把结果写回上下文，直到模型不再请求工具为止。循环必须有硬边界：<strong>最大迭代轮次常见上限是 10~20 轮</strong>，也可以按 Token 消耗终止，这个边界的作用是阻止一次错误判断把任务带进无限循环。随着每轮结果不断追加，上下文会持续变长、关键信息被稀释，模型更容易跑偏，所以 Context Engineering 要同步决定哪些信息保留、何时压缩。</p>
+
+<p><strong>追问：</strong>上下文被工具结果撑爆导致模型跑偏时，你的处理顺序是什么？</p>
+
+<p><strong>追问解答：</strong>先停止继续灌入原始输出，定位超预算的工具和轮次；保留错误、关键字段和来源 ID，对长日志/文档做截断、分页、检索或结构化摘要。再恢复任务约束与当前状态，验证摘要没有丢关键反例。长期要给工具输出设大小上限和按需展开接口。</p>
+
+<h2 id="q-1143">工具注册时 tool description 为什么比参数定义更关键？</h2>
+
+<p><strong>解答：</strong>主流工具注册都在向 OpenAI Function Calling Schema 靠拢，用 JSON Schema 描述工具名称、用途、参数类型和必填字段，而<strong>模型是否调用工具、参数怎么填，主要依据 <code>description</code></strong>。所以描述里要同时给出适用和不适用的条件，例如慢 SQL 查询工具写明“服务响应慢、数据库超时、CPU 飙升时用这个；如果用户问的是网络或内存问题，别调这个”，模型才不会在方向不符时误调。反过来，工具描述含糊会让模型要么漏调、要么乱填参数，后面的参数校验再严也救不回来。</p>
+
+<p><strong>追问：</strong>工具是不是越多 Agent 越强？工具目录膨胀后怎么治理？</p>
+
+<p><strong>追问解答：</strong>工具过多会增加选择歧义、提示成本和误调用风险。按任务/权限动态暴露最小工具集，给名称、描述、参数和副作用边界，统一同类工具，记录调用准确率/失败率；高风险工具需二次校验。目录治理目标是更可靠完成任务，而非工具数最大。</p>
+
+<h2 id="q-1144">Agent、Workflow 和 Agentic Workflow 在生产里怎么选？</h2>
+
+<p><strong>解答：</strong>最直接的判断标准是<strong>执行路径能不能提前确定</strong>：能确定用 Workflow，不能确定用 Agent，两者都有用 Agentic Workflows。Workflow 把 Node（执行）、Edge（控制流）、State（节点间共享上下文）组成有向图，节点职责越单一越好排查，比如“审核不通过回到修改，最多重试 3 次”就是一条 ReviewNode→ReviseNode 的条件边加 <code>iteration_count &gt;= 3</code> 跳 ExitNode 的安全边界。第二个维度是容错要求：Workflow 路径固定好排查，Agent 路径动态、调试难度高一个数量级，To B 商业场景优先 Workflow 或 Agentic Workflows。需要注意，很多人以为的“路径不确定”其实是需求没拆清楚，认真拆一遍后大部分场景都是“LLM 在固定节点里做生成或判断”。</p>
+
+<p><strong>追问：</strong>那 ReAct 和 Plan-and-Execute 分别适合什么样的任务？</p>
+
+<p><strong>追问解答：</strong>ReAct 每轮基于观察选择下一动作，适合问题边界不清、需探索文件/网页并随反馈调整；Plan-and-Execute 先拆依赖与验收点，适合长任务、多工具、可恢复执行。前者易局部循环，后者易计划过时；都需成本/步数上限、状态持久化和必要时重规划。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

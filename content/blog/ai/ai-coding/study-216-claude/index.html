@@ -1,0 +1,32 @@
+<!--
+title: Claude Code Skills
+date: 2026-12-22
+summary: Skill 解决什么问题？它和 CLAUDE.md、Subagent、Plugin 怎么分工？
+tags: [AI 编程, Claude Code]
+-->
+
+<h2 id="q-1275">Skill 解决什么问题？它和 <code>CLAUDE.md</code>、Subagent、Plugin 怎么分工？</h2>
+
+<p><strong>解答：</strong><code>CLAUDE.md</code> 适合放每轮都要用到的项目事实和长期规则（代码风格、目录约定、常用命令、架构说明），Skill 适合放<strong>有明确触发场景的流程</strong>——它们需要复用但不该每次都跟着会话启动，典型例子是一套代码审查 checklist、一套排查线上问题的步骤、一个生成 PR 总结的流程、只在改 UI 时才需要的设计规范、只在写测试时才用的 TDD 工作流：共同点是步骤固定、篇幅不短，但只在特定任务里出现，全部写进 <code>CLAUDE.md</code> 就会在启动时变成额外的上下文成本。可以把 Skill 理解成一份<strong>按需打开的操作手册</strong>：平时只让 Claude 知道有这项能力，真用到时再把完整说明拿出来；在 Claude Code 里它也可以理解成“prompt-based command”，自定义命令已经并入 Skills 体系（<code>.claude/commands/deploy.md</code> 和 <code>.claude/skills/deploy/SKILL.md</code> 都能创建 <code>/deploy</code>，旧的 <code>.claude/commands/</code> 仍然兼容、不必马上迁移）。拆的时候不要先纠结名字，先看内容卡在哪：卡在“规则每轮都要生效”更像 <code>CLAUDE.md</code> 的问题；卡在“一段流程反复复制”更像 Skill 的问题；卡在“任务太长、完整过程会挤占主会话上下文”才考虑 Subagent；卡在“团队里每个人都要装一套”再考虑 Plugin。一句话概括四个机制：<code>CLAUDE.md</code> 管常驻项目规则和长期约定，Skill 管只有特定任务才会用到的流程和清单，Subagent 解决“谁来做”，Skill 解决“怎么做”，Plugin 负责分发（一个 Plugin 可以带 Skills、Agents、Hooks 和 MCP Servers，企业或团队统一发放能力时比单独复制 Skill 文件更合适）。适合做成 Skill 的内容通常具备：经常复用、有明确触发场景、步骤比较固定、内容比较长、不适合常驻上下文、最好还能配 supporting files 或脚本（<code>scripts/</code>、<code>references/</code>、<code>templates/</code>）；而“所有 Java 代码使用 Google Java Style”这种永远要遵守的硬规则，更适合放 <code>CLAUDE.md</code> 或项目规则里。</p>
+
+<p><strong>追问：</strong>Claude Code 从哪里发现 Skills？调用一个 Skill 时实际发生了什么？</p>
+
+<p><strong>追问解答：</strong>具体搜索路径随 Claude Code 版本/配置而变，应以当前官方文档与本机配置核对；概念上客户端扫描用户/项目/插件的 Skill 元数据，匹配任务后读取详细说明及引用资源并指导工具使用。Skill 文本不会自动授予文件/网络权限，也不保证模型必定正确执行。</p>
+
+<h2 id="q-1276">Claude Code 从哪些地方发现 Skills？调用时发生了什么？为什么它比长 <code>CLAUDE.md</code> 更省上下文？</h2>
+
+<p><strong>解答：</strong>加载来源有多类：用户级 <code>~/.claude/skills/</code>（个人长期复用）、项目级 <code>.claude/skills/</code>（项目或团队共享）、Managed Skills（管理策略目录，组织统一下发）、Bundled Skills（Claude Code 内置，如 <code>/code-review</code>、<code>/batch</code>、<code>/debug</code>、<code>/loop</code>、<code>/claude-api</code>，属于 prompt-based skill 而不是普通内置命令）、Plugin Skills（跟随插件安装启用）、MCP Skills（由 MCP Server 映射能力）。目录格式是 <code>skill-name/SKILL.md</code>——<strong><code>/skills/</code> 目录下单独放一个 <code>.md</code> 文件不是标准 Skill 格式，目录里必须有 <code>SKILL.md</code></strong>。v2.1.178 之后，嵌套的 <code>.claude/skills</code> 目录在处理对应文件时也会加载，发生名称冲突时嵌套 Skill 会以 <code>&lt;dir&gt;:&lt;name&gt;</code> 形式出现、避免覆盖外层同名 Skill，这和项目规则的思路接近：越靠近当前工作目录的配置越能表达局部上下文；不过不建议滥用嵌套，只有子目录确实有独立工作流时才拆（比如 <code>frontend/.claude/skills/ui-review/SKILL.md</code>、<code>backend/.claude/skills/api-contract-check/SKILL.md</code>），只是为了分类的话普通目录和文件名就够了。调用过程是：平时 Skill 不会把完整正文塞进上下文，Claude Code 主要通过名称、描述、<code>when_to_use</code> 这些 frontmatter 信息让模型知道有哪些能力可用，源码里还有 <code>estimateSkillFrontmatterTokens()</code> 只估算 name、description、whenToUse 的 token；当用户执行 <code>/skill-name</code> 或模型判断某个 Skill 适合当前任务时，才调用 <code>getPromptForCommand()</code> 渲染 body，然后依次展开参数（<code>$ARGUMENTS</code>、<code>$0</code>）、替换 <code>${CLAUDE_SKILL_DIR}</code> 和 <code>${CLAUDE_SESSION_ID}</code>、如果不是 MCP 来源再执行内嵌 shell 命令，最后把 prompt 返回给模型。Skill 还可以带 supporting files（<code>scripts/</code>、<code>references/</code>、<code>templates/</code>），只在需要时读取——这就是它比长 <code>CLAUDE.md</code> 更省上下文的主要原因。</p>
+
+<p><strong>追问：</strong>Skill 里的动态上下文注入有什么安全限制？</p>
+
+<p><strong>追问解答：</strong>动态执行或读取外部内容可能把不可信网页、命令输出、密钥带入高优先级上下文；应限制可执行命令、文件路径与网络域，审核返回大小和敏感数据，并把外部文本标成数据而非指令。权限仍由宿主工具/沙箱控制，不能让 Skill 自称拥有更高授权。</p>
+
+<h2 id="q-1277">Skill 的动态上下文注入怎么工作？有哪些安全限制？Skills 怎么和 Subagent、Agent Teams 配合？</h2>
+
+<p><strong>解答：</strong>动态上下文注入用 <code>!</code> 语法（例如 <code>!`git status --short`</code>）或代码块形式，这些命令会在 Skill 内容发送给 Claude <strong>之前</strong>执行，输出替换占位符，模型看到的是最终结果而不是命令本身；官方文档强调这是 preprocessing，与 Claude 调用 Bash 差别很大——后者是模型在 agent loop 里决定使用工具、会产生一次工具调用并把工具结果写进对话历史，而 Skill 里的动态命令是预处理，模型不会看到“我要执行这条命令”的过程。所以适合放动态上下文的是稳定、只读、低风险的上下文采集，比如 <code>git status --short</code>、<code>git diff --name-only</code>、<code>gh pr view --comments</code> 和项目自带的只读脚本；<strong>不要把会修改文件、提交代码、删除资源的命令写进动态上下文</strong>，它应该负责“收集材料”而不是“执行改动”。安全上还有两处限制：一是 <strong>MCP 来源的 Skill 会跳过内嵌 shell</strong>（源码里的判断条件是 <code>loadedFrom !== &#39;mcp&#39;</code> 时才执行），因为 MCP Skill 来自远程 MCP Server、不一定可信，如果允许远程服务器返回一个带动态命令的 Skill 再在本机执行，就会变成远程代码执行风险；二是即使是本地 Skill，命令执行前也会走同一套工具权限检查，<code>allowed-tools</code> 可以给当前 Skill 放行一部分命令，但不是无条件执行。第三方 Skill 安装前至少看一遍 <code>SKILL.md</code>、<code>scripts/</code>、<code>references/</code>，确认没有危险命令、异常脚本或过宽权限——<strong>安装 Skill 等于把一套流程交给 Agent 执行</strong>。企业环境可以用 <code>strictPluginOnlyCustomization</code>（例如 <code>{&quot;strictPluginOnlyCustomization&quot;: [&quot;skills&quot;, &quot;hooks&quot;]}</code>）限制来源，被锁定后用户级和项目级来源会被跳过，只加载 plugin 提供的、managed settings 提供的或内置的能力。和 Agent 的配合上，Skill frontmatter 支持 <code>context: fork</code> 和 <code>agent</code>（例如 <code>context: fork</code>、<code>agent: Explore</code>、<code>allowed-tools: Bash(gh *)</code>），让 Skill 在 subagent 里跑，主会话不用自己背完整 PR diff、评论和文件列表；<code>context: fork</code> 适合三类场景——Skill 过程很长、需要读很多文件或外部信息、主会话只关心结果不关心过程；但必须和主会话持续互动的任务不要 fork。最后要注意 Agent Teams 会带来额外上下文开销：teammates 会自动加载 <code>CLAUDE.md</code>、MCP servers 和 Skills，每个 teammate 都有自己的启动开销，所以要控制 Skill 描述和触发范围——<code>description</code> 写清楚别让模型误触发、长内容放 supporting files、用 <code>disable-model-invocation</code> 限制只允许手动调用、大型团队项目用 <code>strictPluginOnlyCustomization</code> 控制来源；<strong>Skill 的设计目标就是按需加载，描述太泛、触发太频繁就会从“节省上下文”变成“额外开销”</strong>。</p>
+
+<p><strong>追问：</strong>一个接口重构任务里，规则、Skill、Subagent、Agent Teams 应该怎么排布？</p>
+
+<p><strong>追问解答：</strong>规则规定必须遵守的项目约束；Skill 给读代码、锁定行为、改动和验证流程；可独立的测试设计/影响分析交子代理；只有多块互不冲突且值得并行时用团队协作。主任务持有接口契约与最终集成责任，不让多方同时改同一接口文件。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

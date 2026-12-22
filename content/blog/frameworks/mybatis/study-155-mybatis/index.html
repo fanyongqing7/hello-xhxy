@@ -1,0 +1,72 @@
+<!--
+title: MyBatis
+date: 2026-12-22
+summary: MyBatis 和 JPA/Hibernate 有什么区别？
+tags: [Java, MyBatis]
+-->
+
+<h2 id="q-898">MyBatis 和 JPA/Hibernate 有什么区别？</h2>
+
+<p><strong>解答：</strong>MyBatis 是半自动映射，SQL 由开发者编写并写在 XML/注解中，只负责参数映射与结果映射，可控性高、便于优化慢 SQL，代价是样板代码多、SQL 与数据库方言耦合；Hibernate/JPA 是全自动 ORM，面向对象模型自动生成 SQL，开发快、可移植性好，但复杂查询性能难以精确控制、学习曲线陡。国内互联网业务多用 MyBatis/MyBatis-Plus，领域模型复杂的系统倾向 JPA。</p>
+
+<p><strong>追问：</strong>MyBatis 中如何兼顾 SQL 复用与动态条件？</p>
+
+<p><strong>追问解答：</strong>把稳定列清单/公共过滤用 <code>&lt;sql&gt;</code> 片段复用，动态条件用 <code>&lt;where&gt;</code>、<code>&lt;if&gt;</code>、<code>&lt;trim&gt;</code> 控制空格和 AND，值参数一律 <code>#{}</code> 绑定；复杂查询不要过度拼成难读的万能 XML。按真实 SQL 和执行计划做测试，防空条件变全表更新/删除。</p>
+
+<h2 id="q-899">#{} 和 ${} 有什么区别？</h2>
+
+<p><strong>解答：</strong><code>#{}</code> 是预编译占位符，生成 <code>?</code> 并由 <code>PreparedStatement</code> 绑定参数，能防止 SQL 注入且可复用执行计划；<code>${}</code> 是字符串直接拼接，存在注入风险，仅在动态表名、动态排序字段（<code>ORDER BY ${column}</code>）等 SQL 结构本身需要变化的场景使用，且必须用白名单校验取值。永远不要把用户输入直接放进 <code>${}</code>。</p>
+
+<p><strong>追问：</strong>动态排序字段用 <code>${}</code> 时怎么做安全校验？</p>
+
+<p><strong>追问解答：</strong><code>${}</code> 是直接文本替换，不能把用户输入原样放入 ORDER BY；把外部排序 key 映射到服务端硬编码的列名白名单，方向只允许 ASC/DESC 两值。值条件仍用 <code>#{}</code>。拒绝未知字段并记录安全审计，避免注入和任意表达式导致慢查询。</p>
+
+<h2 id="q-900">MyBatis 的一级缓存和二级缓存有什么区别？</h2>
+
+<p><strong>解答：</strong>一级缓存是 <code>SqlSession</code> 级别，默认开启且无法关闭，同一 SqlSession 内相同 <code>statement + 参数</code> 会命中缓存；执行 update/insert/delete 或 commit 后自动清空。二级缓存是 <code>namespace</code> 级别，需在映射文件声明 <code>&lt;cache/&gt;</code> 或在接口加 <code>@CacheNamespace</code>，跨 SqlSession 共享，默认用 <code>PerpetualCache</code>，多表关联时容易脏读，且与事务提交时机强相关，生产上通常关闭（<code>mybatis.configuration.cache-enabled=false</code>）改用 Redis。</p>
+
+<p><strong>追问：</strong>一级缓存在 Spring 集成环境下为什么常常&quot;看起来没用&quot;？</p>
+
+<p><strong>追问解答：</strong>MyBatis 一级缓存属于 SqlSession；在没有事务时，Spring 的 SqlSessionTemplate 往往每次 Mapper 调用获取/关闭会话，无法跨调用复用。事务内同一会话且相同语句/参数才可能命中；更新会清缓存，还受 localCacheScope 配置影响。不要依赖它替代业务缓存。</p>
+
+<h2 id="q-901">Mapper 接口没有实现类，为什么能直接注入使用？</h2>
+
+<p><strong>解答：</strong>启动时 <code>MapperScannerConfigurer</code>（或 <code>@MapperScan</code>）扫描接口并注册 <code>MapperFactoryBean</code>，该工厂用 JDK 动态代理生成实现类，代理的 <code>InvocationHandler</code> 是 <code>MapperProxy</code>：它根据&quot;接口全限定名 + 方法名&quot;定位到 <code>MappedStatement</code>，再委托 <code>SqlSession</code> 执行。所以接口方法与 XML 的 <code>namespace</code>、<code>id</code> 必须对应，否则报 <code>Invalid bound statement</code>。</p>
+
+<p><strong>追问：</strong>报 <code>Invalid bound statement (not found)</code> 通常排查哪几处？</p>
+
+<p><strong>追问解答：</strong>核对 Mapper 接口全限定名与 XML namespace、方法名与 SQL id、mapper-locations 是否扫描到资源、XML 是否打进 jar、注解/XML 重复或大小写差异。再看多数据源 SqlSessionFactory 是否加载了对应 XML；仅检查 SQL 语法无法解决绑定缺失。</p>
+
+<h2 id="q-902">MyBatis 的四大对象和插件机制是怎样的？</h2>
+
+<p><strong>解答：</strong>四大核心对象：<code>Executor</code>（执行器，负责缓存与事务，<code>SimpleExecutor</code>/<code>ReuseExecutor</code>/<code>BatchExecutor</code>）、<code>StatementHandler</code>（语句处理，含 <code>ParameterHandler</code> 与 <code>ResultSetHandler</code>）。插件实现 <code>Interceptor</code>，用 <code>@Intercepts</code>/<code>@Signature</code> 声明拦截点，<code>Plugin.wrap()</code> 用动态代理包裹目标对象，多个插件形成责任链，代理顺序与配置顺序相反。分页插件 PageHelper 正是拦截 <code>Executor.query</code> 改写 SQL 并统计总数。</p>
+
+<p><strong>追问：</strong>多个插件同时拦截同一方法，执行顺序是怎样的？</p>
+
+<p><strong>追问解答：</strong>MyBatis InterceptorChain 按注册顺序逐层 <code>plugin</code> 包装目标，后包装的代理通常在调用入口最外层，返回时反向退出；具体还受插件配置/框架整合顺序影响。若顺序影响分页、SQL 改写或审计，显式配置并用集成测试记录进入/退出顺序。</p>
+
+<h2 id="q-903">动态 SQL 和关联映射怎么用？</h2>
+
+<p><strong>解答：</strong>动态 SQL 标签：<code>&lt;if test=&quot;...&quot;&gt;</code> 条件拼接、<code>&lt;where&gt;</code> 自动去除开头 AND/OR、<code>&lt;set&gt;</code> 处理更新尾部逗号、<code>&lt;trim&gt;</code> 自定义前后缀、<code>&lt;choose&gt;/&lt;when&gt;/&lt;otherwise&gt;</code> 分支、<code>&lt;foreach&gt;</code> 拼 <code>IN</code> 集合与批量插入。关联映射用 <code>&lt;resultMap&gt;</code> + <code>&lt;association&gt;</code>（一对一，<code>javaType</code>）与 <code>&lt;collection&gt;</code>（一对多，<code>ofType</code>），一次 join 映射可避免 N+1，需注意 <code>&lt;id&gt;</code> 标签以正确去重。</p>
+
+<p><strong>追问：</strong>一对多 join 查询时结果行数膨胀如何正确映射？</p>
+
+<p><strong>追问解答：</strong>父表一行对应多个子行，JOIN 结果中父列重复；MyBatis resultMap 应给父/子分别配置 <code>&lt;id&gt;</code>，用 <code>&lt;collection&gt;</code> 去重归并，避免创建重复父对象。分页若直接对 JOIN 结果 LIMIT 会截断某父的子集合，需先分页父 ID，再批量查子或分步查询。</p>
+
+<h2 id="q-904">N+1 问题在 MyBatis 中如何产生与解决？</h2>
+
+<p><strong>解答：</strong>当查询主表后按每行再去查关联表（延迟加载或嵌套 select），会形成 1 + N 次查询。解法：用 join + <code>&lt;collection&gt;</code> 一次查出、批量查询（<code>IN</code> + 内存分组，避免 <code>foreach</code> 过大拆批）、开启 <code>lazyLoadingEnabled</code> 并按需触发、或用 <code>fetchType=&quot;eager&quot;</code> 在必要时立即加载。判断标准是看 SQL 日志条数与结果行数是否成正比。</p>
+
+<p><strong>追问：</strong>开启延迟加载后为什么有时仍然触发全量查询？</p>
+
+<p><strong>追问解答：</strong><code>toString</code>、序列化、日志输出、equals/hashCode 或调试器访问代理属性可触发 lazy load；配置如 aggressiveLazyLoading 也可能使一次属性访问加载全部延迟属性。跨事务/会话访问还可能失败。记录 SQL、检查触发方法与序列化路径，避免将 ORM 对象直接返回接口。</p>
+
+<h2 id="q-905">MyBatis 分页与 Spring 集成的关键点？</h2>
+
+<p><strong>解答：</strong>物理分页（<code>LIMIT</code>/<code>ROWNUM</code>）由数据库执行，效率高；逻辑分页（<code>RowBounds</code>）把全部结果取回内存再截取，数据量大时是灾难，禁止在线上使用。PageHelper 通过拦截器把分页参数写入 ThreadLocal，在 <code>Executor.query</code> 时改写 SQL 并另发一条 count 查询，用完必须清理 ThreadLocal。<code>SqlSessionTemplate</code> 是线程安全的，内部通过 <code>SqlSessionInterceptor</code> 为每次调用获取事务绑定的 SqlSession。</p>
+
+<p><strong>追问：</strong>PageHelper 的 ThreadLocal 没清理会有什么后果？</p>
+
+<p><strong>追问解答：</strong>分页参数可能留在复用的业务线程里，下一条无关 SQL 被错误加 LIMIT/COUNT，造成缺数据或性能异常。PageHelper 正常拦截流程会清理，但若 <code>startPage</code> 后没执行查询或异常路径绕过，应在受控边界 finally 清理；测试同线程连续执行分页与非分页查询。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

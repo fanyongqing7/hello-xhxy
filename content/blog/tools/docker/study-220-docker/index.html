@@ -1,0 +1,36 @@
+<!--
+title: Docker 实战
+date: 2026-12-22
+summary: 生产用的容器为什么必须做资源限制，OOM 怎么定位？
+tags: [开发工具, Docker]
+-->
+
+<h2 id="q-1299">生产用的容器为什么必须做资源限制，OOM 怎么定位？</h2>
+
+<p><strong>解答：</strong>不限制资源的容器可以吃掉宿主全部内存/CPU，导致同宿主机其他服务被拖死，且故障域失去边界。做法：<code>--memory</code>、<code>--cpus</code>、<code>--pids-limit</code>，编排里配 <code>resources.limits/requests</code>。定位时 <code>docker inspect</code> 看 <code>State.OOMKilled</code>、<code>docker stats</code> 看实时用量、<code>cgroup</code> 内存事件里看 <code>oom_kill</code> 计数，再结合应用日志确认是正常业务增长还是内存泄漏。JVM 场景要注意容器内堆大小需要 <code>-XX:MaxRAMPercentage</code>，老 JDK 版本读不到 cgroup 限制会按宿主机内存算堆。</p>
+
+<h2 id="q-1300">容器启动后立刻退出（秒退）或无限重启，怎么排查？</h2>
+
+<p><strong>解答：</strong>三步走：<code>docker ps -a</code> 看退出码与状态；<code>docker logs &lt;id&gt;</code> 看最后输出（配置错误、端口占用、依赖未就绪最常见）；<code>docker inspect</code> 看 <code>ExitCode</code> 和 <code>State.OOMKilled</code>。若是&quot;命令立刻结束&quot;，通常是容器主进程不是常驻进程（例如把 <code>ENTRYPOINT</code> 写成前台脚本但脚本 <code>nohup</code> 了服务，PID 1 退出即销毁）。重启循环则先 <code>--restart=no</code> 停掉策略，再逐项排除依赖（数据库未就绪要给 <code>depends_on</code> + 健康检查，而不是靠 <code>restart</code> 硬撞）。</p>
+
+<h2 id="q-1301"><code>docker compose</code> 解决什么问题？和直接用 <code>docker run</code> 的差别在哪？</h2>
+
+<p><strong>解答：</strong>Compose 用一份 <code>compose.yaml</code> 声明多服务及其网络、卷、环境变量、依赖关系和健康检查，一条 <code>up -d</code> 拉起整套环境，适合<strong>单机多容器</strong>的开发与测试；跨主机编排要交给 Kubernetes/Swarm。它相对 <code>docker run</code> 的关键增益是：统一网络与 DNS（服务名互访）、<code>depends_on</code> 结合 <code>condition: service_healthy</code> 控制启动顺序、配置可版本化纳管、<code>down -v</code> 可整体清理。生产不推荐用 Compose 做高可用编排。</p>
+
+<h2 id="q-1302">容器里的时区和编码经常出问题，怎么统一？</h2>
+
+<p><strong>解答：</strong>镜像里默认是 UTC，且 <code>tzdata</code> 常常没装。做法是在 Dockerfile 里装 <code>tzdata</code> 并设 <code>ENV TZ=Asia/Shanghai</code>（或挂载 <code>/etc/localtime</code> 与 <code>/etc/timezone</code>），JVM 再加 <code>-Duser.timezone=Asia/Shanghai</code>；编码统一设 <code>ENV LANG=C.UTF-8</code>、<code>-Dfile.encoding=UTF-8</code>。这类问题表现为&quot;日志时间差 8 小时&quot;&quot;中文乱码&quot;，属于上线前就该固定掉的基线，而不是出问题再查。</p>
+
+<h2 id="q-1303">容器的日志和健康检查该怎么做？</h2>
+
+<p><strong>解答：</strong>日志要<strong>打到 stdout/stderr</strong>，不要写在容器内文件里，否则 <code>docker logs</code> 看不到、日志还随容器销毁。配置 json-file 的 <code>max-size</code>/<code>max-file</code> 防止日志写满磁盘，生产再由采集器（Filebeat/Fluent Bit）送到中心化平台。健康检查用 <code>HEALTHCHECK</code> 或编排的 liveness/readiness：<strong>liveness 失败要重启，readiness 失败只摘流量</strong>，两者混用会导致&quot;依赖抖动就重启应用&quot;。健康检查命令要探测业务就绪（能连上 DB/Redis），而不是只 <code>curl /</code>。</p>
+
+<h2 id="q-1304">镜像安全和瘦身有哪些必做项？</h2>
+
+<p><strong>解答：</strong>基础镜像用官方 slim/alpine 或 distroless；<strong>以非 root 运行</strong>（<code>USER app</code>，容器逃逸的第一道墙）；不在 Dockerfile 里写密钥（用构建参数或运行时注入，<code>--secret</code> 而不是 <code>ARG</code>）；固定基础镜像 tag 甚至 digest 避免上游漂移；及时更新基础镜像修补 CVE，用 <code>docker scout</code>/Trivy 扫漏洞；只暴露必要端口、只装必要包。瘦身同时降低攻击面，两个目标方向一致。</p>
+
+<h2 id="q-1305"><code>COPY</code>/<code>RUN</code> 的层缓存什么时候会失效，怎么利用？</h2>
+
+<p><strong>解答：</strong>只要某条指令的<strong>输入内容变化</strong>（<code>COPY</code> 的源文件内容或元数据、<code>RUN</code> 的命令字符串、<code>ENV</code> 值），该层及其<strong>之后所有层</strong>的缓存全部失效。利用方式就是把依赖描述文件与源码分开：先 <code>COPY pom.xml</code> + <code>RUN mvn dependency:go-offline</code>，再 <code>COPY src</code> + <code>RUN mvn package</code>，这样改业务代码不会重新下载依赖。反之把所有源码和构建一起 <code>COPY .</code> 会让每次改动都全量重建。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

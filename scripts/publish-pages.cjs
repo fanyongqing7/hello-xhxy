@@ -4,8 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { buildSite } = require("./build.cjs");
 const root = path.resolve(__dirname, "..");
-// 只发布统一博客、设计预览及站点必需文件，旧版产物即使残留在 dist 中也不进入发布树。
-const siteFiles = [".nojekyll", "404.html", "index.html", "assets", "blog", "designs", "feed.xml", "sitemap.xml"];
+// 正式博客的首页、错误页、文章、资源和订阅等文件均须齐全，遗留预览目录不进入发布树。
+const siteFiles = [".nojekyll", "404.html", "index.html", "assets", "blog", "feed.xml", "sitemap.xml"];
 
 // 发布树只含静态站点；脚本、测试、内容源和其他同级项目都不会进入公网目录。
 function selectSiteEntries(tree) {

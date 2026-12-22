@@ -1,0 +1,56 @@
+<!--
+title: 贪心算法
+date: 2026-12-22
+summary: 怎么判断一道题能不能用贪心？
+tags: [算法]
+-->
+
+<h2 id="q-594">怎么判断一道题能不能用贪心？</h2>
+
+<p><strong>解答：</strong>如果问题可以通过排序或维护一个当前最优边界，每一步做局部选择，且这个选择<strong>不会破坏后续最优解</strong>，就可以尝试贪心。写代码前至少要说清两件事：每一步贪的是什么（结束时间最早、当前能跳到最远、当前收益为正等），以及为什么这个选择不会让后面变差。证明不一定要形式化，但要能讲出取舍：区间调度里选结束最早的区间，是因为它给后面留下的可选空间最大，选结束更晚的不会让答案更多。</p>
+
+<p><strong>追问：</strong>贪心策略怎么用交换论证（exchange argument）说明正确？</p>
+
+<p><strong>追问解答：</strong>先取任一最优解，若其第一步不是贪心选择，证明可把它替换为贪心选择而不降低目标值且仍可行；然后对剩余子问题重复，最终得到包含全部贪心选择的最优解。关键不是“局部最好看起来不错”，而是明确替换后可行性与目标不变/更优。</p>
+
+<h2 id="q-595">贪心常见题型和排序的关系是什么？</h2>
+
+<p><strong>解答：</strong>五类：分配问题（优先满足最容易满足的对象，如分发饼干）、股票买卖（把所有正收益累加）、跳跃问题（维护当前能到达的最远位置）、区间问题（按右端点或左端点排序）、字符串重构（维护剩余可用次数或最远覆盖位置，如划分字母区间）。贪心常常和排序一起出现，因为排序能让「当前最优选择」变得明确：区间题按左或右端点排序，分配题把需求和资源都排序后用双指针匹配。</p>
+
+<p><strong>追问：</strong>「买卖股票的最佳时机 II」的贪心为什么等价于把所有相邻正收益加起来？</p>
+
+<p><strong>追问解答：</strong>无限次交易但不能同时持多股、无手续费与冷冻期时，任一上升段从谷到峰的利润可拆成每日正差之和；下降日不持有即可避开负差。任何多段交易利润也不能超过全部正差之和，因此贪心最优。有手续费或交易次数限制时此证明不成立。</p>
+
+<h2 id="q-596">跳跃游戏里为什么只维护最远可达位置就够了？</h2>
+
+<p><strong>解答：</strong><code>farthest</code> 表示当前能到达的最远位置，遍历到 i 时若 <code>i &gt; farthest</code> 说明当前位置不可达、直接返回 <code>false</code>，否则用 <code>farthest = max(farthest, i + nums[i])</code> 更新覆盖范围。贪心点在于：<strong>不关心具体从哪一步跳到 i，只关心当前能覆盖到的最远位置</strong>；只要当前位置在覆盖范围内，就可以用它继续扩大覆盖范围。全程 <code>O(n)</code>、<code>O(1)</code> 空间。</p>
+
+<p><strong>追问：</strong>这道题能不能用动态规划做？复杂度差在哪？</p>
+
+<p><strong>追问解答：</strong>若承接股票 II，可用 <code>cash</code> 和 <code>hold</code> 两状态：每日 <code>cash&#39;=max(cash,hold+price)</code>、<code>hold&#39;=max(hold,cash-price)</code>，时间 O(n)、空间 O(1)；贪心累加正差也是 O(n)/O(1)，但只适用于无手续费、无限次交易等约束。DP 更易扩展到手续费、冷冻期和次数限制。</p>
+
+<h2 id="q-597">跳跃游戏 II 用哪两个边界？</h2>
+
+<p><strong>解答：</strong>两个变量：<code>curEnd</code> 表示<strong>当前步数</strong>能覆盖到的最远位置，<code>farthest</code> 表示在当前覆盖范围内再跳一步能到的最远位置。遍历过程中不断用 <code>i + nums[i]</code> 更新 <code>farthest</code>；当遍历到 <code>curEnd</code> 时说明当前步数的范围已经用完，必须多跳一步，并把 <code>curEnd</code> 更新为 <code>farthest</code>。所以「步数 +1」的时机和当前覆盖边界绑定，写早了或写晚了都会得到错误的步数。</p>
+
+<p><strong>追问：</strong>为什么在到达 <code>curEnd</code> 之前不需要更新 <code>curEnd</code>？</p>
+
+<p><strong>追问解答：</strong>跳跃游戏 II 的贪心按“当前跳数可达区间”分层，在扫描 <code>[当前起点,curEnd]</code> 时用 <code>farthest</code> 汇总下一跳最远可达点；过早改 curEnd 会把下一层节点混进本层，少算跳数。扫描到 curEnd 才增加步数并设 curEnd=farthest；若 farthest 无进展则不可达。</p>
+
+<h2 id="q-598">区间类贪心的排序字段怎么选？</h2>
+
+<p><strong>解答：</strong>三个常见选择：要选<strong>最多不重叠区间</strong> → 按<strong>右端点升序</strong>，每次保留结束最早的（<code>end</code> 初始为第一个区间的右端点，后续 <code>intervals[i][0] &gt;= end</code> 才计数并更新 <code>end</code>）；要<strong>合并区间</strong> → 按<strong>左端点升序</strong>；要用<strong>最少箭引爆气球</strong> → 按<strong>右端点升序</strong>，箭放在当前气球的右端点，后面气球左端点 <code>&gt; arrow</code> 才需要新增箭并更新 <code>arrow</code>。排序字段错了答案就错，另外比较器不要写 <code>a[1] - b[1]</code>，极端坐标会溢出，要用 <code>Integer.compare(a[1], b[1])</code>。</p>
+
+<p><strong>追问：</strong><code>[1,2]</code> 和 <code>[2,3]</code> 算不算重叠？判断条件该怎么写？</p>
+
+<p><strong>追问解答：</strong>取决于端点语义：闭区间共享点 2，算重叠，按起点排序后条件 <code>next.start&lt;=current.end</code>；半开区间 <code>[1,2)</code> 与 <code>[2,3)</code> 不重叠，条件是 <code>&lt;</code>。会议排程常允许前一个结束与下一个开始相等，必须先确认题目定义。</p>
+
+<h2 id="q-599">贪心和动态规划怎么区分？</h2>
+
+<p><strong>解答：</strong>四点对比：决策方式上贪心当前一步直接选、DP 依赖前面多个状态；是否回看历史上贪心通常不回看、DP 需要状态转移；证明重点上贪心要证明当前选择不破坏全局最优、DP 要满足最优子结构和重叠子问题；常见题上贪心是区间、跳跃、分配，DP 是背包、子序列、路径。实用判据：如果当前选择看起来合理，但举个小反例就会错，那它更可能需要 DP 或搜索。</p>
+
+<p><strong>追问：</strong>「每次选长度最短的区间」为什么不能保证选出最多不重叠区间？</p>
+
+<p><strong>追问解答：</strong>反例：区间 <code>[0,4]</code>、<code>[4,8]</code> 和 <code>[3,5]</code>（按半开区间计），最短的 <code>[3,5]</code> 会与前两个都冲突，只选 1 个；按结束时间最早先选 <code>[0,4]</code> 再选 <code>[4,8]</code> 可选 2 个。正确贪心是按结束时间排序，并用交换论证证明。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

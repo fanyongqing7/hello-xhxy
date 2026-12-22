@@ -1,0 +1,48 @@
+<!--
+title: 回溯算法
+date: 2026-12-22
+summary: 回溯题怎么想？写代码前要回答哪四个问题？
+tags: [算法]
+-->
+
+<h2 id="q-577">回溯题怎么想？写代码前要回答哪四个问题？</h2>
+
+<p><strong>解答：</strong>先把回溯画成一棵「选择树」：每层代表一次选择，根节点代表还没选，叶子代表一个完整方案。写代码前回答四问：① 路径是什么（通常是已选元素，代码里叫 <code>path</code>）；② 选择列表是什么（当前还能选哪些）；③ 结束条件是什么（什么时候把 <code>path</code> 放进答案）；④ 是否需要剪枝（哪些选择一定得不到合法答案）。特别注意「撤销选择」不是形式主义：<code>path</code> 是复用对象，当前分支试完必须还原现场给下一个分支用。</p>
+
+<p><strong>追问：</strong>为什么把 <code>path</code> 从参数里传下去比做成全局变量更容易写对？</p>
+
+<p><strong>追问解答：</strong>显式参数让递归状态与一次搜索绑定，便于在调用结束后回溯并支持多次独立调用；全局变量可能忘记重置，导致结果串扰，在线程并发下还会竞态。但即便参数传同一个可变 List，仍须每次递归返回后撤销本层修改，并在记录结果时复制快照。</p>
+
+<h2 id="q-578">组合模板为什么用 <code>startIndex</code>？怎么剪枝？</h2>
+
+<p><strong>解答：</strong>组合不关心顺序，<code>[1,2]</code> 和 <code>[2,1]</code> 是同一个答案，所以用 <code>start</code> 保证后续只能选当前位置之后的数字，避免生成重复组合；递归时传 <code>i + 1</code>。剪枝写法是 <code>for (int i = start; i &lt;= n - (k - path.size()) + 1; i++)</code>：含义是如果从 i 开始，剩余数字数量已经不够凑满 k 个，就没必要继续枚举。以 <code>n=3, k=2</code> 为例，第一层选 3 时第二层已无数可选，直接被剪掉。</p>
+
+<p><strong>追问：</strong>如果题目允许同一元素重复使用（组合总和），<code>start</code> 该传什么？</p>
+
+<p><strong>追问解答：</strong>排序/遍历候选时，选了下标 i 后递归仍传 i，允许下一层继续选同一个元素；若每元素只能用一次才传 i+1。为避免无限递归通常要求候选数为正，遇到 0 或负数需另加使用次数/深度限制。去重还要按同层相同值处理。</p>
+
+<h2 id="q-579">排列模板为什么用 <code>used</code>？有重复数字时怎么去重？</h2>
+
+<p><strong>解答：</strong>排列关心顺序，所以每一层都可以从所有数字里选，只是不能重复使用同一个数字，用 <code>used[i]</code> 标记 <code>nums[i]</code> 是否已在当前路径中；递归前置 <code>true</code>、回溯后置回 <code>false</code>。有重复数字时通常<strong>先排序</strong>，然后在同一层跳过「前一个相同数字还没被使用」的情况：<code>if (i &gt; 0 &amp;&amp; nums[i] == nums[i-1] &amp;&amp; !used[i-1]) continue;</code>，作用是固定重复数字在同一层的选择顺序，避免生成重复排列。</p>
+
+<p><strong>追问：</strong>把 <code>!used[i-1]</code> 写成 <code>used[i-1]</code> 会发生什么？</p>
+
+<p><strong>追问解答：</strong>在有重复元素的全排列去重中，排序后 <code>i&gt;0 &amp;&amp; nums[i]==nums[i-1] &amp;&amp; !used[i-1]</code> 表示前一个相等值未在当前路径使用，应跳过本层重复分支；改成 <code>used[i-1]</code> 会错误跳过合法的连续相等元素，同时可能放行重复路径，结果缺解或重解。用 <code>[1,1,2]</code> 手推可验证。</p>
+
+<h2 id="q-580">子集模板和组合模板的最大区别是什么？</h2>
+
+<p><strong>解答：</strong>子集问题<strong>每个节点都是一个答案</strong>，不是只在固定长度时收集：进入递归先 <code>ans.add(new ArrayList&lt;&gt;(path))</code>，然后从 <code>start</code> 开始枚举后续元素，每次选一个、递归、撤销。因为任何长度的路径都可以是一个子集。组合则只在 <code>path.size() == k</code> 时才收集。子集去重同样是先排序再跳过同层重复元素：<code>if (i &gt; start &amp;&amp; nums[i] == nums[i-1]) continue;</code>。</p>
+
+<p><strong>追问：</strong>空数组输入时，子集题应该返回什么？</p>
+
+<p><strong>追问解答：</strong>返回包含一个空子集的集合，即 <code>[[]]</code>；因为空集也是子集，子集数 <code>2^0=1</code>。回溯在递归入口就把当前 path 的副本加入结果，之后没有元素可选而结束。若题目特别排除空集，应明确作为额外过滤规则。</p>
+
+<h2 id="q-581">回溯题有哪些固定易错点？复杂度怎么估？</h2>
+
+<p><strong>解答：</strong>易错点：加入答案时必须拷贝 <code>new ArrayList&lt;&gt;(path)</code>，直接 <code>ans.add(path)</code> 会因为后续递归继续修改同一个对象而导致答案全错；组合用 <code>startIndex</code>、排列用 <code>used</code>，不要混着写；去重通常要先排序，且要区分「同一层重复选择」和「同一路径重复使用」；剪枝条件不能影响正确性。复杂度上回溯经常与<strong>结果数量</strong>同量级（如子集 <code>O(2^n)</code>、全排列 <code>O(n!)</code>），不能随手写 <code>O(n)</code>，也不要只看递归深度。</p>
+
+<p><strong>追问：</strong>N 皇后问题里，剪枝通常靠哪几个辅助集合实现？</p>
+
+<p><strong>追问解答：</strong>逐行放皇后，用列集合 cols、主对角线 <code>row-col</code>、副对角线 <code>row+col</code> 判断冲突；放入后递归下一行，返回时移除。若用数组或位掩码可降低常数，位掩码要注意 N 较大时整数宽度。每行仅放一枚皇后已自动满足行约束。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

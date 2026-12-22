@@ -1,56 +1,202 @@
 [
   {
     "id": "java",
-    "name": "Java 与并发",
-    "english": "JAVA & CONCURRENCY",
-    "description": "语言基础、集合、并发、JVM 与 IO 的问答笔记。"
+    "name": "Java 核心",
+    "children": [
+      {
+        "id": "java-basics",
+        "name": "Java 基础"
+      },
+      {
+        "id": "collections",
+        "name": "Java 集合"
+      },
+      {
+        "id": "concurrency",
+        "name": "Java 并发编程"
+      },
+      {
+        "id": "jvm",
+        "name": "JVM"
+      },
+      {
+        "id": "java-io",
+        "name": "Java IO"
+      }
+    ]
   },
   {
-    "id": "os-network",
-    "name": "系统与网络",
-    "english": "OS & NETWORK",
-    "description": "操作系统、Linux、TCP/IP 与网络排障。"
-  },
-  {
-    "id": "algorithms",
-    "name": "数据结构与算法",
-    "english": "DATA STRUCTURES",
-    "description": "线性结构、树、图、排序、二分、动态规划与高频算法题。"
+    "id": "frameworks",
+    "name": "开发框架",
+    "children": [
+      {
+        "id": "spring",
+        "name": "Spring"
+      },
+      {
+        "id": "spring-boot",
+        "name": "Spring Boot"
+      },
+      {
+        "id": "mybatis",
+        "name": "MyBatis"
+      },
+      {
+        "id": "netty",
+        "name": "Netty"
+      }
+    ]
   },
   {
     "id": "database",
-    "name": "数据库与存储",
-    "english": "DATABASE",
-    "description": "MySQL、Redis、MongoDB 与 Elasticsearch。"
+    "name": "数据库与中间件",
+    "children": [
+      {
+        "id": "mysql",
+        "name": "MySQL"
+      },
+      {
+        "id": "redis",
+        "name": "Redis"
+      },
+      {
+        "id": "mq",
+        "name": "消息队列"
+      },
+      {
+        "id": "elasticsearch",
+        "name": "Elasticsearch"
+      },
+      {
+        "id": "mongodb",
+        "name": "MongoDB"
+      }
+    ]
   },
   {
-    "id": "system-design",
-    "name": "系统设计与框架",
-    "english": "SYSTEM DESIGN",
-    "description": "系统设计、设计模式、Spring、安全与工程规范。"
+    "id": "os-network",
+    "name": "计算机基础",
+    "children": [
+      {
+        "id": "algorithms",
+        "name": "数据结构与算法"
+      },
+      {
+        "id": "network",
+        "name": "计算机网络"
+      },
+      {
+        "id": "os",
+        "name": "操作系统"
+      },
+      {
+        "id": "linux",
+        "name": "Linux"
+      }
+    ]
   },
   {
-    "id": "distributed",
-    "name": "分布式与高可用",
-    "english": "DISTRIBUTED",
-    "description": "分布式协议、RPC、协调、分布式 ID、事务与高可用。"
+    "id": "architecture",
+    "name": "架构与工程",
+    "children": [
+      {
+        "id": "design-patterns",
+        "name": "设计模式"
+      },
+      {
+        "id": "distributed",
+        "name": "分布式系统"
+      },
+      {
+        "id": "system-design",
+        "name": "系统设计"
+      },
+      {
+        "id": "high-availability",
+        "name": "高并发与高可用"
+      },
+      {
+        "id": "security",
+        "name": "安全与认证"
+      }
+    ]
   },
   {
     "id": "ai",
-    "name": "AI 应用开发",
-    "english": "AI ENGINEERING",
-    "description": "Agent、RAG、上下文工程、评测与 AI 编程工具。"
+    "name": "AI",
+    "children": [
+      {
+        "id": "llm",
+        "name": "大语言模型"
+      },
+      {
+        "id": "agent",
+        "name": "Agent"
+      },
+      {
+        "id": "rag",
+        "name": "RAG"
+      },
+      {
+        "id": "ai-coding",
+        "name": "AI 编程"
+      },
+      {
+        "id": "ai-engineering",
+        "name": "AI 工程实践"
+      }
+    ]
   },
   {
-    "id": "tools-career",
-    "name": "工具与面试",
-    "english": "TOOLS & CAREER",
-    "description": "Maven、Docker、Git、简历与面试准备。"
+    "id": "tools",
+    "name": "开发工具",
+    "children": [
+      {
+        "id": "git",
+        "name": "Git"
+      },
+      {
+        "id": "maven",
+        "name": "Maven"
+      },
+      {
+        "id": "docker",
+        "name": "Docker"
+      },
+      {
+        "id": "kubernetes",
+        "name": "Kubernetes"
+      },
+      {
+        "id": "idea",
+        "name": "IDEA"
+      },
+      {
+        "id": "github",
+        "name": "GitHub"
+      }
+    ]
   },
   {
-    "id": "notes",
-    "name": "随笔与记录",
-    "english": "NOTES",
-    "description": "学习路线、参考资料与建站记录。"
+    "id": "growth",
+    "name": "个人成长",
+    "children": [
+      {
+        "id": "interview",
+        "name": "面试"
+      },
+      {
+        "id": "career",
+        "name": "职业发展"
+      },
+      {
+        "id": "notes",
+        "name": "学习笔记"
+      },
+      {
+        "id": "life",
+        "name": "生活随笔"
+      }
+    ]
   }
 ]

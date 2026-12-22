@@ -1,0 +1,40 @@
+<!--
+title: Spring 中的设计模式
+date: 2026-12-22
+summary: Spring 中工厂模式体现在哪里？
+tags: [Java, Spring]
+-->
+
+<h2 id="q-879">Spring 中工厂模式体现在哪里？</h2>
+
+<p><strong>解答：</strong><code>BeanFactory</code>/<code>ApplicationContext</code> 是容器级工厂，用 <code>getBean</code> 屏蔽对象创建细节；<code>FactoryBean&lt;T&gt;</code> 是用户扩展点，<code>getObject()</code> 返回目标对象，<code>&amp;name</code> 可取回工厂本身（如 <code>SqlSessionFactoryBean</code>、<code>ProxyFactoryBean</code>）；<code>ObjectFactory</code>/<code>Supplier</code> 用于延迟获取与解决循环依赖（三级缓存存的就是 <code>ObjectFactory</code>）。</p>
+
+<p><strong>追问：</strong><code>FactoryBean</code> 和 <code>@Bean</code> 方法返回对象的场景如何区分？</p>
+
+<p><strong>追问解答：</strong><code>@Bean</code> 是配置类中的工厂方法，适合直接声明少量对象及依赖；FactoryBean 把复杂创建过程封装为可复用 Bean，容器默认暴露其产品，<code>&amp;name</code> 可取工厂本身。若只需构造一个普通对象，优先 <code>@Bean</code>；FactoryBean 还需正确声明产品类型与单例语义。</p>
+
+<h2 id="q-880">Spring 如何体现单例模式？</h2>
+
+<p><strong>解答：</strong>容器内的单例 Bean 由 <code>DefaultSingletonBeanRegistry.singletonObjects</code>（<code>ConcurrentHashMap</code>）缓存，<code>getBean</code> 先查缓存再创建，保证一个 BeanName 一个实例。这与 GoF 单例不同：作用域由容器保证而非类自身静态字段，且可随时改成 <code>prototype</code>，更利于测试。真正的并发安全还要靠 Bean 自身无状态。</p>
+
+<p><strong>追问：</strong>容器级单例和静态单例混用会有什么问题？</p>
+
+<p><strong>追问解答：</strong>Spring singleton 是每个 ApplicationContext 对某 Bean 名一份；静态单例是每个 ClassLoader 一份。多容器测试、热部署或不同配置时静态实例可能跨容器泄漏状态，容器无法管理其生命周期/代理。除真正无状态的进程级工具外，依赖统一交给容器管理。</p>
+
+<h2 id="q-881">Spring 的事务和 AOP 用了哪种设计模式？</h2>
+
+<p><strong>解答：</strong>代理模式是核心：<code>JdkDynamicAopProxy</code>（<code>InvocationHandler</code>）与 <code>CglibAopProxy</code>（<code>MethodInterceptor</code>）在调用链上织入通知；事务在此基础上由 <code>TransactionInterceptor</code> 实现，包装为环绕通知。装饰器模式用于 <code>BeanWrapper</code>、<code>HttpServletRequestWrapper</code> 与缓存装饰；策略模式用于 <code>InstantiationStrategy</code>、<code>Resource</code> 加载、<code>PlatformTransactionManager</code> 的多实现。</p>
+
+<p><strong>追问：</strong>事务的 <code>PlatformTransactionManager</code> 为什么设计成策略接口？</p>
+
+<p><strong>追问解答：</strong>业务的 begin/commit/rollback 边界可一致表达，底层可接 JDBC、JPA 或其他事务资源；Spring 声明式事务代理依该接口选择实现。不同管理器的保存点、传播、超时和多资源能力不完全相同，换实现不等于自动拥有分布式原子事务。</p>
+
+<h2 id="q-882">模板方法和适配器在 Spring 里怎么体现？</h2>
+
+<p><strong>解答：</strong>模板方法：<code>AbstractApplicationContext.refresh()</code>、<code>JdbcTemplate</code>、<code>RestTemplate</code>、<code>AbstractRoutingDataSource</code>、<code>TransactionTemplate</code> 都固定了骨架步骤，只把可变部分做成回调；适配器：Spring MVC 的 <code>HandlerAdapter</code> 把 <code>@Controller</code>、<code>HttpRequestHandler</code>、<code>Controller</code> 接口等不同处理器统一成 <code>handle()</code> 调用；观察者：<code>ApplicationEventPublisher</code> + <code>ApplicationListener</code>。</p>
+
+<p><strong>追问：</strong>为什么 Spring MVC 需要 HandlerAdapter 而不是直接调用 Handler？</p>
+
+<p><strong>追问解答：</strong>Handler 可能是 <code>@RequestMapping</code> 方法、传统 Controller 或其他扩展类型；HandlerAdapter 把不同 Handler 的参数解析、调用与返回值处理统一给 DispatcherServlet。这样前端控制器无需知道每类处理器细节，新类型可加适配器。调用链还涉及拦截器、异常解析和消息转换。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

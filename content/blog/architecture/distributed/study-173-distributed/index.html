@@ -1,0 +1,102 @@
+<!--
+title: 分布式协调与配置
+date: 2026-12-22
+summary: ZooKeeper 的数据模型和四种 znode 类型是什么？
+tags: [分布式]
+-->
+
+<h2>4.1 ZooKeeper 入门</h2>
+
+<h3 id="q-1029">ZooKeeper 的数据模型和四种 znode 类型是什么？</h3>
+
+<p><strong>解答：</strong>数据模型采用层次化的多叉树形结构，最上层是根节点 <code>/</code>，每个数据节点称为 znode，是 ZooKeeper 中数据的最小单元，有唯一的路径标识；每个 znode 由 stat（状态信息）和 data（数据内容）两部分组成，节点数据大小上限 1M——ZooKeeper 主要用来协调服务而不是存储业务数据，不建议在 znode 上放较大数据。四类节点：持久节点（一旦创建就一直存在，即使集群宕机，直到被删除）、临时节点（生命周期与客户端会话绑定，会话消失则节点消失，且只能做叶子节点不能创建子节点）、持久顺序节点（在持久节点特性之外，子节点名称具有顺序性，如 <code>/node1/app0000000001</code>）、临时顺序节点（兼具临时和顺序特性）。</p>
+
+<p><strong>追问：</strong>Stat 中的 cZxid、mZxid、pZxid、dataVersion、ephemeralOwner 分别代表什么？</p>
+
+<p><strong>追问解答：</strong>ZooKeeper 节点 Stat 中 cZxid 是创建事务 ID，mZxid 是最近数据修改事务 ID，pZxid 是最近子节点列表变化事务 ID；dataVersion 随数据更新递增，可做 CAS；ephemeralOwner 是临时节点所属会话 ID，持久节点通常为 0。还可看 cversion/aversion，别把时间戳与 zxid 混淆。</p>
+
+<h3 id="q-1030">ZooKeeper 的 Watcher 机制和 Session 机制是怎么回事？</h3>
+
+<p><strong>解答：</strong>Watcher 是事件监听器：ZooKeeper 允许客户端在指定节点上注册 Watcher，特定事件触发时服务端把事件通知给感兴趣的客户端，客户端找到自己定义的 Watcher 执行回调。典型用法是数据发布/订阅——客户端启动时到服务端获取配置并在指定节点注册 Watcher，配置变更时服务端通知所有订阅的客户端重新主动获取最新数据，这就是&quot;推拉结合&quot;的方式。Session 可以看作是服务端与客户端之间的 TCP 长连接，客户端通过心跳保持会话有效，也能通过它接收 Watcher 事件通知；服务端为每个客户端分配全局唯一的 sessionID。连接因服务端压力、网络故障或客户端主动断开后，只要在 <code>sessionTimeout</code> 内重连上集群中任意一台服务器，之前的会话仍然有效。</p>
+
+<p><strong>追问：</strong>ZooKeeper 的 Watcher 为什么被称为&quot;一次性触发器&quot;？</p>
+
+<p><strong>追问解答：</strong>传统 watch 在对应事件发生后触发一次便移除；客户端收到通知后若仍需后续变化，须重新注册，并在重注册前重新读状态，处理通知与读取之间的竞态。新 API 有持久 watch 变体，不能笼统说所有 watch 永远一次性。事件是“可能变化”通知，不等于完整变更日志。</p>
+
+<h3 id="q-1031">ZooKeeper 集群为什么最好用奇数台？过半机制如何防止脑裂？</h3>
+
+<p><strong>解答：</strong>集群可用条件是剩余服务器个数大于宕掉的个数，也就是剩下的服务数必须大于 n/2。n 台服务器最多容忍 floor((n-1)/2) 台故障，因此 3 台和 4 台都只能容忍 1 台，5 台和 6 台都只能容忍 2 台——2n 和 2n-1 的容忍度一样，多增加一台并不提升容错能力，所以推荐奇数台以节省成本。过半机制则保证不可能产生两个 Leader：少于等于一半的节点无法选出 Leader，因此即使 6 台服务器平分在两个机房、机房网络断开，两侧都无法独自选出 Leader 对外服务，从根源上避免了脑裂导致的数据不一致。</p>
+
+<p><strong>追问：</strong>单独挂掉 Follower 而不超过半数时，会不会造成数据不一致？</p>
+
+<p><strong>追问解答：</strong>法定人数仍在时 Leader 可继续提交写，故障 Follower 恢复后从 Leader 同步；不会因此让已提交全序日志分叉，但读到落后副本时可能短暂陈旧。若掉线的是关键网络路径或剩余多数未覆盖故障域，仍可能影响可用性。应区分安全性与读新鲜度。</p>
+
+<h3 id="q-1032">ZooKeeper 有哪三种角色？Leader 选举分几个阶段？</h3>
+
+<p><strong>解答：</strong>角色包括 Leader（为客户端提供读和写服务，负责投票的发起和决议，更新系统状态）、Follower（提供读服务，写请求转发给 Leader，参与选举投票，有选举权和被选举权）、Observer（提供读服务，写请求转发 Leader，不参与选举投票也不参与&quot;过半写成功&quot;策略，在不影响写性能的情况下提升集群读性能，3.3 系列新增）。Leader 选举过程分四阶段：Leader election（只要有一个节点得到超半数票数即可当选准 Leader）、Discovery（Follower 与准 Leader 通信，同步最近接收的事务提议）、Synchronization（利用准 Leader 获得的最新提议历史同步集群所有副本，完成后才成为真正的 Leader）、Broadcast（正式对外提供事务服务，Leader 进行消息广播，新加入节点需要同步）。</p>
+
+<p><strong>追问：</strong>Observer 能提升写性能吗？为什么？</p>
+
+<p><strong>追问解答：</strong>相较把读节点作为投票 Follower 加入，Observer 不进入写入法定人数，可扩大读容量而不增加 ACK 数，间接缓解投票扩容的写延迟；但它仍消耗 Leader 广播与同步带宽，不能让单条写的核心提交路径比原集群更快。要用实测区分读吞吐和写延迟。</p>
+
+<h2>4.2 ZooKeeper 进阶</h2>
+
+<h3 id="q-1033">基于 ZooKeeper 实现分布式锁的核心思路是什么？</h3>
+
+<p><strong>解答：</strong>先准备一个持久节点 <code>/locks</code>，客户端获取锁就是在它下面创建临时顺序节点。假设客户端 1 创建了 <code>/locks/lock1</code>，创建成功后判断它是否是 <code>/locks</code> 下最小的子节点：是则获取锁成功，否则获取锁失败。获取锁失败时客户端不会不停循环尝试加锁，而是在前一个节点（如 <code>/locks/lock0</code>）上注册事件监听器，监听它的删除事件；当前一个节点对应的客户端释放锁后节点被删除，监听者被唤醒（类似 <code>wait/notifyAll</code>）再去尝试获取锁并成功。释放锁就是删除对应子节点；客户端故障时会话失效，临时顺序节点自动删除，避免了锁无法释放。共享锁和独占锁也能基于顺序节点实现：读请求在没有比自己更小的节点、或比自己小的节点都是读请求时可获取读锁；写请求只有在没有任何比自己更小的节点时才能获取写锁。</p>
+
+<p><strong>追问：</strong>为什么让等待者&quot;只监听前一个节点&quot;能避免羊群效应？</p>
+
+<p><strong>追问解答：</strong>分布式锁用有序临时节点，每个等待者只 watch 排在自己前面的节点；释放时仅其直接后继收到通知并竞争，避免所有等待者同时唤醒、重查与争锁。节点丢失/会话过期时需重新获取子节点列表确认前驱，不能只信一次通知。</p>
+
+<h3 id="q-1034">ZooKeeper 相比 Redis 实现分布式锁的优劣是什么？</h3>
+
+<p><strong>解答：</strong>ZooKeeper 除了提供相对更高的可靠性之外，还有一个非常有用的特性——Watch 机制，可以用它实现公平的分布式锁。使用 Redis 时通过过期时间来避免死锁；ZooKeeper 则利用临时节点的特性处理客户端崩溃后的锁释放，会话消失节点自动删除。代价是 ZooKeeper 实现的分布式锁在性能方面相对较差，对性能要求高的场景可能不适合。此外 ZooKeeper 同样需要考虑 GC 停顿、网络分区和 session timeout：客户端长时间 GC 导致会话过期时，ZooKeeper 会删除临时节点并允许新客户端加锁，而旧客户端可能还没感知到会话失效、仍以为自己持锁——正确性要求高的场景仍应结合 Fencing Token。</p>
+
+<p><strong>追问：</strong>在 Curator 中应该选 <code>InterProcessMutex</code> 还是 <code>InterProcessSemaphoreMutex</code>？</p>
+
+<p><strong>追问解答：</strong>InterProcessMutex 支持同一线程重入，适合嵌套调用会再次获取同锁的业务；InterProcessSemaphoreMutex 不可重入，语义更简单，可暴露意外重复加锁。两者都基于 ZooKeeper 会话/临时节点，不能单独阻止会话过期后的迟到写，关键资源仍需 fencing。</p>
+
+<h3 id="q-1035">ZooKeeper 有哪些典型应用场景？实现要点分别是什么？</h3>
+
+<p><strong>解答：</strong>选主——利用创建节点的全局唯一性，让多个客户端创建同一个指定节点，创建成功者为 master；因为用的是临时节点，master 挂掉后会话断开节点消失，其他节点通过监听父节点或该节点状态触发回调重新选举。数据发布/订阅——基于 Watcher 实现全局配置信息的集中管理，适合数据量较小、运行时动态变化、集群共享的配置。负载均衡——用临时节点维护 Server 地址列表，客户端从目录获取节点列表后按负载均衡策略转发，保证请求不会分配到已停机的服务。分布式锁。命名服务——用节点全路径作为命名方式，路径唯一且可自定义，比 UUID 更短、更有语义。集群管理和注册中心——每台机器创建临时节点并监控父节点；服务提供者在 ZooKeeper 中创建临时节点写入 IP、port、调用方式，服务消费者从注册中心获取地址列表并缓存到本地，后续调用不再请求注册中心。</p>
+
+<p><strong>追问：</strong>注册中心场景下服务提供者宕机后，消费者本地的地址列表如何更新？</p>
+
+<p><strong>追问解答：</strong>提供者的临时注册/心跳失效后，注册中心更新实例列表并通过 watch/推送或客户端轮询通知消费者；消费者本地缓存最终替换或移除地址。通知有传播延迟，调用侧还需连接失败重试、熔断和健康检查，不能只靠地址表瞬间准确。</p>
+
+<h2>4.3 分布式配置中心</h2>
+
+<h3 id="q-1036">为什么要用配置中心？什么情况下其实不需要？</h3>
+
+<p><strong>解答：</strong>传统配置文件方式的问题有：修改需重启（很多应用需要重启进程才能让新配置生效）、与发版耦合（配置放代码库里变更要跟发版绑定，难以独立灰度和回滚）、安全性不足（数据库密码、API Key 直接写在代码库容易泄露）、缺乏权限控制（无法对查看、修改、发布做细粒度管控）、配置分散难管理（多环境、多集群配置分散各处）。配置中心还提供版本管理（记录修改人、时间、内容并支持一键回滚）和灰度发布（先推给部分实例验证）。但单体应用、单环境、配置项很少且变更频率低的场景，<code>application-{profile}.yml</code>、环境变量或 K8s ConfigMap + 滚动重启就够了，配置中心会带来额外运维成本、故障域和排查链路，小团队不必过度工程化。</p>
+
+<p><strong>追问：</strong>配置中心、注册中心和 K8s ConfigMap 的职责边界分别是什么？</p>
+
+<p><strong>追问解答：</strong>配置中心管理可版本化/动态发布的应用参数；注册中心维护服务实例发现和健康/租约；ConfigMap 是 K8s 对象，向 Pod 提供非机密配置，更新如何进进程取决于挂载/环境变量与应用刷新机制。可用 K8s Service 代替部分注册功能，但不要把 ConfigMap 当分布式锁/事务日志。</p>
+
+<h3 id="q-1037">配置推送的三种模式各有什么取舍？</h3>
+
+<p><strong>解答：</strong>推模式实时性高（毫秒级），但服务端需要维护连接、压力大、实现复杂，适合强实时性要求。拉模式实现简单但实时性低（秒到分钟级），且存在大量无效轮询。长轮询是主流方案，实时性中高（秒级）、服务端压力中等：客户端发起请求，服务端有变更就立即返回，无变更则挂起请求（Apollo 服务端默认约 60s，客户端 read timeout 通常更长），期间一旦有变更立即响应。需要注意长轮询仍是客户端发起的拉取请求，只是服务端通过挂起请求实现近实时；当客户端规模达到十万级时服务端仍需维持海量挂起请求，Apollo 基于 Spring MVC 的 <code>DeferredResult</code>、Servlet 3.0 异步特性和 Tomcat NIO Connector 承载，对内存和连接数上限仍有要求。</p>
+
+<p><strong>追问：</strong>Nacos 2.x 的&quot;变更通知 + 客户端拉取&quot;和传统推送有什么区别？</p>
+
+<p><strong>追问解答：</strong>服务端可先通知客户端某配置版本变化，客户端再主动拉取完整内容，避免把大配置直接随通知推送并可校验版本；具体机制随 Nacos 版本/长连接实现变化。要处理通知丢失、重连后的全量校验和本地快照，不能把“收到通知”当“配置已经生效”。</p>
+
+<h3 id="q-1038">配置中心客户端的容灾和刷新边界应该怎么设计？</h3>
+
+<p><strong>解答：</strong>容灾上要多级缓存：优先读内存配置，配置中心不可用时读本地快照，本地快照也不存在时使用代码里的兜底默认值或拒绝启动；Apollo Client 会把配置异步持久化到本地文件系统（Linux/Mac 默认 <code>/opt/data/{appId}/config-cache/</code>，可通过 <code>apollo.cache-dir</code> 自定义），即使 Config Service 全部宕机且应用重启，仍可用本地缓存完成启动。启动顺序上，非关键配置可先用本地快照启动再异步连接配置中心，数据库地址、加密密钥这类关键配置可以选择&quot;无配置不启动&quot;；长轮询或长连接断开后应带退避策略重连，避免配置中心恢复时被瞬时流量打满。刷新边界上，动态刷新不等于所有对象都会自动改变——已注入到普通字段、<code>final</code> 字段或条件装配逻辑里的值可能不会按预期刷新，需要 <code>@RefreshScope</code>、监听器或重新设计 Bean 生命周期。</p>
+
+<p><strong>追问：</strong>条件装配类（如 <code>@ConditionalOnProperty</code>）会因配置变化自动重建吗？</p>
+
+<p><strong>追问解答：</strong>通常不会。条件注解在 ApplicationContext 创建/BeanDefinition 注册阶段评估，运行时配置中心改值不自动重新解析和重建整套自动配置。可对配置属性用刷新机制更新可刷新 Bean，或重启/显式重建上下文；依赖关系与线程安全必须验证。</p>
+
+<h3 id="q-1039">Apollo 由哪些组件组成？发布配置的完整流程是什么？</h3>
+
+<p><strong>解答：</strong>组件包括 Portal（Web 管理界面，8070）、Client（客户端 SDK）、Meta Server（服务发现入口，与 Config Service 同进程，8080）、Config Service（配置读取和长轮询通知接口，同时内嵌注册中心，8080）、Admin Service（配置管理接口，供 Portal 调用，8090）、Eureka（Config Service 同进程内嵌的注册中心，无需独立部署）、MySQL（存储配置数据和元数据，3306）。Client 端获取配置的流程是：启动时访问 Meta Server 获取 Config Service 地址列表并本地缓存服务地址（Eureka 故障时仍可用）→ 发起长轮询请求 → Config Service 检测到变更立即响应 → Client 更新内存缓存、触发变更回调并异步持久化到本地文件。Portal 端发布的流程是：用户在 Portal 修改并发布 → Portal 调用 Admin Service 发布接口 → Admin Service 写 MySQL 并生成发布版本 → Config Service 通过长轮询通知 Client → Client 重新拉取最新配置。</p>
+
+<p><strong>追问：</strong>Nacos 用 Namespace/Group/DataId 三层模型定位一份配置，各对应什么维度的隔离？</p>
+
+<p><strong>追问解答：</strong>Namespace 常用于环境/租户级隔离，Group 用于同命名空间下的业务组/应用组，DataId 标识具体配置文件/条目；三者共同定位配置。命名规则可按组织自定义，但不同环境不应只靠 DataId 字符串约定，以免错读生产配置。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

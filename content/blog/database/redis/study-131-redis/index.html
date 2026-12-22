@@ -1,0 +1,32 @@
+<!--
+title: Redis 延时任务
+date: 2026-12-22
+summary: 用 Redis 过期事件监听实现延时任务的原理和缺陷是什么？
+tags: [数据库, Redis]
+-->
+
+<h2 id="q-788">用 Redis 过期事件监听实现延时任务的原理和缺陷是什么？</h2>
+
+<p><strong>解答：</strong>原理基于 Redis 2.0 的 <strong>pub/sub</strong>：<code>__keyevent@0__:expired</code> 是 Redis 内置（不是业务代码写入）的默认频道，负责监听 key 的过期事件；当某个 key 过期后，Redis 会向 <code>__keyevent@&lt;db&gt;__:expired</code> 发布过期事件，业务只需订阅该频道就能拿到过期 key 的消息，从而模拟延时任务——这个功能官方称为 <strong>keyspace notifications</strong>，用于实时监控键与值的变化。缺陷有三：<strong>时效性差</strong>——过期事件是在 Redis <strong>删除 key 时</strong>才发布，而不是 key 一到过期时间就发布，而 Redis 采用&quot;定期删除 + 惰性删除&quot;策略，因此会出现&quot;已设置了过期时间、但到点还没被删除、也就没有发布过期事件&quot;的情况；<strong>丢消息</strong>——pub/sub 消息不支持持久化，没有订阅者时消息会被直接丢弃；<strong>多实例重复消费</strong>——pub/sub 目前只有广播模式，生产者向频道发布一条消息，所有订阅了该频道的消费者都能收到，多实例部署时要额外处理重复处理问题。</p>
+
+<p><strong>追问：</strong>如果要修补&quot;时效性差&quot;，能用什么思路？</p>
+
+<p><strong>追问解答：</strong>若指轮询式延时队列/同步，缩短轮询间隔会改善延迟但增加空轮询；更好可用阻塞通知、消息事件触发加周期性补扫，或按最近到期时间睡眠并被新任务唤醒。无论哪种都需持久化、故障重放与幂等，明确延迟 SLA 后压测。</p>
+
+<h2 id="q-789">Redisson 的延时队列原理是什么？相比过期事件监听有什么优势？</h2>
+
+<p><strong>解答：</strong>Redisson 是开源 Java 客户端，提供分布式锁、延时队列等开箱即用能力，其中 <code>RDelayedQueue</code> 基于 Redis 的 <strong>SortedSet</strong> 实现：把需要延迟执行的任务插入 SortedSet，并把<strong>执行时间作为 score</strong>；Redisson 定期用 <code>zrangebyscore</code> 扫描 SortedSet 中已到期的元素，把它们从 SortedSet 移除并加入<strong>就绪消息列表</strong>，而就绪消息列表是一个<strong>阻塞队列</strong>，有消息进入就会被消费者监听到——这样避免消费者对整个 SortedSet 轮询，提高执行效率。优势：<strong>减少丢消息可能</strong>（DelayedQueue 中的消息会被持久化，即使 Redis 宕机按持久化机制也最多丢一点，还可用扫描数据库作为补偿）；<strong>不存在重复消费问题</strong>（每个客户端从同一个目标队列获取任务）。不过与专业 MQ 相比，MQ 可通过保障消费可靠性、控制生产者与消费者数量实现更高吞吐与更强可靠性，<strong>实际项目首选仍是消息队列的延时消息方案</strong>。</p>
+
+<p><strong>追问：</strong>SortedSet 每天堆积大量延时任务时要注意什么？</p>
+
+<p><strong>追问解答：</strong>ZSet 按到期时间 score 取最早任务，数量大时内存、持久化、主从同步与单 key 热点会增加；抢任务还需原子地取并删除、避免多消费者重复。按时间桶/业务分片、批量拉取、限速和持久化任务详情，监控最老逾期时间及失败重试。</p>
+
+<h2 id="q-790">既然 Redisson 延时队列更可靠，实际项目该选 Redis 延时队列还是 MQ 延时消息？</h2>
+
+<p><strong>解答：</strong>文档给出的结论是<strong>实际项目中首选使用消息队列的延时消息方案</strong>：与 Redisson 内置延时队列相比，消息队列可以通过<strong>保障消息消费的可靠性、控制消息生产者与消费者的数量</strong>等手段，实现更高的吞吐量与更强的可靠性。Redisson <code>RDelayedQueue</code> 的优势在于实现简单、可复用现有 Redis（省去单独部署 MQ），消息持久化后即使 Redis 宕机也只可能丢失一点消息，必要时还可以用<strong>扫描数据库</strong>作为补偿机制。因此选型思路是：任务量小、已有 Redis、可靠性要求不极端时用 Redisson 延时队列；量大、需要严格可靠投递与消费确认时用专业 MQ 的延时消息。</p>
+
+<p><strong>追问：</strong>用 MQ 延时消息时，如何避免延时到期后的重复消费？</p>
+
+<p><strong>追问解答：</strong>延时到期后仍可能因 ACK 丢失、消费者重启或重试被重复投递；用消息/业务唯一 ID 在同一事务内做去重与状态条件更新，处理成功再 ACK。若副作用调用外部服务，需要幂等键或补偿。不要把“延时”误认为“只投递一次”。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

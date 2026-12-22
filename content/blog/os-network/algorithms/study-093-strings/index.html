@@ -1,0 +1,64 @@
+<!--
+title: 字符串算法题
+date: 2026-12-22
+summary: KMP 算法的核心思想和复杂度是什么？
+tags: [算法, 字符串]
+-->
+
+<h2 id="q-605">KMP 算法的核心思想和复杂度是什么？</h2>
+
+<p><strong>解答：</strong>KMP 用来在一个字符串 S 中查找子串 W 出现的位置，时间 <code>O(m+n)</code>、空间 <code>O(m)</code>。暴力搜索每失配就回退主串指针，导致重复比较；KMP 利用「已经部分匹配」这一信息，<strong>保持主串指针不回溯</strong>，只通过 <code>next</code> 数组修改模式串指针，把模式串尽量移动到有效位置。面试通常不要求从零手推 <code>next</code> 数组，但必须能说清它的作用是「跳过已匹配的前缀、避免重复匹配」。另外可了解 BM 算法：从右向左比较，用坏字符规则和好后缀规则决定右移距离。</p>
+
+<p><strong>追问：</strong><code>next</code> 数组里存的是前缀还是最长公共前后缀长度？</p>
+
+<p><strong>追问解答：</strong>KMP 的不同教材有两种约定：常见 <code>lps[i]</code> 存模式串前 <code>i+1</code> 个字符的最长“相等的真前缀与真后缀”长度；另一种 next 存失配后跳转下标，可能用 -1 开头。两者都描述可复用的边界信息，但公式差一，必须先写明定义再实现。</p>
+
+<h2 id="q-606">把字符串中的空格替换成 <code>%20</code> 有哪两种做法？</h2>
+
+<p><strong>解答：</strong>① 常规方法：用 <code>StringBuffer</code> 接收结果，逐字符遍历，<code>String.valueOf(b).equals(&quot; &quot;)</code> 时 append <code>&quot;%20&quot;</code>，否则 append 原字符；② API 方法：<code>str.toString().replace(&quot; &quot;, &quot;%20&quot;)</code> 一行解决。对于替换固定字符的场景，第二种用 <code>replace</code> 性能更好，因为底层实现比逐字符 + StringBuilder 拼接更高效。注意 Java 中 <code>String</code> 不可变，频繁拼接应使用 <code>StringBuilder</code>/<code>StringBuffer</code>。</p>
+
+<p><strong>追问：</strong><code>StringBuffer</code> 和 <code>StringBuilder</code> 的区别是什么？</p>
+
+<p><strong>追问解答：</strong>两者都是可变字符序列，StringBuffer 主要方法带同步，单个方法调用具有线程安全性；StringBuilder 不同步，单线程通常开销较低。StringBuffer 不自动保证“先检查长度再追加”等跨多个调用的复合操作原子性，仍需外部同步；同一实例不跨线程共享时优先 StringBuilder。</p>
+
+<h2 id="q-607">求最长公共前缀，<code>Arrays.sort</code> 的做法为什么成立？</h2>
+
+<p><strong>解答：</strong>先对字符串数组做升序排序，然后只需要比较<strong>排序后的第一个元素和最后一个元素</strong>，逐字符对比直到不同，公共部分就是整个数组的最长公共前缀。原理是字典序排序后，差异最大的两个字符串分列两端，它们的公共前缀必然是全局最短的公共前缀，所以只需 O(最小长度) 次比较。边界要处理：数组为 <code>null</code>、为空、或含 <code>null</code>/空串时应返回 <code>&quot;&quot;</code>。</p>
+
+<p><strong>追问：</strong>这个做法的时间复杂度由哪两部分构成？</p>
+
+<p><strong>追问解答：</strong>题干“这个做法”缺少唯一上下文，应回看其主问题实现；若指 KMP 字符串查找，建立模式串的前缀函数 O(m)，扫描文本 O(n)，总 O(n+m)，空间 O(m)。不能只写扫描 O(n) 忽略预处理；若主问题不是 KMP，应以实际循环和预处理重新推导。</p>
+
+<h2 id="q-608">构造最长回文串的规则是什么？</h2>
+
+<p><strong>解答：</strong>只统计字符出现次数：偶数次可以全部用上，奇数次只用<strong>偶数部分</strong>（<code>count/2*2</code>）；因为回文允许中间放一个落单字符，所以只要出现过奇数次字符，最后总长度可以<strong>再加 1</strong>。例如 <code>&quot;abccccdd&quot;</code> 中 c 出现 4 次、d 出现 2 次、a 和 b 各 1 次，能构造的最长回文串是 <code>&quot;dccaccd&quot;</code>，长度 7。实现上可用 <code>HashSet</code>：字符不在集合就加入，已在集合就 <code>count += 2</code> 并移除，最后若集合非空则 <code>count + 1</code>。</p>
+
+<p><strong>追问：</strong>为什么最多只能有一个字符以奇数次出现？</p>
+
+<p><strong>追问解答：</strong>若字符可重排成回文，除中间位置外每个字符都须左右成对，只有奇数长度回文的中心可放一个未配对字符；偶数长度要求奇数频次为零。这个条件在允许任意重排时也充分：把每种字符的一半放左边、镜像放右边，中间放唯一奇数字符。</p>
+
+<h2 id="q-609">验证回文串、最长回文子串、最长回文子序列分别怎么做？</h2>
+
+<p><strong>解答：</strong>验证回文串用<strong>双指针</strong>从两端向中间靠拢，跳过非字母数字字符，比较时统一 <code>Character.toLowerCase</code>，空串视为有效。最长回文子串用<strong>中心扩展</strong>：以每个元素为中心分别计算奇数长度（<code>i,i</code>）和偶数长度（<code>i,i+1</code>）的回文，记录最优的起点和长度，时间 <code>O(n^2)</code>、空间 <code>O(1)</code>。最长回文子序列用 <strong>DP</strong>：<code>dp[i][j] = dp[i+1][j-1] + 2</code>（<code>s[i]==s[j]</code>），否则 <code>max(dp[i+1][j], dp[i][j-1])</code>，<code>i</code> 从 len-1 递减、<code>j</code> 从 i+1 递增，答案是 <code>dp[0][len-1]</code>。</p>
+
+<p><strong>追问：</strong>「子串」和「子序列」的区别是什么？举例说明。</p>
+
+<p><strong>追问解答：</strong>子串必须在原字符串中连续，例如 <code>abcde</code> 的 <code>bcd</code>；子序列只需相对顺序不变，可跳过字符，例如 <code>ace</code>。最长公共子串不匹配时连续长度归零，最长公共子序列则可从上/左状态继承；混淆定义会写错 DP 转移。</p>
+
+<h2 id="q-610">括号匹配序列的深度怎么求？</h2>
+
+<p><strong>解答：</strong>题目给定一个合法括号序列，深度定义是：空串深度 0；<code>XY</code> 的深度为 <code>max(x,y)</code>；<code>(X)</code> 的深度为 <code>x+1</code>。解法不需要栈，只需一个 <code>cnt</code> 和一个 <code>max</code>：遍历字符串，遇到 <code>&#39;(&#39;</code> 就 <code>cnt++</code>，遇到 <code>&#39;)&#39;</code> 就 <code>cnt--</code>，每次更新 <code>max = Math.max(max, cnt)</code>，最终 <code>max</code> 就是深度。例如 <code>&quot;(())&quot;</code> 深度是 2，<code>&quot;((()))&quot;</code> 深度是 3，<code>&quot;()()()&quot;</code> 深度是 1。</p>
+
+<p><strong>追问：</strong>如果输入不保证括号序列合法，这个解法还能直接用吗？</p>
+
+<p><strong>追问解答：</strong>若解法依赖“每个右括号必有匹配左括号”来计数或计算深度，非法输入如 <code>)(</code> 会使深度为负或栈下溢，不能直接用。遍历时检查右括号前深度/栈非空、类型匹配，结束时检查深度为 0；若题目允许忽略非法字符，还需定义错误处理策略。</p>
+
+<h2 id="q-611">模拟实现「字符串转换成整数」要注意哪些边界？</h2>
+
+<p><strong>解答：</strong>要点：判空字符串返回 0；先识别符号位（<code>chars[0] == &#39;+&#39;</code> 记 <code>flag = 1</code>、<code>&#39;-&#39;</code> 记 <code>flag = 2</code>），从 <code>start = flag &gt; 0 ? 1 : 0</code> 开始遍历；每位用 <code>Character.isDigit</code> 校验，是数字则 <code>res = res * 10 + (c - &#39;0&#39;)</code>，否则直接返回 0；最后按符号返回 <code>flag != 2 ? res : -res</code>。文档版本的实现<strong>没有处理 int 溢出</strong>，而 LeetCode 8 要求溢出时截断到 <code>Integer.MIN_VALUE</code>/<code>MAX_VALUE</code>，面试回答时最好主动补上这一点，并说明可用 <code>long</code> 累计或提前判溢出。</p>
+
+<p><strong>追问：</strong>怎么在不使用 <code>long</code> 的情况下提前判断 <code>res * 10 + digit</code> 会溢出？</p>
+
+<p><strong>追问解答：</strong>对正整数累加，先比较 <code>res &gt; Integer.MAX_VALUE/10</code>，或相等且 <code>digit&gt;7</code>，则下一步溢出；负数若按负向累加，可比较 <code>res &lt; Integer.MIN_VALUE/10</code>，或相等且下一位绝对值大于 8。也可用符号相关 limit 统一处理，必须在乘 10 之前检查。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

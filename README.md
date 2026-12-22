@@ -2,13 +2,30 @@
 
 [首页](https://fanyongqing7.github.io/hello-xhxy/) · [全部文章](https://fanyongqing7.github.io/hello-xhxy/blog/) · [专题目录](https://fanyongqing7.github.io/hello-xhxy/blog/study-000-overview.html) · [RSS](https://fanyongqing7.github.io/hello-xhxy/feed.xml)
 
-个人学习博客。首页展示九个分类，归档按日期排列，支持按标题、摘要和标签搜索。原有 12 篇文章和迁入的 241 篇专题共用一套 HTML 阅读页。
+个人学习博客。首页按 8 个一级分类和 38 个二级分类组织。点击一级分类可浏览整组，点击二级分类可直接看专题。归档支持按标题、摘要和标签搜索。
+
+## 目录与分类
+
+每篇文章的路径是 `content/blog/<一级分类>/<二级分类>/<文章名>/index.html`。分类名称和顺序由 [分类清单](content/blog/categories.json) 决定，文件夹名与其中的 `id` 对应。
+
+| 一级分类 | 目录 | 二级分类 |
+| --- | --- | --- |
+| Java 核心 | [java](content/blog/java/) | Java 基础、Java 集合、Java 并发编程、JVM、Java IO |
+| 开发框架 | [frameworks](content/blog/frameworks/) | Spring、Spring Boot、MyBatis、Netty |
+| 数据库与中间件 | [database](content/blog/database/) | MySQL、Redis、消息队列、Elasticsearch、MongoDB |
+| 计算机基础 | [os-network](content/blog/os-network/) | 数据结构与算法、计算机网络、操作系统、Linux |
+| 架构与工程 | [architecture](content/blog/architecture/) | 设计模式、分布式系统、系统设计、高并发与高可用、安全与认证 |
+| AI | [ai](content/blog/ai/) | 大语言模型、Agent、RAG、AI 编程、AI 工程实践 |
+| 开发工具 | [tools](content/blog/tools/) | Git、Maven、Docker、Kubernetes、IDEA、GitHub |
+| 个人成长 | [growth](content/blog/growth/) | 面试、职业发展、学习笔记、生活随笔 |
+
+每篇文章只归入一个二级分类。技术面试题归入技术专题，可加“面试”标签。通用面试准备归入个人成长。调整归属时将整篇文章的目录连同附件移动，保留文章目录名即可保持网址和图片链接不变。
 
 ## 写一篇文章
 
-在 `content/blog/` 下创建目录，例如 `first-post`。目录名以小写英文字母开头，只用小写字母、数字和连字符，发布后对应 `/hello-xhxy/blog/first-post.html`。保留已有目录名可以避免旧链接失效。
+例如在 `content/blog/java/concurrency/` 下建立 `first-post/`，对应“Java 核心 → Java 并发编程”。文章目录名必须全站唯一，用小写英文字母开头，只用小写字母、数字和连字符，避开 `index`、`tags` 和 `category-` 前缀。发布后地址为 `/hello-xhxy/blog/first-post.html`。
 
-在 `content/blog/first-post/index.html` 里写入以下内容。
+在 `first-post/index.html` 里写入以下内容。
 
 ```html
 <!--
@@ -16,7 +33,6 @@ title: 我的第一篇学习笔记
 date: 2026-12-22
 summary: 记录一次问题排查与验证。
 tags: [Java, 并发]
-category: java
 -->
 
 <h2>复现条件</h2>
@@ -25,7 +41,7 @@ category: java
 <p>对比修改前后的测试结果。</p>
 ```
 
-- `title`、`date` 和 `category` 必填。分类使用 [分类清单](content/blog/categories.json) 里的 `id`。`summary` 和 `tags` 可选。在注释内加 `draft: true` 可让文章和附件暂不进入网站，推送到源码仓库的文件仍可见。
+- `title` 和 `date` 必填。分类由文件夹决定，文章头部不再填写 `category`。`summary` 和 `tags` 可选。在注释内加 `draft: true` 可让文章和附件暂不进入网站，推送到源码仓库的文件仍可见。
 - 正文直接写受信任的 HTML 片段。站点统一生成标题、封面、日期、阅读时间、分类标签和翻页链接。`h2` 到 `h5` 自动进入目录，可用 `<h2 id="example">示例</h2>` 指定稳定锚点。代码示例中的尖括号需转义。
 - 图片和附件放在同一篇文章的 `images/` 和 `files/` 下，用 `<img src="./images/diagram.png" alt="流程图">` 和 `<a href="./files/demo.txt">下载示例</a>` 引用。公开文章目录里的附件都会发布，只放可以公开的文件。
 - 站内文章链接用 `<a href="./hello-blog.html">你好，博客</a>`。迁入专题保留 `q-1` 到 `q-1413` 的题号，请保留这些锚点以兼容已分享的链接。
@@ -39,11 +55,10 @@ category: java
 | `content/blog/` | 全部文章、分类和各篇附件 |
 | `scripts/build.cjs`、`scripts/build-blog.cjs`、`scripts/content.cjs` | 构建整站、生成页面及处理资源 |
 | `scripts/blog-template.html`、`src/assets/blog.css`、`src/assets/blog.js` | 公共布局、文章排版、目录和封面交互 |
-| `src/designs/` | 保留的设计预览 |
 | `tests/` | 构建、内容、发布与浏览器检查 |
 | `dist/` | 可直接发布的静态站点，由构建覆盖，不手工编辑或提交 |
 
-如果环境可加载 Playwright 且已安装 Chrome，还可以运行 `node tests/browser-check.cjs` 和 `node tests/blog-preview-check.cjs`。两者直接打开本地静态文件。
+如果环境可加载 Playwright 且已安装 Chrome，还可以运行 `node tests/browser-check.cjs`。检查直接打开本地静态文件。
 
 ## 发布
 
@@ -51,4 +66,4 @@ category: java
 2. 运行 `npm run deploy`。脚本重新构建，通过独立 Git 索引将网站快进推送到 `gh-pages`，不会强制覆盖远端变更。
 3. 等 GitHub Pages 完成发布，再核对首页与文章页。仅推送源码不会改变线上站点。
 
-原章节页面已撤下。GitHub Pages 通过 `404.html` 兼容旧版 `/java-guide/` 地址。启用 JavaScript 时，带 `#q-编号` 的书签跳到对应文章的该题，旧章节链接进入该章首篇，旧总览进入专题目录。禁用脚本时可从缺页提示进入归档。
+原来的工具与面试合并页会跳转到首页的开发工具与个人成长区域。原章节页面已撤下。GitHub Pages 通过 `404.html` 兼容旧版 `/java-guide/` 地址。启用 JavaScript 时，带 `#q-编号` 的书签跳到对应文章的该题，旧章节链接进入该章首篇，旧总览进入专题目录。禁用脚本时可从缺页提示进入归档。

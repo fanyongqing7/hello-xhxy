@@ -1,0 +1,64 @@
+<!--
+title: 锁的本质与分类（java-lock）
+date: 2026-12-22
+summary: 一把锁到底保护什么？为什么说「对象被加锁就安全了」是错的？
+tags: [Java, 并发]
+-->
+
+<h2 id="q-189">一把锁到底保护什么？为什么说「对象被加锁就安全了」是错的？</h2>
+
+<p><strong>解答：</strong>锁要解决的是<strong>临界区问题</strong>：临界区指会访问共享可变状态、且不能让多个执行单元随意交错执行的代码。<code>count++</code> 源码一行，实际是「读—加 1—写回」三步，两个线程可能都读到 0、都算出 1、都写回 1，导致加两次只加了一次。加锁的语义是：所有访问同一份共享状态的代码路径都遵守<strong>同一把锁的约定</strong>，把可能交错的读写压成互斥执行。因此锁真正保护的是「访问对象状态的协议」，<code>synchronized (account)</code> 不会让 account 的所有字段自动安全——只要有一段代码绕过这把锁直接改 <code>account.balance</code>，线程安全照样被破坏。</p>
+
+<p><strong>追问：</strong>怎样判断一把锁的粒度是否合适？</p>
+
+<p><strong>追问解答：</strong>观察锁保护的是哪条业务不变量，锁范围必须包含完成该不变量所需的全部读写；过粗会让无关请求排队，过细又会产生跨锁竞态和难以证明的顺序。可用 JFR/线程转储看等待时间、持锁时间、竞争线程数和热点调用链，再比较吞吐与 P99。拆锁后必须增加并发交错测试，尤其检查跨分片操作、异常路径和锁顺序；不能只看平均延迟下降。</p>
+
+<h2 id="q-190">互斥锁和读写锁分别解决什么问题？</h2>
+
+<p><strong>解答：</strong>互斥锁（Mutex）的规则是同一时刻最多一个线程持有锁进入临界区，Java 中 <code>synchronized</code> 和 <code>ReentrantLock</code> 都可以当互斥锁用。读写锁把访问分成两类：<strong>读锁是共享锁</strong>（多线程可同时持有）、<strong>写锁是独占锁</strong>（只能一个线程持有，且写锁与读锁互斥）。规则记成三句：读读不互斥、读写互斥、写写互斥，典型实现是 <code>ReentrantReadWriteLock</code>。它适合<strong>读多写少</strong>的场景；如果写操作很频繁，读写之间会互相阻塞、维护读写状态也有成本，未必比一把互斥锁划算。</p>
+
+<p><strong>追问：</strong>读多写少到什么程度才值得用读写锁？</p>
+
+<p><strong>追问解答：</strong>没有通用的“读写比达到 10:1”阈值。收益取决于读临界区长度、读者并发数、写持锁时间、CPU 核数和锁自身开销：若读操作只是读一个 volatile 引用，读写锁可能比无锁快照更慢；写入频繁时读锁也会妨碍写。应分别压测典型和峰值读写比例，观察 P95/P99、写者饥饿和吞吐，而非只看平均值。</p>
+
+<h2 id="q-191">自旋锁和阻塞锁怎么选？自旋的代价是什么？</h2>
+
+<p><strong>解答：</strong>拿不到锁时有两种等待方式：<strong>阻塞</strong>（挂起线程，由操作系统稍后唤醒）和<strong>自旋</strong>（不挂起，在 CPU 上循环检查锁是否可用）。自旋适合临界区非常短、持锁线程马上释放的场景，因为此时线程挂起/唤醒的成本可能高于「原地转几圈」；代价是持续占用 CPU，若锁长时间不释放或等待线程很多，CPU 会浪费在空转上。Java 里可以用 CAS 写自旋锁（<code>while (!owner.compareAndSet(null, current)) Thread.onSpinWait();</code>），但生产代码不该这么写——真实锁还要处理可重入、公平性、中断、超时、异常释放、监控和等待队列，JDK 已把这些封装在 <code>synchronized</code>、<code>ReentrantLock</code>、AQS 和 Atomic 类里。</p>
+
+<p><strong>追问：</strong><code>Thread.onSpinWait()</code> 有什么作用？</p>
+
+<p><strong>追问解答：</strong>它是忙等循环中的性能提示，允许 JVM/CPU 使用更合适的自旋指令，可能降低功耗或缓解超线程资源竞争；不改变循环条件、可见性或内存排序语义。循环读取的状态仍须用 volatile/原子变量等正确发布；持续自旋会占 CPU，等待时间不确定时应改用 <code>park</code>、条件变量或阻塞队列。收益依赖硬件和 JDK，应在目标环境测量。</p>
+
+<h2 id="q-192">synchronized 的底层实现和内存语义是什么？</h2>
+
+<p><strong>解答：</strong><code>synchronized</code> 可修饰实例方法、静态方法和代码块。字节码层面：同步方法依赖方法访问标志 <code>ACC_SYNCHRONIZED</code>，同步代码块会生成 <code>monitorenter</code>/<code>monitorexit</code> 指令；语义都是进入/退出 monitor。它比普通互斥锁多了一层<strong>内存语义</strong>：JLS 规定锁的释放 happens-before 随后对同一把锁的获取，因此一个线程释放锁之前的写入，对随后获得该锁的线程可见——只做互斥而不建立可见性，另一个线程可能仍读到旧值。另外它是可重入的：线程已持有某对象的 monitor 时可再次进入同一把锁保护的代码，JVM 记录重入次数，退出时逐层递减。</p>
+
+<p><strong>追问：</strong>重入次数记录在哪个数据结构里？</p>
+
+<p><strong>追问解答：</strong>对 <code>ReentrantLock</code>，AQS 的 <code>state</code> 记录当前独占持有计数，首次成功获取置为 1，同一 owner 再次获取递增，释放时递减到 0 才真正让出锁；超出整数上限会报错。对 <code>synchronized</code>，重入计数属于 HotSpot 监视器/锁实现细节，不能统一回答“都在 AQS state”。判断是否可重入时要同时看 owner 身份和获取次数，单有计数不够。</p>
+
+<h2 id="q-193">synchronized 的「锁升级」应该怎么正确理解？</h2>
+
+<p><strong>解答：</strong>无锁→偏向锁→轻量级锁→重量级锁这条线索有助于理解 HotSpot 早期优化——偏向锁面向「总是同一个线程进入同一把锁」，轻量级锁面向「竞争不激烈、多个线程错开进入」，重量级锁用 ObjectMonitor，竞争线程可能阻塞/唤醒——但<strong>不能脱离版本背成口诀</strong>：JDK 6～14 偏向锁是常见优化，JDK 15（JEP 374）默认禁用并废弃相关参数，JDK 18 参数被 obsoleted（传入只会告警并被忽略）。另外 JDK 21～23 虚拟线程阻塞在 <code>synchronized</code> 中可能 pin 住平台线程，JDK 24 的 JEP 491 让阻塞在 <code>synchronized</code> 上的虚拟线程可以释放底层平台线程。工程结论是：早年「能不用就不用」已不适用，普通互斥场景 <code>synchronized</code> 语法简单、异常自动释放、JIT 优化成熟。</p>
+
+<p><strong>追问：</strong>什么时候才应该转向 <code>ReentrantLock</code>？</p>
+
+<p><strong>追问解答：</strong>需要 <code>tryLock(timeout)</code> 避免无限等待、可中断获取、多个 <code>Condition</code> 队列、显式公平策略，或在已测量的高竞争场景下有明确收益时再考虑。简单互斥用 <code>synchronized</code> 更少样板且异常时自动释放。显式锁带来 <code>unlock</code> 漏写、锁顺序和跨方法传递等维护风险，迁移前应写并发测试证明行为一致，并测量实际等待/吞吐。</p>
+
+<h2 id="q-194">Java 里锁该怎么选？</h2>
+
+<p><strong>解答：</strong>先别比「哪个最快」，先问清四件事：保护哪份共享状态、持锁时间多长、拿不到锁时能否等待、等待失败后是返回还是重试还是报错。决策路径：① 仅保护进程内一小段状态（更新几个字段、维护内存 Map）→ <code>synchronized</code> 就够；② 需要超时获取、可中断获取、公平锁、多个 <code>Condition</code> → <code>ReentrantLock</code>；③ 读多写少 → <code>ReentrantReadWriteLock</code>（关键在「写少」），<code>StampedLock</code> 的乐观读还要求读逻辑短、读到中间状态可接受、校验失败能重读；④ 只是更新一个计数/状态位/引用 → <code>Atomic*</code>、<code>LongAdder</code>、<code>LongAccumulator</code>，不要把整段业务流程塞进 CAS 重试循环；⑤ 跨进程/多实例改同一行数据 → 版本号乐观锁或数据库行锁、<code>SELECT ... FOR UPDATE</code>、唯一约束；⑥ 跨服务互斥 → Redis/ZooKeeper 等外部系统。</p>
+
+<p><strong>追问：</strong>锁粒度是不是越细越好？</p>
+
+<p><strong>追问解答：</strong>不是。细锁可提高独立资源的并行度，但会增加锁数量、获取/释放成本、多个资源同时操作的锁顺序问题，以及跨锁不变量无法原子维护的风险。粗锁吞吐可能低但更容易保证一致性。应按业务键、共享状态边界和冲突分布拆分，并在真实并发模型下比较锁等待、死锁率与代码复杂度；不要为减少一项指标牺牲正确性。</p>
+
+<h2 id="q-195">使用锁时有哪些常见坑？</h2>
+
+<p><strong>解答：</strong>① <strong>锁对象不稳定</strong>：锁对象被重新赋值（或锁字符串拼接结果、装箱对象），线程 A 锁旧对象、线程 B 锁新对象，临界区被拆开；应使用 <code>private final Object lock = new Object()</code>。② <strong>锁住外部可见对象</strong>：<code>synchronized (this)</code> 或 <code>synchronized (SomeClass.class)</code> 可能被外部代码拿去加锁，库代码尤其要避免。③ <strong>持锁期间做慢操作</strong>：持锁访问数据库/RPC/写大文件会拉长锁占用，增加超时、线程池耗尽和死锁风险。④ <strong>锁顺序不一致</strong>：<code>A→B</code> 与 <code>B→A</code> 容易死锁，多把锁必须约定全局稳定顺序。⑤ <strong>把线程安全类和复合操作混为一谈</strong>：<code>ConcurrentHashMap</code> 的单次 <code>get/put</code> 安全，但「先 containsKey 再 put」是复合操作，应改用 <code>computeIfAbsent</code>。⑥ <strong>只看锁不看资源池</strong>：线程可能都卡在数据库连接、HTTP 连接、线程池队列上，<code>WAITING</code> 只说明在等，判断死锁要找到稳定的等待环。</p>
+
+<p><strong>追问：</strong>怎么区分「锁死锁」和「资源池耗尽」？</p>
+
+<p><strong>追问解答：</strong>先看线程转储和等待对象：Java 监视器死锁会形成线程互相等待锁的闭环，<code>jstack</code> 常能报告；连接池耗尽则大量线程等待同一个池借连接，真正持有连接的线程可能在慢 SQL、远程调用或另一个锁上。还要看连接池 active/idle/pending、数据库事务与锁等待指标。处置不同：死锁要打破锁顺序环，池耗尽要找到长时间占用/泄漏或下游慢因，盲目扩池可能把数据库压垮。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

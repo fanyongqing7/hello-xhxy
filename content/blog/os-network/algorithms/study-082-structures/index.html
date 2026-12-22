@@ -1,0 +1,48 @@
+<!--
+title: 并查集
+date: 2026-12-22
+summary: 并查集解决什么问题？和 BFS/DFS 有什么区别？
+tags: [数据结构]
+-->
+
+<h2 id="q-539">并查集解决什么问题？和 BFS/DFS 有什么区别？</h2>
+
+<p><strong>解答：</strong>并查集（Disjoint Set Union）维护一组<strong>互不相交的集合</strong>，只回答两类问题：两个元素现在是否属于同一个集合（比较代表节点）、把两个集合合并。它不关心集合内部的完整结构，也不关心两点之间具体经过哪些边——所以能告诉 A 和 B 是否在同一关系网络，但不会给出最短路径。区别在于：BFS/DFS 是每次沿图现场搜索，并查集是把连通关系在合并过程中维护下来，后续查询直接比对根节点。</p>
+
+<p><strong>追问：</strong>如果题目既问连通又要求输出路径，并查集够用吗？</p>
+
+<p><strong>追问解答：</strong>并查集可快速判断两点是否属于同一连通分量，但父指针只是合并结构，不代表原图边，不能直接输出真实路径。可在建图时保留邻接表，连通后用 BFS/DFS 记录前驱回溯路径；若有多次路径查询，再考虑树、LCA 或其他索引。</p>
+
+<h2 id="q-540">并查集用 <code>parent</code> 数组怎么表示集合？</h2>
+
+<p><strong>解答：</strong>用若干棵树组成的森林：<code>parent[x]</code> 表示 x 的父节点，<code>parent[x] == x</code> 说明 x 是所在集合的根节点，一个集合用根节点作代表。初始化时每个元素自成一个集合，<code>parent[i] = i</code>。执行 <code>union(0,1)</code> 后让 1 的根挂到 0 的根下；再 <code>union(1,2)</code> 时虽然传入 1 和 2，真正合并的是它们各自的根节点。所以关键不是「当前节点的父节点是谁」，而是「沿父指针一直向上走，根节点是谁」——这就是 <code>find(x)</code>。</p>
+
+<p><strong>追问：</strong><code>find(x)</code> 应该返回根节点还是父节点？写错会怎样？</p>
+
+<p><strong>追问解答：</strong>应递归/迭代直到 <code>parent[root]==root</code>，返回集合代表元，并可路径压缩。只返回 <code>parent[x]</code> 在树高&gt;1 时可能得到中间节点，把同一集合误判为不同、错误增加连通分量或形成非法合并。用链 <code>1→2→3→3</code> 验证 find(1) 必须返回 3。</p>
+
+<h2 id="q-541">Quick Find 和 Quick Union 各有什么问题？</h2>
+
+<p><strong>解答：</strong>Quick Find 在数组里直接存每个元素所属集合编号：查询同组很快，但合并两个集合要扫描整个数组修改编号。Quick Union 在数组里存父节点、用根节点代表集合：合并只需改一个根节点的父指针，但如果树很高，<code>find</code> 会变慢。所以面试和刷题里用的是 Quick Union 的优化版：<strong>路径压缩 + 按大小（或按秩）合并</strong>。</p>
+
+<p><strong>追问：</strong>只做路径压缩不做按大小合并，复杂度是多少？</p>
+
+<p><strong>追问解答：</strong>单独路径压缩仍能显著降低摊销成本，但不能直接套“路径压缩 + 按秩合并”的 O(α(n)) 界；常见分析给出接近 O((m+n)log n) 或更紧的依操作序列界，具体复杂度定理较细。面试中应明确两个优化同时使用才有经典近常数界，实践实现两者成本很低。</p>
+
+<h2 id="q-542">路径压缩和按大小合并分别怎么做？复杂度是多少？</h2>
+
+<p><strong>解答：</strong>路径压缩：<code>find(x)</code> 中写 <code>if (parent[x] != x) parent[x] = find(parent[x]); return parent[x];</code>，递归返回根后顺手把沿途节点直接挂到根下。按大小合并：<code>union(a,b)</code> 先取两个根，若 <code>size[rootA] &lt; size[rootB]</code> 就把 A 挂到 B 下并累加 size，否则反之，从而抑制树高增长。两者配合后单次操作均摊复杂度是 <code>O(α(n))</code>（反阿克曼函数），实际面试说「近似常数时间」即可，空间 <code>O(n)</code>。</p>
+
+<p><strong>追问：</strong><code>count</code> 变量为什么只在两个集合原本不连通时才减 1？</p>
+
+<p><strong>追问解答：</strong>count 表示连通分量数。若两个根不同，合并把两个分量变成一个，count 减 1；若根已相同，新增边只形成环或重复连接，分量数不变。必须先 find 再比较根，不能根据输入边是否“看起来新”判断。</p>
+
+<h2 id="q-543">并查集的典型场景有哪些？为什么它不擅长删除？</h2>
+
+<p><strong>解答：</strong>典型场景：判断两节点是否连通、合并两个集合、统计连通分量个数（初始化 n，每次成功合并减 1）、判断无向图是否有环（一条边两端已连通再加边就成环，即冗余连接）、等式方程（先合并相等关系再检查不等关系是否冲突）、Kruskal 最小生成树、省份数量、账户合并。它不适合删除关系：两个集合一旦合并，内部哪些边让它们连通的信息通常已被压缩掉，删掉一条边后集合是否仍连通无法靠简单改 <code>parent</code> 数组得到。</p>
+
+<p><strong>追问：</strong>二维网格题用并查集，怎么把 <code>(i, j)</code> 变成一维编号？</p>
+
+<p><strong>追问解答：</strong>若网格有 <code>cols</code> 列，用 <code>id=i*cols+j</code>，范围是 <code>[0, rows*cols)</code>；反向 <code>i=id/cols</code>、<code>j=id%cols</code>。只为有效格子计数，遇相邻有效格子合并时，只有根不同才减连通块数。大网格要检查乘法整数溢出与内存预算。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

@@ -1,0 +1,80 @@
+<!--
+title: SQL 面试题：检索、排序、过滤与分组
+date: 2026-12-22
+summary: 如何做去重和分页检索？DISTINCT 的作用范围是什么？
+tags: [数据库, SQL]
+-->
+
+<h2 id="q-630">如何做去重和分页检索？DISTINCT 的作用范围是什么？</h2>
+
+<p><strong>解答：</strong><code>SELECT DISTINCT</code> 用于返回唯一不同的值，但它作用于<strong>所有列</strong>——只有所有列的值都相同才算重复；检索全部列用 <code>SELECT *</code>（或显式列出字段）。分页用 <code>LIMIT</code>，可带两个参数，第一个是起始行（从 0 开始），第二个是返回行数；<code>ASC</code> 为默认升序、<code>DESC</code> 为降序。索引优化时要注意 <code>SELECT *</code> 往往无法使用覆盖索引。</p>
+
+<p><strong>追问：</strong><code>LIMIT 100000, 10</code> 为什么慢，怎么优化？</p>
+
+<p><strong>追问解答：</strong>数据库往往需扫描或排序至少前 100010 条结果，丢弃前 100000 条；即使用索引也有大量无用遍历。按稳定唯一排序键做游标分页：<code>WHERE (time,id)&gt;(?,?) ORDER BY time,id LIMIT 10</code>，并建匹配复合索引。随机跳到第 N 页则需额外索引或产品约束。</p>
+
+<h2 id="q-631">多列排序时 ORDER BY 的顺序重要吗？</h2>
+
+<p><strong>解答：</strong>重要。<code>ORDER BY</code> 按列从左到右依次排序：前面的列相同时才比较后面的列，因此&quot;先排序的列放前面&quot;，并且不同列可以指定不同的升降序（如 <code>ORDER BY order_date DESC, order_num ASC</code>）。面试真题&quot;对顾客 ID 和日期排序&quot;要特别注意排序对象是 <code>order_date</code> 而不是 <code>order_num</code>——写错列名属于常见的&quot;检查 SQL 语句&quot;类错误。</p>
+
+<p><strong>追问：</strong>ORDER BY 多列时索引该如何建才能避免 filesort？</p>
+
+<p><strong>追问解答：</strong>索引前导列先匹配等值过滤，后续索引列顺序与 ORDER BY 一致，并检查升降序混合、范围条件和 collation；如 <code>WHERE a=? ORDER BY b,c</code> 可考虑 <code>(a,b,c)</code>。是否真正避免排序由优化器成本决定，需看 EXPLAIN/EXPLAIN ANALYZE；不能只看存在同名索引。</p>
+
+<h2 id="q-632">WHERE 中 AND 与 OR 混用时要注意什么？IN 和 BETWEEN 怎么选？</h2>
+
+<p><strong>解答：</strong><code>AND</code>、<code>OR</code>、<code>NOT</code> 用于组合过滤条件，其中 <strong>AND 优先级高于 OR</strong>，所以 &quot;A OR B AND C&quot; 会被解析成 &quot;A OR (B AND C)&quot;；要明确处理顺序必须加 <code>()</code>，这也是真题中&quot;检查 SQL 语句&quot;最容易错的地方。<code>IN</code> 用于在若干指定值中任选一个，<code>BETWEEN</code> 用于取某个范围内的值（含边界），它们语义清晰；对同一列做多个 OR 判断时，用 <code>IN</code> 代替 OR 更利于优化器选择索引。</p>
+
+<p><strong>追问：</strong><code>BETWEEN</code> 对时间字段的边界陷阱是什么？</p>
+
+<p><strong>追问解答：</strong>BETWEEN 两端都包含。若写 <code>ts BETWEEN &#39;2025-01-01&#39; AND &#39;2025-01-31&#39;</code>，上界通常是 31 日 00:00:00，漏掉当天其余时间。按日查询用半开区间 <code>ts&gt;=start AND ts&lt;next_day</code>，并统一时区与夏令时处理，避免用 <code>23:59:59</code> 漏毫秒/微秒。</p>
+
+<h2 id="q-633">计算字段和别名怎么用？</h2>
+
+<p><strong>解答：</strong>计算字段是在查询结果中动态算出来的列，常见于报表需求；用 <code>AS</code> 给列或表起别名（<code>AS</code> 可以省略），例如打折场景返回 <code>prod_id</code>、<code>prod_price</code> 以及 <code>prod_price * 0.9 AS sale_price</code>，其中 <code>sale_price</code> 是对计算结果的命名而不是原有列名。别名让结果列符合报表/客户要求，也能简化多表查询中长表名的引用。</p>
+
+<p><strong>追问：</strong>别名能否直接用在 WHERE 中？为什么不能在同一个 SELECT 的 WHERE 里引用列别名？</p>
+
+<p><strong>追问解答：</strong>同一查询块的 SELECT 列别名通常在 WHERE 求值时尚未可用；SQL 逻辑处理顺序先 FROM/WHERE，再 SELECT，所以 <code>WHERE alias&gt;...</code> 会报未知列。可重复表达式、用子查询/CTE 包一层，或在聚合后用 HAVING（但仍要看方言）；ORDER BY 可引用 SELECT 别名。</p>
+
+<h2 id="q-634">GROUP BY 与 HAVING 的作用是什么？HAVING 和 WHERE 有什么区别？</h2>
+
+<p><strong>解答：</strong><code>GROUP BY</code> 把记录分组到汇总行，每组返回一条记录，通常与 <code>COUNT</code>、<code>MAX</code>、<code>MIN</code>、<code>SUM</code>、<code>AVG</code> 聚合函数配合，可按一列或多列分组，也是聚合的前提。<code>HAVING</code> 用于对 GROUP BY 汇总后的结果做过滤，<strong>必须与 GROUP BY 连用、不能单独使用</strong>；而 <code>WHERE</code> 在分组前过滤行，不能用聚合函数，两者可以在同一查询中共存。真题如&quot;返回订单数量总和不小于 100 的订单号&quot;就是 <code>GROUP BY order_num HAVING SUM(quantity) &gt;= 100</code>，也可以先子查询聚合再用外层 WHERE 过滤。</p>
+
+<p><strong>追问：</strong>HAVING 里用列别名为什么有时可行、有时报错？</p>
+
+<p><strong>追问解答：</strong>MySQL 扩展允许 HAVING 在部分情况下引用 SELECT 别名，但其他数据库、严格 SQL 语义或别名与底表列重名时行为不同；窗口函数等表达式也有限制。可移植写法是重复聚合表达式或用派生表外层 WHERE，并用 EXPLAIN 检查是否阻碍条件下推。</p>
+
+<h2 id="q-635">分组聚合时 SELECT 列表里的列有什么硬性要求？</h2>
+
+<p><strong>解答：</strong>在含 <code>GROUP BY</code> 的查询里，SELECT 列表中未被聚合的列必须出现在 GROUP BY 中，否则结果是无意义的&quot;若干值配一个聚合值&quot;。典型真题是&quot;返回顾客名称、订单号以及每单总价&quot;：如果只 <code>GROUP BY cust_name</code>，语法上不满足要求（<code>order_num</code> 未分组），必须写成 <code>GROUP BY c.cust_name, o.order_num</code>。理解方式是：GROUP BY 让分组列与聚合值一一对应，未分组的列无法确定取哪一行。</p>
+
+<p><strong>追问：</strong>MySQL 的 <code>ONLY_FULL_GROUP_BY</code> 为什么默认开启？</p>
+
+<p><strong>追问解答：</strong>它拒绝 SELECT/HAVING/ORDER BY 中未聚合、也不能由 GROUP BY 列函数依赖确定的表达式，避免每组任意挑一个值导致结果不确定。应把字段加入分组、使用合适聚合，或在确知值唯一时用 ANY_VALUE；关闭该模式只是隐藏语义问题。</p>
+
+<h2 id="q-636">同一个需求用子查询和 JOIN 分别怎么写？如何选择？</h2>
+
+<p><strong>解答：</strong>以&quot;返购买价格为 10 美元或以上产品的顾客列表&quot;为例：子查询写法是从 <code>OrderItems</code> 选出满足条件的 <code>order_num</code>（或 <code>cust_id</code>）作为 <code>Orders</code> 的过滤条件，再用 IN 关联 <code>Customers</code>；JOIN 写法是把 <code>Customers</code>、<code>Orders</code>、<code>OrderItems</code> 依次 INNER JOIN 并在 WHERE 过滤价格。多表关联时用 <code>USING(公共列)</code> 可以让写法更简洁。面试中通常要求两种写法都能给出，因为优化器对两者的执行计划可能不同——子查询可能被物化，JOIN 更利于走索引与连接顺序优化。</p>
+
+<p><strong>追问：</strong>什么情况下子查询反而更快？</p>
+
+<p><strong>追问解答：</strong>当子查询先高度选择性地过滤/聚合，显著减少 JOIN 输入，或优化器可物化小结果、利用半连接早停时可能更快。也有 JOIN 造成重复行膨胀而 EXISTS 半连接只需判断存在。需看实际执行计划、索引、数据分布和 loops，不能凭语法形式断言快慢。</p>
+
+<h2 id="q-637">统计&quot;每个订单号有多少行数&quot;和&quot;确定哪些订单购买了 BR01&quot;这类题目的思路是什么？</h2>
+
+<p><strong>解答：</strong>前者是典型的分组计数：<code>SELECT order_num, COUNT(*) FROM OrderItems GROUP BY order_num</code>；若要限制行数条件（如购买数量≥3）就加 <code>HAVING COUNT(*) &gt;= 3</code>。后者是&quot;先在小表定位、再回大表取字段&quot;的两段式：先在 <code>OrderItems</code> 中筛出 <code>prod_id = &#39;BR01&#39;</code> 的 <code>order_num</code>，再与 <code>Orders</code> 连接取 <code>cust_id</code>、<code>order_date</code>，需要邮箱时再 JOIN <code>Customers</code>。这类&quot;确定哪些订单/哪些顾客&quot;题目的通用套路就是<strong>逐层 JOIN 收敛结果集</strong>，而不是一条语句里塞多层 OR。</p>
+
+<p><strong>追问：</strong>三张表 JOIN 的顺序对性能影响有多大？</p>
+
+<p><strong>追问解答：</strong>中间结果大小可因驱动表顺序差几个数量级，尤其某个过滤条件选择性很强时；但 MySQL 优化器通常可重排内连接顺序，书写顺序不一定是执行顺序。外连接和依赖关系限制重排。用 EXPLAIN ANALYZE 看实际顺序/行数，更新统计并补匹配索引，最后才考虑强制顺序。</p>
+
+<h2 id="q-638">UNION 在题目里怎么用？有哪些注意事项？</h2>
+
+<p><strong>解答：</strong>UNION 把多个 SELECT 的结果合并成一个结果集，例如&quot;把两个 SELECT 语句结合起来&quot;要求两个查询的列数、列顺序与类型一致；&quot;组合 Products 的产品名称和 Customers 的顾客名称&quot;这种跨表同构输出也适合 UNION。注意 UNION 会自动去重，因此明确不重复时用 <code>UNION ALL</code>；此外最终列名取第一个 SELECT 的列名，后续查询的列名不影响结果。合并前最好各自把过滤条件写完整，避免在外层再过滤导致无法使用索引。</p>
+
+<p><strong>追问：</strong>UNION ALL 之后再做 GROUP BY 和先各自聚合再 UNION ALL，哪个更快？</p>
+
+<p><strong>追问解答：</strong>若每支结果大量重复且聚合可分解（如 SUM/COUNT），先各支按 key 局部聚合、UNION ALL 后再总聚合可减少中间行；若各支本就很小或聚合不可直接合并，额外分组反而更贵。AVG 要合并 sum/count 而非平均各支均值；用执行计划和实际行数比较。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

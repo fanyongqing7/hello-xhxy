@@ -1,0 +1,48 @@
+<!--
+title: JVM 面试复习框架（jvm-interview-questions）
+date: 2026-12-22
+summary: 复习 JVM 应该抓住哪五个模块？
+tags: [Java, JVM]
+-->
+
+<h2 id="q-291">复习 JVM 应该抓住哪五个模块？</h2>
+
+<p><strong>解答：</strong>① <strong>内存与对象</strong>——运行时数据区如何划分，对象怎样创建、存放和访问，追问方向是堆/栈/方法区/直接内存、对象头、TLAB、OOM；② <strong>类文件与类加载</strong>——<code>.class</code> 如何进入 JVM、类在什么时机完成初始化，追问常量池、加载过程、类加载器、双亲委派、类隔离；③ <strong>垃圾回收</strong>——怎样判断对象存活、内存如何回收、停顿从哪来，追问 GC Roots、引用类型、收集算法、CMS/G1/ZGC、Full GC；④ <strong>参数与工具</strong>——参数要跟着 JDK、收集器和运行现象选，追问 <code>-Xms</code>/<code>-Xmx</code>、GC 日志、Heap Dump、jstat/jstack/JFR；⑤ <strong>线上排查</strong>——收到告警后怎样保留证据、缩小范围并验证修复，追问 CPU、Load、OOM、内存泄漏、频繁 GC、线程阻塞。多数对象分配在堆中，GC 从 GC Roots 判断可达性，但<strong>不要看到 Full GC 就直接改堆大小</strong>，要结合 GC 日志、线程栈、堆转储和系统指标判断原因。</p>
+
+<p><strong>追问：</strong>你会按什么顺序准备这五个模块？</p>
+
+<p><strong>追问解答：</strong>先建立 JVM 内存结构与对象生命周期，再理解类加载和执行机制，之后学 GC 算法/收集器，最后练故障定位；并发内存模型需穿插学习。每模块从可验证问题出发：看对象头、类初始化实验、GC 日志、heap dump、线程栈。这个顺序是学习建议，不代表运行时严格按模块分离。</p>
+
+<h2 id="q-292">回答 JVM 内存区域的问题时，怎样避免被追问打穿？</h2>
+
+<p><strong>解答：</strong>只说出名称远远不够，每个区域都要能讲清四件事：<strong>由哪些线程共享、存放什么、生命周期怎样、可能抛什么异常</strong>。还要把概念和实现分清：<strong>方法区是 JVM 规范定义的逻辑区域，永久代和元空间是 HotSpot 在不同版本中的实现</strong>，不能混为同一个概念。遇到 OOM 题先确认耗尽的是 <strong>Java 堆、元空间、直接内存，还是创建线程所需的本地内存</strong>；只回答「把 <code>-Xmx</code> 调大」会漏掉无界集合、类加载器泄漏、直接内存未释放和线程数失控等原因。描述版本差异时必须说明使用的 JDK。</p>
+
+<p><strong>追问：</strong>元空间 OOM 常见的原因有哪些？</p>
+
+<p><strong>追问解答：</strong>常见是动态生成类或反复创建类加载器，旧 loader 因线程、ThreadLocal、静态缓存、SPI 或日志框架引用而无法卸载；也可能是 MaxMetaspaceSize 设置过低。核对类加载/卸载数量、NMT 的 Class/Metadata 和 heap dump 中 loader 引用链，先定位增长来源，避免只调大上限。</p>
+
+<h2 id="q-293">回答 GC 相关问题时为什么必须先说环境和版本？</h2>
+
+<p><strong>解答：</strong>因为<strong>吞吐量、停顿时间和内存占用之间存在取舍</strong>，选择收集器还要考虑 JDK 版本、堆大小和业务对延迟的要求，不能只比较算法名称；而且 <strong>GC 日志中的事件名称、内存分区和参数都会随 JDK 与收集器变化</strong>。稳妥的答法是先说清自己的运行环境，再解释<strong>一次回收的触发原因、回收范围、停顿阶段和结果</strong>；脱离版本背固定结论，很容易在追问时自相矛盾。同样的道理适用于 Minor/Major/Full GC 命名——要先说明 HotSpot 下部分收集与整堆收集的实际分类，再谈具体日志。</p>
+
+<p><strong>追问：</strong>G1 的 Mixed GC 和 Full GC 分别意味着什么？</p>
+
+<p><strong>追问解答：</strong>Mixed GC 是 G1 完成并发标记后，在暂停中选择年轻区加部分收益高的老年代 region 一起回收；Full GC 通常是更重的全堆压缩/退化路径，延迟显著且原因多样。Mixed 不等于全堆已清空。看 GC 日志的触发原因、暂停分布和老年代占用，判断并发回收是否跟得上分配。</p>
+
+<h2 id="q-294">Heap Dump、线程转储和 GC 日志各能回答什么问题？</h2>
+
+<p><strong>解答：</strong><strong>Heap Dump</strong> 用于回答「哪些对象占了多少内存、为什么没被回收」，配合 MAT 看 Dominator Tree（支配树，找内存占用最大的对象群）和到 GC Roots 的引用链（判断泄漏路径）；<strong>线程转储</strong>用于回答「线程都在干什么」，能看出长时间阻塞、死锁和 CPU 飙高时的方法栈与锁信息；<strong>GC 日志</strong>用于回答「回收频率、各区域容量、对象晋升、停顿分布」。注意 <code>kill -3</code> 生成的是<strong>线程转储</strong>而不是 Heap Dump，两者不是一回事。生成 Heap Dump、类直方图或高频采样都可能增加线上负载，<strong>Dump 文件还可能包含业务数据</strong>，执行诊断命令前要确认影响范围、磁盘空间和文件保存位置。</p>
+
+<p><strong>追问：</strong>为什么生成 Heap Dump 时要先看磁盘空间？</p>
+
+<p><strong>追问解答：</strong>dump 文件可能接近已用堆大小甚至数 GB，空间不足会导致转储失败并影响同机日志、数据库或系统运行。还应确认目标盘写入速率、权限、数据敏感性与保留策略；转储过程可能产生暂停和 IO 冲击。可优先在摘流量实例操作，并根据工具支持选择只含存活对象的 dump。</p>
+
+<h2 id="q-295">线上排查的通用原则是什么？</h2>
+
+<p><strong>解答：</strong>收到告警先<strong>确认影响面和现象</strong>（是全部请求还是某接口、是否影响核心交易），再决定<strong>止血与留证的取舍</strong>：紧急重启前至少保留<strong>告警时间、关键指标、线程栈和必要的 GC 信息</strong>。然后分层缩小范围——CPU、内存、磁盘、网络、依赖，用数据（提交速率 vs 完成速率、连接池活跃数、下游 P99）而不是猜测定性；修复后要用相同负载验证指标是否恢复，并保留回滚配置。诊断类操作本身有开销，线上执行要控制范围与频率，并对可能包含业务数据的文件做好存放与清理。</p>
+
+<p><strong>追问：</strong>什么情况下你会选择先重启再排查？</p>
+
+<p><strong>追问解答：</strong>当实例已不可用、持续 OOM 或严重影响用户，且有冗余实例、摘流量与自动恢复能力时，先保留最小证据（时间、指标、GC/应用日志、必要时 dump）再滚动重启止损。若重启会销毁唯一证据或引发集群容量不足，应先评估。重启只恢复服务，不等于根因已解决。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

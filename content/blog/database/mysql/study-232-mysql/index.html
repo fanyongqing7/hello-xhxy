@@ -1,0 +1,12 @@
+<!--
+title: 3. 一条 UPDATE 为什么“锁住全表”？
+date: 2026-12-22
+summary: UPDATE orders SET status='PAID' WHERE merchant_id=? AND order_no=? 偶发等待数秒，其他订单更新也受影响。你怎样证明是锁范围问题？
+tags: [面试自测, MySQL]
+-->
+
+<h2 id="q-1407"><code>UPDATE orders SET status=&#39;PAID&#39; WHERE merchant_id=? AND order_no=?</code> 偶发等待数秒，其他订单更新也受影响。你怎样证明是锁范围问题？</h2>
+
+<p><strong>解答：</strong>先在相同 MySQL 版本、隔离级别和数据分布下取实际执行计划，确认是否命中适合这两个条件的索引；再查等待事务、持锁 SQL、<code>performance_schema.data_locks</code> / <code>data_lock_waits</code>，不要凭“WHERE 不是主键”就断言使用表锁。InnoDB 的记录锁作用于<strong>索引记录</strong>；扫描路径不理想时可能锁住大量记录，RR 下范围查询还可能涉及间隙/临键锁。处置通常先缩短事务、消除事务中的慢外部调用，再根据查询模式评估联合索引及字段顺序；唯一业务键还可同时承担幂等约束。<strong>验证</strong>：用两会话复现冲突，比较改动前后的扫描行数、持锁数量、等待时间和写入吞吐；确认新增索引的写放大与空间代价。参考：<a href="https://github.com/Snailclimb/JavaGuide/blob/main/docs/database/mysql/mysql-index.md">JavaGuide MySQL 索引</a>、<a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html">MySQL InnoDB Locking</a>。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>
