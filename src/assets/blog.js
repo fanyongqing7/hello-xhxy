@@ -34,6 +34,39 @@
     }
   });
 
+  // 仅首页有寄语。保留 HTML 里的原句，其他短句也使用全角中文，方便按字宽逐格显示。
+  const quote = document.querySelector(".cover-quote span");
+  if (quote) {
+    const quotes = [
+      quote.textContent,
+      "写完这一行，带小狗去看海。",
+      "代码跑通了，晚霞还没散。",
+      "咖啡凉了，思路倒是清楚了。",
+      "给明天的自己留两行注释。",
+      "有些问题，是在洗碗时想通的。",
+      "抬头时，云已经变成了橘色。"
+    ];
+    let current = "";
+
+    // 首次从全部语录中随机选一句，之后排除上一句，避免连续两次打出同样的内容。
+    function nextQuote() {
+      // 按句子内容过滤，首次的空字符串不会排除静态原句。
+      const choices = quotes.filter(text => text !== current);
+      current = choices[Math.floor(Math.random() * choices.length)];
+      // 一次写入整句供读屏工具读取，逐字显隐由 CSS 按当前句长完成。
+      quote.textContent = current;
+      quote.style.setProperty("--characters", current.length);
+    }
+
+    // 有脚本时才开启动画，减少动态效果模式下 CSS 不播放，随机首句保持完整。
+    nextQuote();
+    quote.classList.add("typing");
+    // 同一元素也有光标闪烁动画，仅在整句回删完毕时切换语录。
+    quote.addEventListener("animationiteration", event => {
+      if (event.animationName === "type-quote") nextQuote();
+    });
+  }
+
   // 仅对完整归档启用筛选，首页分类目录和分类页内容由静态链接直接访问。
   const list = document.querySelector("[data-post-list]");
   if (!list) return;

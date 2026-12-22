@@ -106,6 +106,7 @@ front-matter 规则：
 ### 页面模板与样式
 
 - `scripts/build-blog.cjs` 生成首页、文章页、分类页、标签页、RSS 和 sitemap；`scripts/blog-template.html` 是页面骨架。
+- 首页原句写在 `scripts/build-blog.cjs` 的 `renderHome` 中，禁用脚本时也可阅读。其他语录在 `src/assets/blog.js` 的 `quotes` 数组中维护。打字动画按等宽字格展开，建议使用含标点在内不超过 16 个全角字符的短句。
 - `src/assets/blog.css` 控制首页全屏封面、内页短封面和日夜配色，插画保存在 `src/assets/sunset.webp`，图标许可见 `src/assets/lucide-LICENSE.txt`。`src/assets/blog.js` 负责主题切换、搜索、标签筛选和 `/` 快捷键。
 - `src/blog/` 中与文章同名的独立 HTML 会保留原文排版。列表摘要、搜索和 RSS 仍使用对应 Markdown 的 `summary` 字段。
 - 导航中的“知识库”指向现有 JavaGuide 问答页；`src/designs/` 保留 A / B / C 三版设计预览，仍使用 `catalog.js`、`home.js`、`library.css` 和 `site.css`，不再出现在博客主导航里。

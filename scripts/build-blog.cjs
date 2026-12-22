@@ -242,10 +242,10 @@ async function buildBlog(root = path.resolve(__dirname, ".."), guide = null, dir
 
   // 首页只展示主题目录和汇总入口，不将单篇文章的标题、摘要或链接写入首页 HTML。
   const renderHome = () => {
-    // 与菜单共用同一个分类锚点，让键盘和禁用脚本的读者也能直接跳过封面。
+    // 先输出完整寄语供无脚本访问，只有首页会轮播。下箭头与菜单共用分类锚点。
     const cover = `
       <h1>Hello xhxy</h1>
-      <p>把问题想清楚，把答案写下来。</p>
+      <p class="cover-quote"><span>把问题想清楚，把答案写下来。</span></p>
       <a class="scroll-down" href="#categories" aria-label="浏览文章分类">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </a>`;

@@ -12,7 +12,8 @@ assert.equal(expectedQuestions, 1413);
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: "chrome" });
   try {
-    const page = await browser.newPage();
+    // 显式启用动画，确保即便运行测试的电脑偏好减少动态效果，也能检查打字过程。
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     // 首页只展示分类和知识库入口，正文和摘要不能以隐藏列表的形式保留在页面中。
@@ -21,6 +22,23 @@ assert.equal(expectedQuestions, 1413);
     assert.equal(await page.locator(".post-row,.post-title,.post-summary,.read-more").count(), 0);
     assert.equal(await page.locator("#categories a.category-card").count(), 9);
     assert.equal(await page.locator(".knowledge-card").count(), 1);
+    // 用浏览器的动画时间轴检查半句、整句和回删，避免依赖定时截屏或等待一整轮。
+    const quote = page.locator(".cover-quote span");
+    const first = await quote.textContent();
+    const widths = await quote.evaluate(element => {
+      // 只快进打字动画，排除独立闪烁的光标。
+      const typing = element.getAnimations().find(animation => animation.animationName === "type-quote");
+      const duration = typing.effect.getTiming().duration;
+      // 读取各阶段实际显示的宽度，最后跳到下一轮让浏览器自然触发换句。
+      return [0.15, 0.5, 0.97, 1.01].map(fraction => {
+        typing.currentTime = duration * fraction;
+        return element.clientWidth;
+      });
+    });
+    assert(widths[0] > 0 && widths[0] < widths[1] && widths[2] < widths[0]);
+    // 轮换后必须是一句新的完整文案，不能连续播放同一句或清空文本。
+    await page.waitForFunction(previous => document.querySelector(".cover-quote span").textContent !== previous, first, { timeout: 2000 });
+    assert((await quote.textContent()).trim());
     // 封面箭头和侧栏指向同一个目录，较矮的桌面视口能完整滚过封面并触发菜单配色切换。
     assert.equal((await page.locator(".cover-home").boundingBox()).height, 600);
     assert.equal(await page.locator(".site-nav a[href$='#categories']").count(), 1);
@@ -46,7 +64,13 @@ assert.equal(expectedQuestions, 1413);
     assert.equal(await page.locator(".read-more").getAttribute("href"), "./redis-core-knowledge.html");
     // 窄屏通过菜单检索所有文章，验证键盘关闭、全角查询和清空后的地址。
     await page.setViewportSize({ width: 390, height: 844 });
+    // 减少动态效果时首页仍随机选句，但不闪烁、不裁剪，也不会触发自动换句。
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(new URL("index.html", root).href);
+    assert((await quote.textContent()).trim());
+    // 静态模式下浏览器不应为寄语创建任何动画。
+    assert.equal(await quote.evaluate(element => element.getAnimations().length), 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const openMenu = page.getByRole("button", { name: "打开菜单" });
     await openMenu.click();
     assert(await page.locator("#site-menu").isVisible());
@@ -184,6 +208,8 @@ assert.equal(expectedQuestions, 1413);
     const staticPage = await noScript.newPage();
     // 禁用脚本时菜单仍可键盘打开，链接直接访问静态归档，不向读者展示无效的搜索框。
     await staticPage.goto(new URL("index.html", root).href);
+    // 脚本不可用时保留构建产出的原句，避免封面出现空白行。
+    assert.equal(await staticPage.locator(".cover-quote").innerText(), "把问题想清楚，把答案写下来。");
     await staticPage.locator(".menu-button").press("Enter");
     await staticPage.locator(".site-nav a", { hasText: "全部文章" }).click({ timeout: 3000 });
     assert.equal(await staticPage.locator(".post-row:visible").count(), 12);

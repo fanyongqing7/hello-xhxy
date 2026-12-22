@@ -41,7 +41,16 @@ svg[aria-hidden]{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColo
 .cover h1{margin:0;font-size:clamp(26px,3vw,38px);line-height:1.45;text-wrap:balance}
 .cover p{margin:12px 0 0}
 .cover-home h1,.brand{font:700 clamp(52px,5.2vw,80px)/1.18 var(--hand)}
-.cover-home .cover-text p{margin:12px 0 0;font:500 clamp(17px,1.55vw,23px)/1.75 "Kaiti SC","STKaiti","KaiTi","Songti SC",serif;letter-spacing:.12em;text-indent:.12em}
+/* 外层按完整句子居中，内层从固定左端逐字展开，打字过程中站名和首字都不移动。 */
+.cover .cover-quote{width:max-content;max-width:100%;margin:12px auto 0;padding-block:.3em;font:500 clamp(17px,1.55vw,23px)/1.15 "Kaiti SC","STKaiti","KaiTi","Songti SC",serif;letter-spacing:.12em}
+@media(prefers-reduced-motion:no-preference){
+  /* 光标与文字等高。每轮先打字，留约四秒阅读，再快速回删。 */
+  .cover-quote .typing{display:block;overflow:hidden;white-space:nowrap;text-align:left;border-right:2px solid;animation:type-quote 6.5s steps(var(--characters)) infinite,blink-caret .9s step-end infinite}
+  @keyframes type-quote{0%,100%{width:0}30%,88%{width:100%}}
+  @keyframes blink-caret{50%{border-color:transparent}}
+  /* 复用顶部控件的可见性判断，阅读分类时暂停打字和光标。 */
+  .past-cover .cover-quote .typing{animation-play-state:paused}
+}
 .cover a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .cover :focus-visible{outline-color:#fff}
 .scroll-down{position:absolute;bottom:22px;left:calc(50% - 26px);display:grid;place-items:center;width:52px;height:52px}
@@ -231,7 +240,8 @@ html:has(#site-menu:popover-open){overflow:hidden}
   #main,.site-footer{padding-inline:18px}
   .menu-button{top:14px;left:14px;gap:6px;padding:0 11px;height:34px;font-size:12px}
   .theme-switch{top:16px;right:14px;width:58px;height:30px}
-  .cover-home .cover-text p{letter-spacing:.05em;font-size:16px}
+  /* 缩小字距，让最长的寄语在 320px 宽的手机上也能完整显示。 */
+  .cover .cover-quote{letter-spacing:.05em;font-size:16px}
   .cover-inner{min-height:245px;padding:72px 18px 38px;background-position:34% 54%}
   .cover-inner h1{font-size:23px}
   .cover-inner p{font-size:14px}
