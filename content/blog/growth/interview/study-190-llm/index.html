@@ -1,0 +1,41 @@
+<!--
+title: 结构化输出与 Function Calling
+date: 2026-12-22
+summary: 为什么只在 Prompt 里写“请返回 JSON”不可靠？典型失败模式有哪些？
+tags: [AI, 大模型]
+topic: llm
+-->
+
+<h2 id="q-1181">为什么只在 Prompt 里写“请返回 JSON”不可靠？典型失败模式有哪些？</h2>
+
+<p><strong>解答：</strong>因为模型“大部分时候”返回 JSON，不等于“每次都只返回 JSON”，工程上常见的失败有五类。<strong>格式漂移</strong>：模型先输出“以下是分类结果：”再跟一段 JSON，人读得懂但解析器无法直接消费，流式输出、长上下文和多轮对话还会让模型重新带上解释性文字。<strong>字段缺失</strong>：要求返回 <code>category</code>、<code>priority</code>、<code>confidence</code>、<code>reason</code> 四个字段，模型可能因为信息不足省略 <code>priority</code>、认为 <code>confidence</code> 不影响回答而省略它；DTO 反序列化、规则引擎和数据库写入没有这种判断空间，必填值缺失后要么校验失败，要么把不完整数据带入后续链路。<strong>类型错误</strong>：<code>&quot;needManualReview&quot;: &quot;false&quot;</code>、<code>&quot;confidence&quot;: &quot;0.87&quot;</code> 这类输出 JSON 语法没问题，字段类型却不符合业务契约；如果反序列化层悄悄完成类型转换，上游输入的问题就被掩盖了，排查时只能从后续异常回溯。此外还有<strong>额外解释文本</strong>（结构化结果外补一句“我认为主要和支付回调有关”）和<strong>边界条件崩溃</strong>。所以只要模型输出进入业务系统，就必须把 JSON 从“格式要求”升级成“工程契约”。</p>
+
+<p><strong>追问：</strong>那 JSON Mode 到底能保证什么，不能保证什么？</p>
+
+<p><strong>追问解答：</strong>JSON mode 通常提高输出为合法 JSON 的概率/约束，但不保证字段完整、类型符合业务 schema、数值合理或事实正确；不同供应商模式能力不同。即使用严格结构化输出，也要服务端 schema 校验、权限检查和失败重试；合法 JSON 不是可执行命令的授权。</p>
+
+<h2 id="q-1182">JSON Mode、JSON Schema 和 Structured Outputs 的分工是什么？</h2>
+
+<p><strong>解答：</strong>三者解决不同层次的问题。<strong>JSON Mode 是输出格式开关</strong>，目标只是让模型输出合法 JSON：它能解决“好的，以下是结果：{...}”这类问题，但不能稳定解决业务语义问题——<code>{&quot;category&quot;: &quot;pay&quot;, &quot;priority&quot;: &quot;urgent&quot;, &quot;confidence&quot;: &quot;very high&quot;}</code> 是合法 JSON，却不是合法业务数据。<strong>JSON Schema 是结构描述规范</strong>，用 <code>properties</code> 定义对象有哪些属性、<code>required</code> 声明必填字段、<code>additionalProperties</code> 控制是否允许未声明字段、<code>enum</code> 把取值限制在固定集合里；它本身不参与生成，只负责描述契约。<strong>Structured Outputs 是供应商提供的原生结构化生成能力</strong>，会把 JSON Schema 随调用传入，在生成阶段约束输出结构；OpenAI、Anthropic 和 Gemini 都已提供，不能再概括成“只有 OpenAI 严格约束、其他厂商主要靠 Prompt”。落地要注意三点：不同供应商支持的 JSON Schema 子集并不一致（<code>pattern</code>、<code>format</code>、递归 <code>$ref</code>、<code>allOf</code>/<code>oneOf</code>/<code>anyOf</code> 支持程度不同，不要照搬完整规范），三家的模型覆盖范围、拒答与截断语义、Schema 首次编译延迟也不同；“支持 Structured Outputs”不等于业务请求一定成功，模型返回拒答或达到 Token 上限时仍会失败。最后，服务端必须用同一份规则或等价校验器再检查一遍模型输出。</p>
+
+<p><strong>追问：</strong>那 Function Calling 到底调用了什么？模型真的执行了你的方法吗？</p>
+
+<p><strong>追问解答：</strong>模型生成结构化的工具名与参数建议，宿主应用验证后决定是否实际调用本地/远程函数，并把执行结果作为后续上下文返回。模型本身没有自动获得数据库/文件权限；工具 schema 只是形状约束，服务端仍要鉴权、幂等、超时和审计。</p>
+
+<h2 id="q-1183">Function Calling 的完整链路是什么？为什么说模型生成的只是“调用意图”？</h2>
+
+<p><strong>解答：</strong>完整工程链路是七步：服务端注册工具定义（工具名、用途描述、参数 Schema）→ 用户发起请求（如“帮我查一下订单 1029384756 到哪了”）→ 模型选择工具并生成参数（<code>query_order</code> + <code>{&quot;orderId&quot;: &quot;1029384756&quot;}</code>）→ 业务侧校验参数（类型、必填、权限、订单归属、幂等键）→ 业务侧执行工具（调用订单系统、数据库或 HTTP API）→ 工具结果连同 <code>tool_use_id</code> 回填模型 → 模型生成最终回答。这里有个容易错的细节：Anthropic 要求 <code>tool_use_id</code> 严格匹配，Gemini 3 同样为每个 <code>functionCall</code> 生成唯一 <code>id</code>，回填时必须带回，否则并行调用场景下结果会错配。之所以强调“模型只生成调用意图”，是因为自然语言输入和后端 API 之间隔着一层语义鸿沟：用户说“我昨天买的那台咖啡机还没发货，帮我查下”，API 需要的是 <code>userId</code>、<code>orderId</code>、<code>includeLogistics</code> 这样的结构化参数，Function Calling 的价值就是完成“自然语言意图 → 结构化参数”的映射。但它只负责映射，不负责替你绕过权限、查数据库、扣库存、发短信——权限、资源归属、业务状态和副作用仍由执行层判断。</p>
+
+<p><strong>追问：</strong>那 Function Calling、MCP Tool、HTTP API、Agent Skill 之间是什么关系？</p>
+
+<p><strong>追问解答：</strong>Function Calling 是模型提出调用的交互机制；MCP Tool 是通过协议发现/调用的工具接口；HTTP API 是可能被工具封装的业务端点；Skill 是指导何时/如何使用能力的工作流说明。它们分属决策、协议、服务和指令层，可组合但不能互相替代，权限仍在执行端。</p>
+
+<h2 id="q-1184">JSON Schema 应该怎么设计？工具调用安全要防到哪一层？</h2>
+
+<p><strong>解答：</strong>Schema 设计有几条硬经验。<strong>一个字段只表达一件事</strong>：把 <code>{&quot;result&quot;: &quot;支付问题，高优先级，需要人工处理&quot;}</code> 拆成 <code>category</code>、<code>priority</code>、<code>needManualReview</code>、<code>reason</code>，字段越原子，后端越容易校验、统计、路由和灰度。<strong>字段说明要写清“何时用”和“何时不用”</strong>：<code>description</code> 只写“工具分类”几乎没用，要写枚举加适用条件、排除条件，比如“支付成功但订单状态异常选择 PAYMENT；配送、签收、物流轨迹异常选择 LOGISTICS；缺少关键信息且无法判断时选择 NEED_MORE_INFO”，工具误调用很多根源就在字段描述太模糊。<strong>枚举优先于自由文本</strong>：后端拿到 <code>&quot;priority&quot;: &quot;urgent&quot;</code> 时，无论当 HIGH 还是当非法值，都等于把模型的不确定性扩散进业务规则。<strong>必填字段要谨慎但不能偷懒</strong>：以 OpenAI 严格模式为例，常见约束是 <code>additionalProperties: false</code>、所有声明属性都必须出现在 <code>required</code> 中、对象要显式声明 <code>type</code>，而 <code>pattern</code>、<code>format</code>、<code>minLength</code>、<code>oneOf</code> 的支持度在不同模型和供应商间不同，落地前要核对 supported schemas；真正需要先确定的是字段缺失时的业务语义——业务允许未知就用 <code>null</code>（如 <code>&quot;refundId&quot;: null</code>）或状态字段（如 <code>&quot;status&quot;: &quot;NEED_MORE_INFO&quot;</code>）表达，字段不存在应表示协议异常而不是“未知”。<strong>Schema 要带版本号</strong>：加 <code>schemaVersion</code>，新增字段尽量可选，删除字段前先灰度确认下游没有依赖，新增枚举要确认旧消费者能识别，Prompt、Schema、解析代码和看板指标应使用同一版本边界。<strong>校验失败要重试修结构而不是重跑原问题</strong>：把 <code>$.priority: must be one of LOW, MEDIUM, HIGH</code>、<code>$.confidence: must be number</code> 这类具体错误反馈给模型，让它只修结构。安全方面，Schema 只能检查类型和结构，检查不了业务权限——它知道 <code>orderId</code> 是字符串，但不知道这个订单是否属于当前用户、是否已退款、这个用户有没有客服权限；服务端至少要做三层校验：结构校验（类型、必填、枚举、长度、格式）、业务校验（订单归属、状态流转、库存、金额范围）、权限校验（用户身份、角色、租户、数据范围）。</p>
+
+<p><strong>追问：</strong>退款、删数据这类高风险工具，还要额外加什么约束？</p>
+
+<p><strong>追问解答：</strong>服务端校验租户、对象权限、金额/范围、当前状态与幂等键；设单次/每日上限、审批或用户确认、可审计日志和补偿/回滚路径。模型输出的工具名、JSON 参数和“用户已授权”文本都不能视作真实授权；执行前以可信身份上下文重新决策。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

@@ -27,13 +27,18 @@ assert.ok(expectedPosts >= 12 + 241);
     assert.equal(await page.locator("#categories a.category-item").count(), 38);
     assert.equal(await page.locator('.category-card[data-category="ai"] [data-category="agent"]').count(), 1);
     assert.equal(await page.locator('.category-card[data-category="growth"] [data-category="interview"]').count(), 1);
-    // 公共导航和首页不再提供独立知识库入口，所有分类都应有可阅读的文章。
+    // 公共导航和首页不再提供独立知识库入口，只有面试专题的技术分类也应标出可读篇数。
     assert.equal(await page.locator('.knowledge-card,.chapter-card,a[href*="java-guide/"]').count(), 0);
-    for (const card of await page.locator("#categories .category-card").allInnerTexts()) {
-      // 每个主题只汇总已发布的文章数量，不再列出章节数。
-      assert.match(card, /[1-9]\d*\s*篇文章/);
-      assert.doesNotMatch(card, /个章节/);
+    const counts = await page.locator("#categories .category-card .category-count").allInnerTexts();
+    assert.equal(counts.length, 8);
+    for (const count of counts) {
+      // 只检查一级分类的独立统计，避免二级链接上的数字掩盖一级统计缺失或把面试文章重复计入笔记。
+      assert.match(count, /^[1-9]\d*\s*篇(?:文章|面试)/);
+      assert.doesNotMatch(count, /个章节/);
     }
+    // 技术类首页入口要标明面试文章，数据库已有普通笔记，两者的数量需要分别展示。
+    assert.match(await page.locator('.category-card[data-category="java"] .category-count').innerText(), /面试/);
+    assert.match(await page.locator('.category-card[data-category="database"] .category-count').innerText(), /^[1-9]\d*\s*篇文章.*面试\s*[1-9]\d*/);
     // 宽屏首页应有背景飘带，三张封面均须从本地成功加载，避免切换后出现空图。
     assert.equal(await page.locator(".page-ribbons").count(), 1);
     const scenes = page.locator(".cover-home .cover-scenes img");
@@ -93,11 +98,11 @@ assert.ok(expectedPosts >= 12 + 241);
     assert.equal(await theme.getAttribute("aria-checked"), "true");
     await theme.click();
     assert.equal(await theme.getAttribute("aria-checked"), "false");
-    // 数据库分类同时收录学习专题与原文，用完整地址锁定原 Redis 文章，避免误选同主题的新文章。
+    // 数据库分类保留普通笔记，面试专题应仅有跳转入口，不能混入普通文章列表。
     await page.locator('.category-title[href="./blog/category-database.html"]').click({ timeout: 3000 });
     await page.waitForURL(/blog\/category-database\.html$/, { timeout: 3000 });
     assert.equal(await page.locator(".chapter-card").count(), 0);
-    assert(await page.locator('.post-title a[href^="./study-"]').count() > 0);
+    assert.equal(await page.locator('.post-title a[href^="./study-"]').count(), 0);
     const redis = page.locator(".post-row").filter({ has: page.locator('.post-title a[href="./redis-core-knowledge.html"]') });
     assert.equal(await redis.count(), 1);
     assert.equal(await redis.locator(".read-more").getAttribute("href"), "./redis-core-knowledge.html");
@@ -110,6 +115,30 @@ assert.ok(expectedPosts >= 12 + 241);
       // 两级链接都应从正文直接返回相应列表，避免只能退到首页重新查找。
       assert.equal(await page.locator('.post-tags a[href="./category-' + id + '.html"]').count(), 1);
     }
+    // 从原笔记返回数据库，切换到尚无普通笔记的 MySQL 分类，确认读者仍可直接进入面试专题。
+    await page.locator('.post-tags a[href="./category-database.html"]').click({ timeout: 3000 });
+    await page.locator('.category-switch a[href="./category-mysql.html"]').click({ timeout: 3000 });
+    await page.waitForURL(/blog\/category-mysql\.html$/, { timeout: 3000 });
+    assert.equal(await page.locator('.post-title a[href^="./study-"]').count(), 0);
+    const mysql = page.locator('a[href="./category-interview.html#topic-mysql"]');
+    // 跳转前保留入口标注的数量，跳转后仅统计目标分组，其他技术方向不能补足缺失的 MySQL 文章。
+    const advertised = await mysql.locator("span").innerText({ timeout: 3000 });
+    await mysql.click({ timeout: 3000 });
+    await page.waitForURL(/blog\/category-interview\.html#topic-mysql$/, { timeout: 3000 });
+    const mysqlPosts = await page.locator("#topic-mysql .post-title").count();
+    assert(mysqlPosts >= 19);
+    assert.equal(advertised, mysqlPosts + " 篇");
+    // 先从 MySQL 返回页内目录，确保深层链接打开后可以直接切换到另一组题目。
+    await page.locator('#topic-mysql a[href="#topics"]').click({ timeout: 3000 });
+    await page.waitForURL(/category-interview\.html#topics$/, { timeout: 3000 });
+    // 通过面试页自己的目录切换到 Redis，只从该分组打开原题，避免误点同主题的普通笔记。
+    await page.locator('a[href="#topic-redis"]').click({ timeout: 3000 });
+    await page.waitForURL(/blog\/category-interview\.html#topic-redis$/, { timeout: 3000 });
+    await page.locator('#topic-redis .post-title a[href="./study-117-redis.html"]').click({ timeout: 3000 });
+    // 详情页保留面试分类返回入口和旧题号，目录链接必须指向对应的 Redis 问题。
+    assert.equal(await page.locator('.post-tags a[href="./category-interview.html"]').count(), 1);
+    assert.equal(await page.locator('.toc a[href="#q-732"]').count(), 1);
+    assert.match(await page.locator(".post-body #q-732").innerText({ timeout: 3000 }), /Redis 为什么快/);
     // 窄屏通过菜单检索所有文章，验证键盘关闭、全角查询和清空后的地址。
     await page.setViewportSize({ width: 390, height: 844 });
     // 减少动态效果时首页仍随机选句，但不闪烁、不裁剪，也不会触发自动换句。
@@ -229,7 +258,7 @@ assert.ok(expectedPosts >= 12 + 241);
       console.log("PASS", file, "blog layout");
     }
     // 所有层级的分类列表及暂未发布文章的分类也要适配窄屏。
-    for (const id of ["frameworks", "ai", "agent", "kubernetes", "growth"]) {
+    for (const id of ["frameworks", "ai", "agent", "kubernetes", "growth", "interview"]) {
       await page.goto(new URL("blog/category-" + id + ".html", root).href);
       // 断点两侧都检查标签换行和页面宽度，防止长分类名称挤出视口。
       for (const width of [320, 768, 1440]) {

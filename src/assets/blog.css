@@ -203,6 +203,19 @@ html:has(#site-menu:popover-open){overflow:hidden}
 .category-switch [aria-current]{color:var(--accent);font-weight:600;border-color:currentColor}
 .category-switch [aria-current] span{color:inherit}
 
+/* 面试页有数百篇文章，跨区跳转直接定位，避免平滑滚动长距离掠过多个专题。 */
+html:has(.interview-topic){scroll-behavior:auto}
+/* 专题索引用原生链接跳转，保留足够的锚点上边距，避免标题被固定菜单遮住。 */
+.topic-links,.interview-topic{scroll-margin-top:52px}
+.topic-links h2{font-size:18px;margin:24px 0 0}
+.topic-links .category-switch{padding-top:10px;gap:6px 12px}
+.topic-links a{background:var(--soft);color:var(--accent);border-radius:6px}
+.topic-links a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
+/* 技术方向作为二级标题，长列表末尾可以通过下一节的返回链接切换到其他方向。 */
+.interview-topic .category-heading{padding:26px 0 12px;margin:0;border-bottom:1px solid var(--line)}
+.interview-topic h2{font-size:21px;color:var(--accent)}
+.interview-topic .all-posts{white-space:nowrap}
+
 /* 归档保留键盘搜索、标签交叉筛选与结果提示。输入和标签数量增多时自然换行。 */
 .archive-tools{padding:26px 0 14px;border-bottom:1px solid var(--line)}
 .search{display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--soft)}

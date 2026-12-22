@@ -39,10 +39,11 @@ test("所有公开 HTML 正文都按目录归类，共用阅读页且站内链�
   let count = 0;
   // 正文位置决定分类，最终访问地址仍然只取文章目录名。
   for (const { file, name, group, child } of articles) {
-    const { meta } = parsePost(fs.readFileSync(file, "utf8"), file);
-    // 明确以面试为主题的文章必须放在同一个源码目录，避免归档后又散落到技术分类。
-    // 只检查标题和面试系列标签，正文偶尔提到面试的常规技术笔记仍允许留在原专题。
-    if (/面试|面经/.test(meta.title) || meta.tags.some(tag => ["面试", "面试准备", "面试自测"].includes(tag))) {
+    const { meta, body } = parsePost(fs.readFileSync(file, "utf8"), file);
+    // 同时识别带稳定题号的问答和已标明的面试文章。普通教程里的疑问句不代表整篇是面试题。
+    const question = /<h[2-5]\b[^>]*\bid="q-\d+"/.test(body) && body.includes("<strong>解答：</strong>");
+    // 题目可能没有追问，标题也可能只写了技术名，仍须统一收在面试目录。
+    if (question || /面试|面经/.test(meta.title) || meta.tags.some(tag => ["面试", "面试准备", "面试自测"].includes(tag))) {
       assert.equal(group + "/" + child, "growth/interview", file);
     }
     const page = join(output, "blog", name);
@@ -75,12 +76,41 @@ test("所有公开 HTML 正文都按目录归类，共用阅读页且站内链�
     const names = [];
     for (const [, name] of html.matchAll(/class="post-title">\s*<a href="\.\/([^"]+)"/g)) names.push(name);
     assert.deepEqual(names.sort(), expected.sort(), id);
-    // 空列表除无文章外，还要有明确的空状态，便于读者辨别内容是否加载完毕。
-    if (!expected.length) assert.match(html, /这个分类还没有文章。/, id);
+    // 空栏目必须有明确提示或指向面试专题。原技术页不重复输出问答文章。
+    if (!expected.length) assert.match(html, /这个分类还没有文章。|href="\.\/category-interview\.html#topic-/, id);
   }
   // 保留原文及迁入专题的最低数量，允许日常新增文章或草稿。
   assert.ok(count >= 12 + 241);
   assert.equal(archive.match(/data-post-row/g).length, count);
+});
+
+// 校验每篇技术面试文章所属的分组以及从原分类到该组的入口，防止只有总数正确。
+test("面试目录按技术方向保留单篇入口，原技术页指向真实锚点", () => {
+  const interview = fs.readFileSync(join(output, "blog/category-interview.html"), "utf8");
+  const topics = new Map();
+  // 读取实际生成的独立分区，一次性获取每组的文章列表，不依赖显示名称或日期。
+  for (const [, id, body] of interview.matchAll(/<section class="interview-topic" id="topic-([^"]+)">([\s\S]*?)<\/section>/g)) {
+    assert.ok(!topics.has(id), "重复方向 " + id);
+    topics.set(id, body);
+    // 综合与面经只有面试页内入口，其余方向还必须能通过原技术分类访问。
+    if (id !== "interview") {
+      const technology = fs.readFileSync(join(output, "blog/category-" + id + ".html"), "utf8");
+      assert.ok(technology.includes('href="./category-interview.html#topic-' + id + '"'), id);
+    }
+  }
+  // 逐篇验证每个公开的面试目录，未指定方向的文章统一进入综合区。
+  const directory = join(source, "growth/interview");
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    // 只检查文章文件夹，跳过目录占位文件和本地系统文件。
+    if (!entry.isDirectory()) continue;
+    const file = join(directory, entry.name, "index.html");
+    const { meta } = parsePost(fs.readFileSync(file, "utf8"), file);
+    // 草稿不公开，不能要求分区中预留其链接。
+    if (!meta.draft) assert.ok(topics.get(meta.topic || "interview")?.includes('href="./' + entry.name + '.html"'), file);
+  }
+  // 固定站点中用户指出的两个实例，防止源数据和渲染同时丢失技术方向后错误通过。
+  assert.match(topics.get("redis"), /study-117-redis\.html/);
+  assert.ok(topics.get("mysql").match(/class="post-title"/g).length >= 19);
 });
 
 // 用有序的专题编号检查问答完整性，保证读者保存的题号没有丢失、重复或换序。
@@ -120,12 +150,39 @@ test("旧题号定位到博客正文，普通 404 和伪造的锚点不能指定
     ["blog/category-tools-career.html", "", "../index.html#group-tools"],
     ["missing.html", "#q-1", null]
   ]) {
-    let destination = null;
-    // 记录脚本请求的最后一次跳转，未识别的地址应停留在缺页提示。
-    const location = { pathname: "/hello-xhxy/" + path, hash, replace(url) { destination = url; } };
-    script.runInNewContext({ location }, { timeout: 1000 });
-    // 原工具和面试合并页现在指向首页分组，其他题号仍指向 blog 目录。
-    const target = expected && new URL(expected, "https://example.invalid/hello-xhxy/blog/");
-    assert.equal(destination, target && target.pathname + target.hash, path + hash);
+    // 旧项目路径和根站的历史题号都应进入根站文章，未知地址仍保留 404。
+    for (const prefix of ["/hello-xhxy/", "/"]) {
+      let destination = null;
+      // 以记录目标的替身代替浏览器导航，避免测试发出真实网络请求。
+      const location = { pathname: prefix + path, hash, replace(url) { destination = url; } };
+      script.runInNewContext({ location }, { timeout: 1000 });
+      const target = expected && new URL(expected, "https://example.invalid/blog/");
+      assert.equal(destination, target && target.pathname + target.hash, prefix + path + hash);
+    }
+  }
+});
+
+// 模拟项目地址、根站和离线打开正文，防止漏传搜索词、丢失题号或反复重定向。
+test("旧项目页面跳到根站，根站和本地不跳转，订阅和站点地图使用新地址", () => {
+  const root = "https://fanyongqing7.github.io/";
+  const article = "blog/study-117-redis.html";
+  const html = fs.readFileSync(join(output, article), "utf8");
+  assert.ok(html.includes('rel="canonical" href="' + root + article + '"'));
+  const script = new Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+  // 固定同一个题号，即使查询条件看起来像外站地址也只能跳到已生成的正式页面。
+  const suffix = "?next=//example.invalid/#q-732";
+  for (const base of [root + "hello-xhxy/", root, "file:///hello-xhxy/"]) {
+    const location = new URL(article + suffix, base);
+    let destination;
+    // 只收集跳转意图，模拟未设置过夜间主题的浏览器。
+    location.replace = url => { destination = url; };
+    script.runInNewContext({ location, localStorage: { getItem: () => null } }, { timeout: 1000 });
+    assert.equal(destination, base === root + "hello-xhxy/" ? root + article + suffix : undefined);
+  }
+  // 外部订阅器和搜索引擎依赖绝对地址，不能给它们发送旧项目路径。
+  for (const name of ["feed.xml", "sitemap.xml"]) {
+    const xml = fs.readFileSync(join(output, name), "utf8");
+    assert.ok(xml.includes(root + "blog/"), name);
+    assert.ok(!xml.includes(root + "hello-xhxy/"), name);
   }
 });

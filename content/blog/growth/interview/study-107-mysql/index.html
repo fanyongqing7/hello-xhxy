@@ -1,0 +1,65 @@
+<!--
+title: MySQL 日志：redo log / binlog / undo log
+date: 2026-12-22
+summary: redo log 有什么作用？它在哪些时机刷盘？
+tags: [数据库, MySQL]
+topic: mysql
+-->
+
+<h2 id="q-681">redo log 有什么作用？它在哪些时机刷盘？</h2>
+
+<p><strong>解答：</strong>redo log（重做日志）是 <strong>InnoDB 独有的物理日志</strong>，让 MySQL 拥有崩溃恢复能力：实例挂了或宕机后重启时，InnoDB 用它恢复数据，保证持久性与完整性。数据以页为单位在 Buffer Pool 中操作，修改先写内存数据页、同时写 redo log buffer，刷盘时机主要有六种：<strong>事务提交时（最核心）</strong>、redo log buffer 空间不足时（已用超过总容量 <strong>50%</strong> 时后台线程主动刷，避免用户线程阻塞）、后台线程每秒轮询刷盘、以及 checkpoint、正常关闭等其他时机。修改后的数据页本身也会在合适时机刷盘（页合并）。</p>
+
+<p><strong>追问：</strong>redo log buffer 超过一半就主动刷，为什么不等到写满？</p>
+
+<p><strong>追问解答：</strong>写满时前台事务可能被迫同步刷盘，造成集中抖动；后台提前写出可留空间给突发写入。具体触发阈值与刷盘策略随 MySQL 版本和参数变化，不能把“一半”当固定规范。区分从 log buffer 写到 OS 缓存与 fsync 到持久介质，二者耐久性不同。</p>
+
+<h2 id="q-682"><code>innodb_flush_log_at_trx_commit</code> 三个取值分别代表什么？</h2>
+
+<p><strong>解答：</strong><code>0</code>：事务提交时不刷盘，由后台线程每秒刷一次，MySQL 挂了或宕机可能丢失 <strong>1 秒</strong>数据；<code>1</code>：事务提交成功时 redo log 一定已经落盘，<strong>不会有任何数据丢失</strong>，是默认值，也是金融级场景必须的配置（事务执行期间宕机丢的是未提交日志，无损失）；<code>2</code>：提交成功时只写入操作系统的文件系统缓存（page cache），<strong>MySQL 进程挂了不丢数据，但机器宕机可能丢 1 秒</strong>。三者的取舍就是持久性与吞吐量的权衡，常见折中是主库用 1、从库用 2。</p>
+
+<p><strong>追问：</strong>既然 1 最安全，为什么还有团队用 0 或 2？</p>
+
+<p><strong>追问解答：</strong><code>innodb_flush_log_at_trx_commit=1</code> 尽量每事务提交写并 fsync redo，延迟较高；2 通常每提交写 OS 缓存、周期 fsync，0 连写出也周期化，可提高吞吐但在进程/OS 崩溃时丢最近事务。实际风险还受磁盘缓存与 <code>sync_binlog</code> 影响。必须按明确 RPO 选择，不能只看性能。</p>
+
+<h2 id="q-683">redo log 为什么用&quot;日志文件组&quot;？write pos 和 checkpoint 是什么？</h2>
+
+<p><strong>解答：</strong>硬盘上的 redo log 不是一个文件而是<strong>一组大小相同的文件</strong>（例如 4 个 1GB 文件可记录 4G 内容），采用<strong>环形数组</strong>方式从头写到尾再回到头循环写。组内有两个关键属性：<code>write pos</code> 是当前记录位置，边写边后移；<code>checkpoint</code> 是当前要擦除的位置，也往后推移。两者之间空着的部分可写入新记录；恢复数据时会清空已加载的 redo log 并推进 checkpoint；<strong>如果 write pos 追上 checkpoint 说明文件组满了</strong>，此时不能再写新日志，MySQL 必须停下来推进 checkpoint。注意版本变化：MySQL 8.0.30 起 <code>innodb_log_files_in_group</code> 与 <code>innodb_log_file_size</code> 已废弃，改用 <code>innodb_redo_log_capacity</code>，文件数固定为 <strong>32</strong>、单文件大小为容量的 1/32。</p>
+
+<p><strong>追问：</strong>write pos 追上 checkpoint 时线上会表现出什么现象？</p>
+
+<p><strong>追问解答：</strong>redo 循环日志剩余可复用空间不足，InnoDB 必须推进脏页刷盘和 checkpoint，前台写事务可能被限速/阻塞，提交延迟和 p99 突升，磁盘写 IO 上涨。查 checkpoint age、脏页、刷盘速率和写负载，适当调日志容量/IO 能力并排查突发事务。</p>
+
+<h2 id="q-684">既然数据页最终也要刷盘，为什么还需要 redo log？</h2>
+
+<p><strong>解答：</strong>核心差异是<strong>写放大与写入方式</strong>：数据页大小是 16KB，而一次修改可能只改了几 Byte，把整个数据页刷盘代价很高；更关键的是数据页在硬盘文件中的位置是随机的，属于<strong>随机写</strong>，性能很差。redo log 一行记录可能只有几十 Byte，只包含表空间号、数据页号、磁盘文件偏移量、更新值等必要信息，而且是<strong>顺序写</strong>，因此刷盘速度极快。用 redo log 记录增量修改的性能远优于刷数据页，也让数据库的并发能力更强；数据页本身则在合适时机批量刷盘（页合并）。</p>
+
+<p><strong>追问：</strong>redo log 顺序写带来的性能优势在机械盘和 SSD 上差别大吗？</p>
+
+<p><strong>追问解答：</strong>机械盘随机寻道成本高，顺序追加相对随机数据页写的优势特别明显；SSD 没有机械寻道，但顺序写仍利于批量、写合并和降低写放大。实际事务延迟还受 fsync、设备缓存与组提交影响，不能说 SSD 让 WAL/redo 失去意义；其崩溃恢复价值仍在。</p>
+
+<h2 id="q-685">binlog 是什么？和 redo log 有什么区别？三种格式怎么选？</h2>
+
+<p><strong>解答：</strong>binlog 是 <strong>MySQL Server 层</strong>的<strong>逻辑日志</strong>，记录语句的原始逻辑（类似&quot;给 ID=2 这行的 c 字段加 1&quot;），只要发生表数据更新就会产生，与存储引擎无关；redo log 是 InnoDB 的物理日志，记录&quot;在某个数据页上做了什么修改&quot;。binlog 有三种格式由 <code>binlog_format</code> 指定：<code>statement</code>（记录原始 SQL，日志量小但某些函数/非确定语句会导致主从不一致）、<code>row</code>（记录每行的前后值，最安全但日志量大）、<code>mixed</code>（自动在两者间切换）。写入机制上，事务执行过程中先写到每个线程独立的 <strong>binlog cache</strong>，参数 <code>binlog_cache_size</code> 控制大小，超过则暂存到磁盘，<strong>事务提交时才一次性把 binlog cache 写入 binlog 文件</strong>——因为一个事务的 binlog 不能被拆开。</p>
+
+<p><strong>追问：</strong>生产环境为什么大多选 row 格式？</p>
+
+<p><strong>追问解答：</strong>MySQL binlog ROW 记录实际变更行，避免非确定函数、执行环境差异或复杂 SQL 在副本重放时产生不同结果，也便于 CDC 精确捕获行变化。代价是大批量更新日志可能更大，且需关注主键、binlog_row_image 和敏感数据。具体选择还要看版本与复制需求。</p>
+
+<h2 id="q-686">为什么需要两阶段提交？redo log 的 prepare/commit 是如何保证一致性的？</h2>
+
+<p><strong>解答：</strong>因为 redo log 与 binlog 的<strong>写入时机不同</strong>（redo log 在事务执行过程中不断写入，binlog 只在提交时才写），两份日志逻辑可能不一致，从而破坏集群数据一致性。以 <code>update T set c=1 where id=2</code> 为例，如果写完 redo log、binlog 写一半时异常，则 binlog 缺少这次修改，用 binlog 恢复出来的数据是 c=0，而原库靠 redo log 恢复是 c=1，出现不一致。解决方案是把 redo log 的写入拆成 <strong>prepare</strong> 和 <strong>commit</strong> 两个步骤：若写 binlog 时异常，崩溃恢复发现 redo log 处于 prepare 且<strong>没有对应的 binlog</strong>，就<strong>回滚</strong>该事务；若 redo log commit 阶段异常，恢复时虽处于 prepare，但<strong>能通过事务 id 找到对应的 binlog</strong>，则认为事务完整、<strong>提交</strong>该事务恢复数据。</p>
+
+<p><strong>追问：</strong>两阶段提交是阻塞的吗，会不会影响提交延迟？</p>
+
+<p><strong>追问解答：</strong>若指 MySQL InnoDB redo 与 binlog 的内部两阶段提交，提交路径涉及 prepare、写 binlog、commit 及相应刷盘/组提交，确实增加同步步骤与延迟；组提交可摊薄 fsync。它不同于跨服务分布式 2PC 的协调者长期阻塞问题。看 <code>sync_binlog</code>、redo 刷盘、磁盘延迟和组提交批量。</p>
+
+<h2 id="q-687">undo log 有什么作用？它和 redo log 的分工是怎样的？</h2>
+
+<p><strong>解答：</strong>每个事务对数据的修改都会记录到 undo log，出错或回滚时用它把数据恢复到事务开始前的状态。undo log 是<strong>逻辑日志</strong>，记录的是 SQL 语句（如执行 DELETE，undo log 记录一条对应的 INSERT）；同时也承担 MVCC 职责——读取记录时若当前版本不可见，就通过 undo log 读之前的版本实现非锁定读；undo log 自身也要持久化，所以它的信息也会被记录到 redo log 中。清理方面：INSERT 的 undo log 在事务提交后即可清除，UPDATE/DELETE 在提交后不会立即删除，而是加入 <strong>history list</strong>，由后台 <strong>purge</strong> 线程清理。存储结构上按 segment 组织，每个 undo 操作占用一个 undo log segment，包含在 rollback segment 中，事务开始时要分配一个回滚段，每个回滚段有 <strong>1024 个</strong> undo log segment。总体分工：<strong>redo log 保证持久性，undo log 保证原子性，binlog 支撑备份与主从复制</strong>。</p>
+
+<p><strong>追问：</strong>长事务为什么会撑大 undo log 并影响 purge？</p>
+
+<p><strong>追问解答：</strong>事务持续更新会产生 undo 版本，且旧 ReadView 可能仍需这些版本；purge 无法回收比最老活跃视图更新的历史记录，history list 增长，磁盘与一致性读回溯成本增加。监控长事务、<code>history list length</code> 和慢查询，缩短事务边界；只增加 undo 空间不解决源头。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

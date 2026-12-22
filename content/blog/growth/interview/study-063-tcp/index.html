@@ -1,0 +1,49 @@
+<!--
+title: TCP 三次握手与四次挥手
+date: 2026-12-22
+summary: TCP 三次握手做了什么？为什么不能是两次？
+tags: [计算机网络, TCP]
+topic: network
+-->
+
+<h2 id="q-443">TCP 三次握手做了什么？为什么不能是两次？</h2>
+
+<p><strong>解答：</strong>三次握手主要做两件事：同步双方的初始序列号（ISN），并确认双方的收发路径可用。第一次握手客户端发 SYN、携带 <code>seq=x</code>，进入 <code>SYN_SENT</code>；第二次服务端回 SYN+ACK，携带自己的 <code>seq=y</code> 和 <code>ack=x+1</code>，进入 <code>SYN_RCVD</code>；第三次客户端回 ACK、<code>ack=y+1</code>，双方进入 <code>ESTABLISHED</code>。不能是两次的原因在于：服务端在第二次握手后还不知道客户端是否收到了自己的 SYN+ACK，只有拿到第三次 ACK 才能确认&quot;我的发送和接收能力也都被对方确认了&quot;；此外两次握手还无法防止已失效的连接请求报文突然到达服务端、导致服务端错误地建立连接并长期占用资源。第二次握手之所以既要 ACK 又要 SYN，是因为 ACK 表示&quot;我收到了你的 SYN&quot;，SYN 表示&quot;我也要同步我的初始序列号、请你确认&quot;。</p>
+
+<p><strong>追问：</strong>ISN 为什么必须随机化，而不是每次从 0 或固定值开始？</p>
+
+<p><strong>追问解答：</strong>TCP 初始序列号若可预测，攻击者更容易伪造落在接收窗口内的数据或 RST；随机化还降低旧连接残留报文与新四元组连接混淆风险。序列号仍按连接字节流递增，随机只针对起点；真正的应用机密性与身份认证还依赖 TLS。</p>
+
+<h2 id="q-444">三次握手过程中可以携带数据吗？</h2>
+
+<p><strong>解答：</strong>普通 TCP 中，第三次握手的 ACK 可以携带数据，RFC 9293 也允许连接同步阶段出现携带数据的报文，但接收端在确认数据有效前不能把这部分数据交付给应用，通常要等连接进入 <code>ESTABLISHED</code> 后应用层才能读到。如果第三次握手的 ACK 丢失，而客户端随后发送了一个携带数据且带 ACK 标志的报文，服务端收到后可以把它视为有效的第三次握手确认，连接被认为建立后再继续处理该数据。要注意这和 TCP Fast Open（TFO）不是一回事：TFO 讨论的是第一次 SYN 就携带应用数据，需要客户端、服务端和系统配置共同支持，不是普通 TCP 的默认行为。</p>
+
+<p><strong>追问：</strong>为什么&quot;允许携带数据&quot;和&quot;可以交付给应用&quot;是两件事？</p>
+
+<p><strong>追问解答：</strong>TCP 握手包在协议上可能携带数据，但对端何时确认连接、何时把数据交给应用取决于状态机及选项；例如 SYN 数据可能被缓存、拒绝或因重传导致重复。应用必须按连接建立和可靠流语义读取，不能把抓到包等同于业务已处理。TLS 早期数据还有独立的重放约束。</p>
+
+<h2 id="q-445">半连接队列和全连接队列分别是什么？队列满会怎样？</h2>
+
+<p><strong>解答：</strong>服务端内核通常用两个队列管理连接请求。半连接队列（SYN Queue）保存&quot;握手未完成&quot;的请求：服务端收到 SYN 并回复 SYN+ACK 后连接进入 <code>SYN_RCVD</code>，等待客户端最终 ACK；如果一直收不到 ACK，内核会按重传策略重发 SYN+ACK，最终超时清理；常见参数包括 <code>net.ipv4.tcp_max_syn_backlog</code>，SYN Flood 场景还涉及 <code>net.ipv4.tcp_syncookies</code>。全连接队列（Accept Queue）保存&quot;握手已完成但应用还没 accept&quot;的连接：服务端收到最终 ACK 后连接变为 <code>ESTABLISHED</code> 并进入该队列等待 <code>accept()</code> 取走；队列容量受 <code>listen(fd, backlog)</code> 和系统上限 <code>net.core.somaxconn</code> 共同影响，实践中常见有效上限可近似理解为 <code>min(backlog, somaxconn)</code>。全连接队列满时，<code>net.ipv4.tcp_abort_on_overflow</code> 决定行为：默认 <code>0</code> 时 Linux 通常不立即返回 RST，而可能丢弃第三次握手 ACK，让服务端继续停留在握手未完全完成的状态并重传 SYN+ACK——客户端发出第三次 ACK 后通常已认为 <code>connect()</code> 成功，但服务端没把它放进全连接队列，于是客户端后续发数据可能迟迟得不到正常响应，表现为首包阻塞、读超时或重试；设为 <code>1</code> 则直接回复 RST 让连接快速失败。半连接队列满时，如果 <code>tcp_syncookies=1</code>，Linux 会在 SYN backlog 溢出时启用 SYN Cookie：服务端把必要信息编码进返回的 SYN+ACK，而不是为每个请求保留完整半连接状态，收到合法最终 ACK 后再校验 cookie 并重建连接信息；但 SYN Cookie 是防护手段不是扩容手段，它仍消耗 CPU，攻击流量打满带宽时也救不了，且模式下部分 TCP 扩展能力受限，高延迟高带宽链路上可能性能退化（<code>tcp_syncookies=2</code> 更偏测试用途）。排查可用 <code>ss -ltn</code>：对 <code>LISTEN</code> 状态，<code>Recv-Q</code> 通常表示当前 backlog 中等待应用 accept 的连接数、<code>Send-Q</code> 表示 backlog 上限，如果 <code>Recv-Q</code> 长时间接近 <code>Send-Q</code> 就要怀疑 accept 不及时、backlog 偏小、线程池卡住、GC 抖动或连接突刺。</p>
+
+<p><strong>追问：</strong><code>tcp_abort_on_overflow=1</code> 为什么反而可能让问题更快暴露、也更容易误伤？</p>
+
+<p><strong>追问解答：</strong>Linux 接受队列满时若启用该选项，可向客户端快速发送 RST，让过载表现为明确连接失败；默认行为可能让客户端等待/重试。RST 也会切断原本可在短暂拥塞后成功的连接，放大瞬时尖峰的错误率。先定位 accept 处理速度、队列深度和流量，再决定是否使用。</p>
+
+<h2 id="q-446">TCP 四次挥手的流程和状态转换是怎样的？</h2>
+
+<p><strong>解答：</strong>TCP 是全双工通信，两端发送方向彼此独立，关闭连接时通常需要两个方向分别完成&quot;我不发了&quot;和&quot;我确认你不发了&quot;，所以逻辑上常被讲成四次挥手（但四次说的是逻辑动作，抓包不一定总能看到 4 个独立报文段）。典型流程以客户端主动关闭为例：第一次挥手客户端发 FIN（<code>seq=u</code>），进入 <code>FIN_WAIT_1</code>；第二次挥手服务端回 ACK（<code>ack=u+1</code>），进入 <code>CLOSE_WAIT</code>，客户端收到后进入 <code>FIN_WAIT_2</code>，此时连接处于半关闭（Half-Close）状态——客户端到服务端的发送方向已关闭，但服务端仍可继续向客户端发剩余数据；第三次挥手服务端把剩余数据发完后发 FIN（<code>seq=v</code>，通常带 <code>ack=u+1</code>），进入 <code>LAST_ACK</code>；第四次挥手客户端回最终 ACK（<code>ack=v+1</code>）并进入 <code>TIME_WAIT</code>，服务端收到后进入 <code>CLOSED</code>，客户端在 <code>TIME_WAIT</code> 等待 2MSL 后进入 <code>CLOSED</code>。这里要区分两个概念：半关闭指一个方向已发 FIN、另一个方向仍可继续发送数据；半开连接（Half-Open）通常指一端崩溃、重启或状态丢失后，另一端仍以为连接存在。另外，谁主动关闭谁就进入 <code>TIME_WAIT</code>，这和&quot;客户端/服务端&quot;的角色没有必然关系。</p>
+
+<p><strong>追问：</strong>服务端主动做短连接时，<code>TIME_WAIT</code> 会出现在哪一侧？这有什么风险？</p>
+
+<p><strong>追问解答：</strong>通常主动发送 FIN 的一方最终进入 TIME_WAIT；若服务端主动关闭大量短连接，就会在服务端积累 TIME_WAIT，占用连接四元组和内核资源，可能影响对固定下游的出站连接。具体关闭顺序和 RST 情况会改变状态；应抓包/ss 验证，并优先复用连接、合理设置应用协议。</p>
+
+<h2 id="q-447">为什么通常不能把 ACK 和 FIN 合并，变成&quot;三次挥手&quot;？什么情况下会出现三次挥手？</h2>
+
+<p><strong>解答：</strong>关键原因是&quot;回复 ACK&quot;和&quot;发送 FIN&quot;的触发时机通常不同：服务端收到客户端 FIN 时，内核协议栈需要立即回复 ACK 确认&quot;我收到了你要关闭发送方向的请求&quot;，此时服务端进入 <code>CLOSE_WAIT</code> 等待本端应用处理剩余数据；只有服务端应用处理完毕并调用 <code>close()</code> 或 <code>shutdown()</code> 后，内核才会发送本端 FIN。也就是说&quot;内核自动回 ACK&quot;和&quot;应用决定发 FIN&quot;在时间上是解耦的，通常无法合并；只有在服务端恰好也准备立即关闭时，才可能出现 FIN+ACK 合并在一个报文段里。出现&quot;三次挥手&quot;的典型条件是：被动关闭方收到 FIN 后本端已经没有待发送的数据，应用也立刻决定关闭连接。这里还要结合 TCP 延迟确认（Delayed ACK）理解——延迟确认的目的是让 ACK 有机会和窗口更新、应用响应或其他出站报文合并，减少纯 ACK 报文数量；RFC 1122 要求 ACK 不能被过度延迟但具体等待多久由实现决定，在 Linux 等实现中如果&quot;确认对端 FIN&quot;的 ACK 还在等待合并、本端应用又很快调用 <code>close()</code>/<code>shutdown()</code>，内核就可以发出一个 FIN+ACK。要注意三次挥手并不违背全双工关闭语义（两个方向仍然都要关闭，只是被动方的&quot;确认&quot;和&quot;关闭发送方向&quot;刚好放进同一个报文段）；如果 ACK 已经被内核单独发出就无法&quot;倒回去&quot;合并，开启 <code>TCP_QUICKACK</code> 这类快速确认策略也更容易看到完整的四次挥手。如果第二次挥手的 ACK 没有送达客户端，客户端在 <code>FIN_WAIT_1</code> 会因超时重传 FIN，服务端收到重复 FIN 通常会再发 ACK，一直失败则客户端达到重试或超时阈值后报错或放弃；Linux 中孤儿 socket 的重试更直接受 <code>tcp_orphan_retries</code> 影响，普通存活连接的 RTO 重传超时则和 <code>tcp_retries2</code> 相关。</p>
+
+<p><strong>追问：</strong>抓包只看到三次挥手，是不是说明抓包工具漏包了？</p>
+
+<p><strong>追问解答：</strong>不一定。TCP FIN 可以与 ACK 合并在同一个报文段里，典型四个控制步骤在抓包里可能只有三个包；也可能一端发送 RST，根本不是正常四次挥手。按序列号、ACK、FIN/RST 标志和双方状态机分析，不要只按包数量下结论。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

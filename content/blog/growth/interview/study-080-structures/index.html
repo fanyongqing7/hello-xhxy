@@ -1,0 +1,57 @@
+<!--
+title: 哈希表
+date: 2026-12-22
+summary: 哈希表可以拆成哪三层来看？
+tags: [数据结构]
+topic: algorithms
+-->
+
+<h2 id="q-529">哈希表可以拆成哪三层来看？</h2>
+
+<p><strong>解答：</strong>① <strong>数组</strong>（桶 bucket）：真正存放数据的位置；② <strong>哈希函数</strong>：把 key 转换成哈希值；③ <strong>冲突解决策略</strong>：多个 key 落到同一个桶时决定怎么继续存。所以哈希表不是「完全没有查找过程」，而是通过哈希函数把查找范围大幅缩小：理想情况一次定位到目标桶，冲突时再在桶内做少量比较。它适合查找、计数、去重、缓存索引，但不关心元素大小关系、不保证有序。</p>
+
+<p><strong>追问：</strong>为什么哈希表不保证遍历顺序？</p>
+
+<p><strong>追问解答：</strong>桶位置取决于 hash、容量和冲突处理；扩容会重新分布，插入/删除也可能改变链或树结构。HashMap 的迭代顺序即使某次看似稳定，也不是 API 契约。需要插入顺序用 LinkedHashMap，需要键排序用 TreeMap，别依赖样例输出偶然有序。</p>
+
+<h2 id="q-530">一个好的哈希函数要满足什么要求？Java 里为什么还要扰动？</h2>
+
+<p><strong>解答：</strong>三个要求：<strong>稳定</strong>（同一 key 多次计算哈希值一致）、<strong>计算快</strong>（否则抵消哈希表优势）、<strong>分布尽量散</strong>（不同 key 尽量落到不同位置）。注意哈希表的哈希函数和密码学哈希不是一回事：前者关注速度与分布质量，后者关注抗碰撞、抗篡改。在 Java <code>HashMap</code> 里，容量是 2 的幂时用 <code>hash(key) &amp; (table.length - 1)</code> 代替取模；因为 <code>length-1</code> 低位全是 1，直接用原始 <code>hashCode()</code> 会更依赖低位，所以要再做一次扰动让高位参与运算，减少冲突集中。</p>
+
+<p><strong>追问：</strong>为什么容量取 2 的幂比取质数更适合 Java 的实现？</p>
+
+<p><strong>追问解答：</strong>HashMap 用 <code>hash &amp; (n-1)</code> 快速定位桶，容量翻倍时旧桶元素只需按新增高位拆成原位置或 <code>原位置+n</code>，便于低成本扩容。前提是先对高位哈希做扰动，否则低位分布差会碰撞；质数取模也可实现哈希表，并非普遍更差。</p>
+
+<h2 id="q-531">拉链法和开放寻址法有什么区别？</h2>
+
+<p><strong>解答：</strong>拉链法在数组位置上挂链表或红黑树（Java <code>HashMap</code> 用这种），实现直观、删除容易，缺点是链表过长影响查询；JDK 8 起链表长度达阈值且容量足够时树化，把极端冲突的查询成本降到 <code>O(logn)</code> 级别。开放寻址法不额外挂链表，所有元素都放在数组内部，冲突后按线性探测、二次探测、双重哈希继续找位置；优点是内存局部性通常更好，缺点是删除元素、控制负载因子和处理连续聚集更麻烦。另有「再哈希」思路：冲突后换一个哈希函数，实现成本更高。</p>
+
+<p><strong>追问：</strong>开放寻址法删除元素时为什么不能直接把槽位置空？</p>
+
+<p><strong>追问解答：</strong>查找遇到空槽会认为目标不存在；若删除位于碰撞探测链中间的元素并直接置空，后面仍存活的键会查不到。应放 tombstone 墓碑，或对后续连续簇做重排/回填；墓碑太多会拖慢查询，需要周期性 rehash。</p>
+
+<h2 id="q-532">负载因子是什么？<code>HashMap</code> 为什么默认是 0.75？</h2>
+
+<p><strong>解答：</strong>负载因子 = 元素数量 / 数组容量，表示哈希表的使用程度。<code>HashMap</code> 默认 <code>0.75</code>，当元素数量超过 <code>capacity * loadFactor</code> 时触发扩容，容量通常变为原来的 2 倍。负载因子越高越省空间，但冲突概率上升；越低冲突越少，但浪费更多桶位，<code>0.75</code> 是 Java 在时间与空间之间的经验折中。扩容会带来一次 rehash 成本：单次插入平均 <code>O(1)</code>，但触发扩容的那次会搬迁元素，从摊还角度多次插入仍可看作平均 <code>O(1)</code>。</p>
+
+<p><strong>追问：</strong>如果预先知道要存 1000 个元素，初始容量设多少合适？</p>
+
+<p><strong>追问解答：</strong>若 Java HashMap 默认负载因子 0.75，要避免存入 1000 个键期间扩容，底层容量需至少 <code>ceil(1000/0.75)=1334</code>，再向上取 2 的幂为 2048。<code>new HashMap&lt;&gt;(1334)</code> 会归整到 2048；用 <code>new HashMap&lt;&gt;(1000)</code> 通常归整到 1024，存到阈值约 768 后扩容。</p>
+
+<h2 id="q-533">哈希表为什么平均是 <code>O(1)</code>？什么时候会退化？</h2>
+
+<p><strong>解答：</strong><code>O(1)</code> 说的是<strong>平均或期望</strong>情况，不是所有输入的绝对保证。当哈希函数分布均匀、负载因子控制得当时，元素分散、每个桶内元素很少，查询成本主要是「计算哈希值 + 定位下标 + 桶内少量比较」，可视为常数级。但如果大量 key 落到同一个桶就会退化：拉链法下桶内链表太长时查询接近 <code>O(n)</code>；JDK 8 之后的 <code>HashMap</code> 会在满足条件时树化，把极端冲突下的桶内查询降到 <code>O(logn)</code> 级别，但这不代表哈希表永远不受冲突影响。</p>
+
+<p><strong>追问：</strong>什么情况下多个不同 key 一定会落到同一个桶？</p>
+
+<p><strong>追问解答：</strong>若不同 key 的桶下标 <code>spread(hashCode) &amp; (capacity-1)</code> 相同，就发生桶碰撞；即使 hashCode 不同，有限桶数也可因取模/掩码落同桶。键数超过桶数时由鸽巢原理必有至少两键同桶，但键数较少也可能碰撞。equals 相等的键应有相同 hashCode，反之不成立。</p>
+
+<h2 id="q-534">前缀和 + 哈希表做「和为 K 的子数组」为什么要「先查再加」？</h2>
+
+<p><strong>解答：</strong>思路是：当前前缀和为 <code>sum</code> 时，只要之前出现过 <code>prev = sum - k</code>，就有若干个子数组以当前位置结尾且和为 k，所以用哈希表记录每个前缀和出现过几次。<code>count.put(0, 1)</code> 很重要，表示空前缀出现过一次，这样「从数组开头到当前位置」的合法子数组也能统计到。<strong>易错点在顺序</strong>：必须先查 <code>sum - k</code> 再加当前 sum；如果先把当前 sum 放进表里，<code>k = 0</code> 时会把当前前缀和自己配对，答案偏大。</p>
+
+<p><strong>追问：</strong>用 <code>nums = [1]</code>、<code>k = 0</code> 推导一遍，错误写法会多算几次？</p>
+
+<p><strong>追问解答：</strong>前缀和初始为 0，频次表先放 <code>{0:1}</code>；遍历 1 后 sum=1，应查询 <code>sum-k=1</code> 的既有频次 0，再把 1 入表，答案 0。若先入表再查询，会把当前前缀与自身配成长度为 0 的“子数组”，错误多算 1 次。每个元素都应先查再记录。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

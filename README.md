@@ -1,6 +1,6 @@
 # Hello xhxy
 
-[首页](https://fanyongqing7.github.io/hello-xhxy/) · [全部文章](https://fanyongqing7.github.io/hello-xhxy/blog/) · [专题目录](https://fanyongqing7.github.io/hello-xhxy/blog/study-000-overview.html) · [RSS](https://fanyongqing7.github.io/hello-xhxy/feed.xml)
+[首页](https://fanyongqing7.github.io/) · [全部文章](https://fanyongqing7.github.io/blog/) · [专题目录](https://fanyongqing7.github.io/blog/study-000-overview.html) · [RSS](https://fanyongqing7.github.io/feed.xml)
 
 个人学习博客。首页按 8 个一级分类和 38 个二级分类组织。点击一级分类可浏览整组，点击二级分类可直接看专题。归档支持按标题、摘要和标签搜索。
 
@@ -19,11 +19,11 @@
 | 开发工具 | [tools](content/blog/tools/) | Git、Maven、Docker、Kubernetes、IDEA、GitHub |
 | 个人成长 | [growth](content/blog/growth/) | 面试、职业发展、学习笔记、生活随笔 |
 
-每篇文章只归入一个二级分类。技术面试题、面经、面试自测、简历与项目面试准备统一放在 [个人成长 → 面试](content/blog/growth/interview/)，用 Java、MySQL、Agent 等标签区分技术方向。仅偶尔提到面试的学习笔记仍放在原技术专题。调整归属时将文章目录连同附件移动，保留文章目录名即可保持网址和图片链接不变。
+每篇文章只归入一个二级分类。成组问答（含标题里没有“面试”的题解）、面经、自测、简历与项目面试准备统一放在 [个人成长 → 面试](content/blog/growth/interview/)。在面试文章的头部注释中写入 `topic: mysql` 等技术类二级分类标识，即可按方向分组。原技术分类保留跳转入口，未指定方向的面试文章归入“综合与面经”。仅偶尔提到面试的学习笔记仍放在原技术专题。调整归属时将文章目录连同附件移动，保留文章目录名即可保持网址和图片链接不变。
 
 ## 写一篇文章
 
-例如在 `content/blog/java/concurrency/` 下建立 `first-post/`，对应“Java 核心 → Java 并发编程”。文章目录名必须全站唯一，用小写英文字母开头，只用小写字母、数字和连字符，避开 `index`、`tags` 和 `category-` 前缀。发布后地址为 `/hello-xhxy/blog/first-post.html`。
+例如在 `content/blog/java/concurrency/` 下建立 `first-post/`，对应“Java 核心 → Java 并发编程”。文章目录名必须全站唯一，用小写英文字母开头，只用小写字母、数字和连字符，避开 `index`、`tags` 和 `category-` 前缀。发布后地址为 `/blog/first-post.html`。
 
 在 `first-post/index.html` 里写入以下内容。
 
@@ -63,7 +63,9 @@ tags: [Java, 并发]
 ## 发布
 
 1. 通过测试后，提交并推送源码和附件。发布时 `src/`、`content/`、`scripts/` 和 `package.json` 需要与当前提交一致。
-2. 运行 `npm run deploy`。脚本重新构建，通过独立 Git 索引将网站快进推送到 `gh-pages`，不会强制覆盖远端变更。
+2. 运行 `npm run deploy`。脚本重新构建，通过独立 Git 索引将静态网站快进推送到 [fanyongqing7.github.io](https://github.com/fanyongqing7/fanyongqing7.github.io) 仓库的 `main` 分支，不会强制覆盖远端变更。
 3. 等 GitHub Pages 完成发布，再核对首页与文章页。仅推送源码不会改变线上站点。
+
+旧项目的 `gh-pages` 分支保留迁移时的网站副本。原 `/hello-xhxy/` 下的页面启用 JavaScript 后会自动转到根站，保留查询参数和题号。请将 RSS 订阅更新为 [根站订阅](https://fanyongqing7.github.io/feed.xml)。
 
 原来的工具与面试合并页会跳转到首页的开发工具与个人成长区域。原章节页面已撤下。GitHub Pages 通过 `404.html` 兼容旧版 `/java-guide/` 地址。启用 JavaScript 时，带 `#q-编号` 的书签跳到对应文章的该题，旧章节链接进入该章首篇，旧总览进入专题目录。禁用脚本时可从缺页提示进入归档。

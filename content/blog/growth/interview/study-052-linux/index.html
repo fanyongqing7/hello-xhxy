@@ -1,0 +1,41 @@
+<!--
+title: Linux 基础
+date: 2026-12-22
+summary: Linux 的"一切皆文件"和目录树分别指什么？
+tags: [操作系统, Linux]
+topic: linux
+-->
+
+<h2 id="q-386">Linux 的&quot;一切皆文件&quot;和目录树分别指什么？</h2>
+
+<p><strong>解答：</strong>Linux 把网络接口卡、磁盘驱动器、打印机、输入输出设备、普通文件或目录等被管理的资源都视为文件，源于 UNIX 哲学，好处是可以用统一的文件接口操作不同类型的资源。目录树以根目录 <code>/</code> 为起点向下延伸，层次鲜明。常见目录职责：<code>/bin</code> 放常用二进制命令，<code>/etc</code> 放系统管理和配置文件，<code>/home</code> 是普通用户主目录（可用 <code>~user</code> 表示），<code>/usr</code> 放系统应用程序，<code>/opt</code> 放额外安装的可选软件（如 Tomcat），<code>/proc</code> 是虚拟文件系统、是系统内存的映射，<code>/root</code> 是超级用户主目录，<code>/sbin</code> 放只有 root 能用的系统管理命令，<code>/dev</code> 放设备文件，<code>/mnt</code> 是临时挂载点，<code>/boot</code> 存放引导文件，<code>/lib</code>、<code>/lib64</code> 放运行相关库，<code>/tmp</code> 是公共临时目录，<code>/var</code> 放运行时变化的文件（尤其日志），<code>/lost+found</code> 是非正常关机后&quot;无家可归&quot;文件的落脚处。</p>
+
+<p><strong>追问：</strong>为什么排查线上问题时经常去读 <code>/proc</code> 和 <code>/sys</code> 而不是某个真实文件？</p>
+
+<p><strong>追问解答：</strong>procfs/sysfs 把内核当前进程、内存、设备及可调参数投影为伪文件，读取时生成动态状态，适合拿第一手现场信息。它们不是真正落盘日志，部分值瞬时变化，容器命名空间还会改变可见范围；应带时间戳多次采样并核对宿主/容器视角。</p>
+
+<h2 id="q-387">inode 与 block 有哪些容易记错的点？</h2>
+
+<p><strong>解答：</strong>硬盘以扇区为最小物理存储单位（传统 512 字节，现代磁盘也常见 4 KB 物理扇区），而操作系统和文件系统通常以块（Block）为单位读写，文件系统块也常见 4 KB，但扇区和块不是同一个概念；SSD 没有传统机械磁盘意义上的物理扇区，仍对外暴露逻辑块接口。文件元信息（权限、大小、修改时间、数据块或 extent 的映射）记录在 inode 中，系统可以直接通过 inode 号定位元数据而不用遍历整个文件系统，所以访问很快。inode 号只保证在同一个文件系统内唯一，多个硬链接目录项可以指向同一个 inode；ext2/ext3/ext4 的 inode 记录大小和可用 inode 数量在创建文件系统时确定，inode 用完后即使还有数据块空间也无法创建新文件，但并非所有 Linux 文件系统都采用固定 inode 表，排查要结合具体实现。同文件系统内重命名通常只改目录项、inode 号不变；删除最后一个硬链接且没有进程继续打开该文件后 inode 才被释放，编号以后可能被复用，所以不要把 inode 号当成稳定的全局文件标识。</p>
+
+<p><strong>追问：</strong>为什么&quot;inode 号相同&quot;不能跨文件系统比较?</p>
+
+<p><strong>追问解答：</strong>inode 号只在所属文件系统内标识文件；两个挂载设备可各有 inode 123，因此要结合设备号 st_dev 才能判断是否为同一个文件。即使同一文件系统，inode 号在文件删除后也可能复用；一次性看到相同编号不能证明跨时间身份相同。</p>
+
+<h2 id="q-388">Linux 文件权限和文件类型怎么读？</h2>
+
+<p><strong>解答：</strong>每个文件都有权限、所属用户和所属组；权限分读（r）、写（w）、执行（x）三类，并分成属主（owner）、属组（group）、其他用户（other）三组，用来限制谁可以对资源做什么操作。<code>ls -l</code> 第一列的第一个字符表示文件类型，例如 <code>d</code> 是目录，<code>-</code> 是普通文件，<code>s</code> 是套接字文件等，其余九位就是三组 rwx 权限，数字表示时分别按 r=4、w=2、x=1 求和（例如 755 表示属主读写执行、属组和其他用户读执行）。权限之外还要区分文件所有者、所在组和其他组，很多&quot;文件明明存在却读不了&quot;的问题最后都落在权限或挂载选项上。</p>
+
+<p><strong>追问：</strong><code>chmod 777</code> 能临时解决权限问题，但为什么在安全评审里一定被拒？</p>
+
+<p><strong>追问解答：</strong>它给所有用户读写执行权限，可能允许篡改配置、替换脚本或读取敏感数据，还会掩盖真正的 owner/group、ACL 或挂载权限问题。应确认进程运行身份，最小化赋权（如 640/750、专用组或 ACL），并检查目录每级执行权限。临时授权也需可追溯和回收。</p>
+
+<h2 id="q-389">Linux 环境变量如何分类，加载顺序是怎样的？</h2>
+
+<p><strong>解答：</strong>按作用域分：用户级别环境变量放在 <code>~/.bashrc</code>、<code>~/.bash_profile</code>，系统级别放在 <code>/etc/bashrc</code>、<code>/etc/environment</code>、<code>/etc/profile</code>、<code>/etc/profile.d</code>。加载顺序不是固定一条线，取决于当前 shell 是登录 shell、非登录交互 shell还是非交互 shell：以 Bash 为例，登录 shell 通常会读 <code>/etc/profile</code>，再读用户目录下第一个存在且可读的 <code>~/.bash_profile</code>、<code>~/.bash_login</code> 或 <code>~/.profile</code>；交互式非登录 shell 通常读 <code>~/.bashrc</code>，很多发行版还会在 <code>~/.bash_profile</code> 中手动加载 <code>~/.bashrc</code>。按生命周期分，永久的需要修改相关配置文件，临时的用 <code>export</code> 在当前终端声明、关闭 shell 即失效。实践中建议用户级配置写在 <code>~/.bash_profile</code>，系统级配置放在 <code>/etc/profile.d</code>。</p>
+
+<p><strong>追问：</strong>为什么 CI 或容器里 <code>~/.bashrc</code> 里的 <code>export</code> 有时不生效？</p>
+
+<p><strong>追问解答：</strong><code>.bashrc</code> 通常只被交互式 Bash 读取；CI 用非交互 shell、sh，容器入口也可能不是 Bash，且 login shell 读取的是另一组启动文件。把构建必需变量放在 CI 配置、Docker ENV/entrypoint 或明确的启动脚本里，并验证实际 shell 与进程环境；不要依赖个人 dotfile。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

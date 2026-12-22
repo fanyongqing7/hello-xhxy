@@ -7,7 +7,7 @@ tags: [写作, HTML]
 
 <h2 id="新建一篇文章">新建一篇文章</h2>
 <p>先在 <code>content/blog/categories.json</code> 的八个一级分类中选一个，再选它下面的二级分类。比如写一篇线程池笔记，就选「Java 核心」下的「Java 并发编程」，对应的目录是 <code>java/concurrency/</code>。</p>
-<p>在这个目录下为文章取一个全站唯一的名字，只用小写英文字母、数字和连字符，首字符用字母。例如，下面的文章发布后可以通过 <code>/hello-xhxy/blog/first-post.html</code> 访问。</p>
+<p>在这个目录下为文章取一个全站唯一的名字，只用小写英文字母、数字和连字符，首字符用字母。例如，下面的文章发布后可以通过 <code>/blog/first-post.html</code> 访问。</p>
 <pre><code>content/blog/java/concurrency/first-post/
 ├── index.html
 └── images/
@@ -26,4 +26,4 @@ tags: [Java, 并发]
 &lt;img src="./images/diagram.png" alt="过程示意图"&gt;</code></pre>
 <p>图片放在当前文章的 <code>images/</code> 目录，附件放在 <code>files/</code>。构建时会校验引用，按每篇文章的路径分别保存。正文的二级至五级标题都会进入目录。</p>
 <h2 id="发布">发布</h2>
-<ol><li>运行 <code>npm test</code>，确认构建和测试通过。</li><li>提交并推送源码和附件。</li><li>运行 <code>npm run deploy</code>，把完整网站发布到 <code>gh-pages</code> 分支。</li></ol>
+<ol><li>运行 <code>npm test</code>，确认构建和测试通过。</li><li>提交并推送源码和附件。</li><li>运行 <code>npm run deploy</code>，把静态网站发布到 <code>fanyongqing7.github.io</code> 仓库的 <code>main</code> 分支。</li></ol>

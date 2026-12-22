@@ -60,6 +60,47 @@ test("从 dist 创建发布树，不夹带工具文件且不改变用户暂存�
   }
 });
 
+// 本地模拟空用户站点和第二次更新，检查首次发布不带入源码历史，后续发布延续 main。
+test("根站只收到静态文件，首次与再次发布都不修改源码分支", () => {
+  const root = fs.mkdtempSync(join(tmpdir(), "hello-xhxy-root-site-"));
+  const site = join(root, "site.git");
+  // 只允许 Git 访问本地文件。若发布目标意外改变，测试必须失败且不能访问网络。
+  const options = { cwd: root, encoding: "utf8", timeout: 10000, env: { ...process.env, GIT_ALLOW_PROTOCOL: "file" } };
+  // 所有 Git 操作都限定在本用例的临时仓库中，输出只用于断言。
+  const git = args => execFileSync("git", args, options).trim();
+  // 临时构建替身复用准备好的 dist，避免此用例依赖正式博客内容。
+  try {
+    fs.mkdirSync(join(root, "scripts"));
+    fs.copyFileSync(join(__dirname, "../scripts/publish-pages.cjs"), join(root, "scripts/publish-pages.cjs"));
+    fs.writeFileSync(join(root, "scripts/build.cjs"), "// 产物已由测试写入 dist，发布前无需额外生成。\nexports.buildSite = async () => {};");
+    // 将正式仓库地址精确映射到临时裸仓库，源码仓库不设置 origin。
+    git(["init", "-q"]);
+    git(["init", "-q", "--bare", site]);
+    git(["config", "url." + site + ".insteadOf", "https://github.com/fanyongqing7/fanyongqing7.github.io.git"]);
+    git(["config", "user.name", "Test"]);
+    git(["config", "user.email", "test@example.invalid"]);
+    git(["add", "scripts"]);
+    git(["commit", "-qm", "fixture"]);
+    const head = git(["rev-parse", "HEAD"]);
+    // 只写入发布清单要求的最小文件集合，每次改动首页以核对远端实际内容。
+    for (const name of [".nojekyll", "404.html", "assets/blog.css", "blog/index.html", "feed.xml", "sitemap.xml"]) {
+      fs.mkdirSync(join(root, "dist", name, ".."), { recursive: true });
+      fs.writeFileSync(join(root, "dist", name), name, { flag: "wx" });
+    }
+    // 两次发布必须刚好得到两个独立于源码的连续提交，且始终推送到用户站点的 main。
+    for (const version of ["1", "2"]) {
+      fs.writeFileSync(join(root, "dist/index.html"), version);
+      execFileSync(process.execPath, ["scripts/publish-pages.cjs"], options);
+      assert.equal(git(["--git-dir", site, "show", "main:index.html"]), version);
+      assert.equal(git(["--git-dir", site, "rev-list", "--count", "main"]), version);
+      assert.equal(git(["rev-parse", "HEAD"]), head);
+    }
+  } finally {
+    // 即使发布中止，也只清理临时源码和本地站点。
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // 用构建替身稳定触发构建期间的编辑和提交；必须在任何远端操作前终止发布。
 test("构建期间输入或 HEAD 改变时拒绝发布", () => {
   for (const commitChange of [false, true]) {

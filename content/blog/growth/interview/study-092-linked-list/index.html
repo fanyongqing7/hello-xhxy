@@ -1,0 +1,49 @@
+<!--
+title: 链表算法题
+date: 2026-12-22
+summary: 虚拟头节点（dummy）解决什么问题？
+tags: [算法, 链表]
+topic: algorithms
+-->
+
+<h2 id="q-600">虚拟头节点（dummy）解决什么问题？</h2>
+
+<p><strong>解答：</strong>当要操作头节点、或头节点本身可能被删除/替换时，虚拟头节点的 <code>next</code> 指向真正的头节点，这样「删除头节点」和「删除中间节点」可以走同一套逻辑，不用单独分支。基本写法是 <code>ListNode dummy = new ListNode(0); dummy.next = head;</code> 中间统一操作 dummy 后面的链表，最后返回 <code>dummy.next</code>。典型场景：删除倒数第 N 个节点、合并两个有序链表、两数相加返回新链表。</p>
+
+<p><strong>追问：</strong>如果返回 <code>head</code> 而不是 <code>dummy.next</code>，删除头节点时会发生什么？</p>
+
+<p><strong>追问解答：</strong>dummy 指向原 head，删除第一个真实节点时只更新 <code>dummy.next</code>；原 head 指针仍指向已删除节点。返回 head 会把它当作结果头，导致输出错误；返回 dummy.next 才覆盖空链表和首节点删除。哨兵的价值就是统一头节点边界。</p>
+
+<h2 id="q-601">反转链表的迭代模板怎么写？指针顺序为什么不能变？</h2>
+
+<p><strong>解答：</strong>模板是 <code>prev = null; cur = head;</code> 然后循环：<code>next = cur.next; cur.next = prev; prev = cur; cur = next;</code>，结束后 <code>cur == null</code>、<code>prev</code> 指向新头节点。顺序不能变的原因：必须先保存 <code>cur.next</code>，因为紧接着就要把 <code>cur.next</code> 改指 <code>prev</code>，不先保存就会丢失后半段链表导致「断裂」。空间 <code>O(1)</code>；递归写法代码短但栈深度为 n，链表很长时有栈溢出风险。</p>
+
+<p><strong>追问：</strong>区间反转（反转 left 到 right）需要额外保存哪两个节点？</p>
+
+<p><strong>追问解答：</strong>需要区间前驱 <code>pre</code> 和区间起点 <code>start</code>（反转后成为区间尾）；反转完还需知道后继 <code>after</code>，把 <code>pre.next</code> 接新头、<code>start.next</code> 接 after。若用头插法，先保存每次要移动节点的 next，防止断链。dummy 可处理 left=1。</p>
+
+<h2 id="q-602">找链表中倒数第 k 个节点怎么做？</h2>
+
+<p><strong>解答：</strong>本质是「倒数第 k 个 = 正数第 L-k+1 个」。双指针做法是让两个指针保持 <strong>k 个节点的距离</strong>：一个指针先走，等它领先 k 步后另一个开始一起走，前面的指针走到链表末尾时，后面的指针刚好停在目标位置，一次遍历即可 <code>O(n)</code>。边界要处理：链表为空或 <code>k &lt;= 0</code> 返回 <code>null</code>；节点总数少于 k 时也应返回 <code>null</code>。</p>
+
+<p><strong>追问：</strong>如果要求只能遍历一次且不能先求长度，怎么保证 k 的领先关系不出错？</p>
+
+<p><strong>追问解答：</strong>删除倒数第 k 个时让 fast 从 dummy 先前进 k 步（或 k+1 步，取决于循环写法），再让 fast、slow 同步前进直到 fast.next==null，使 slow 正好停在待删节点前。每一步检查 fast 是否为 null，处理 k≤0、k&gt;长度和删除头节点，避免 off-by-one。</p>
+
+<h2 id="q-603">删除倒数第 N 个节点有哪两种做法？</h2>
+
+<p><strong>解答：</strong><strong>两次遍历</strong>：先遍历求长度 L，再用指针从虚拟头节点走到第 <code>L-n</code> 个节点，执行 <code>target.next = target.next.next</code>。<strong>一次遍历（进阶）</strong>：用虚拟头节点起两个指针 <code>node1</code>、<code>node2</code>，先让 <code>node1</code> 领先 n+1 步，然后两者同步前进；当 <code>node1</code> 走到末尾时，<code>node2</code> 正好停在第 <code>L-n</code> 个节点（也就是倒数第 n+1 个），执行删除即可。两种写法都用虚拟头节点统一处理「删除头节点」的边界。</p>
+
+<p><strong>追问：</strong>一次遍历版本里，为什么 <code>node1</code> 要从 dummy 出发而不是 head？</p>
+
+<p><strong>追问解答：</strong>若 node1 是寻找倒数节点前驱的慢指针，从 dummy 出发可在待删的是原 head 时仍有可修改的前驱；从 head 出发会失去删除首节点所需的前驱引用。快慢指针间距必须与具体停止条件配套手推长度 1、k=1 的边界。</p>
+
+<h2 id="q-604">合并两个排序链表的思路和易错点是什么？</h2>
+
+<p><strong>解答：</strong>思路是逐个比较两个链表的头节点，值小的先接入结果。递归版本：<code>if (list1 == null) return list2; if (list2 == null) return list1;</code> 再比较 <code>list1.val &lt;= list2.val</code>，小的一方 <code>next = Merge(剩余部分)</code> 并返回自己。易错点有三：递归合并代码短但链表很长时可能有递归栈风险；迭代实现要注意最后把<strong>剩余未遍历完的那条链表整体接上</strong>；<code>&lt;=</code> 与 <code>&lt;</code> 的选择会影响相等元素的先后顺序（是否稳定）。</p>
+
+<p><strong>追问：</strong>合并 K 个有序链表，为什么会用到优先队列或者分治归并？</p>
+
+<p><strong>追问解答：</strong>每次只需比较 K 个当前表头。最小堆保留各链当前头，弹最小并推进该链，N 个总节点用 O(N log K) 时间、O(K) 堆空间；分治两两归并也为 O(N log K)，额外递归栈 O(log K)。逐个与已合并大链表合并可能退化到 O(NK)。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

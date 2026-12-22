@@ -110,6 +110,34 @@ test("拒绝重名分类、缺少二级分类和额外的第三级", () => {
   }
 });
 
+// 技术方向只用于面试目录内的分组，不能覆盖文章分类或产生不存在的锚点。
+test("普通文章不能指定面试方向，未知、空白和指向自身的方向都拒绝发布", async () => {
+  const { dir, blog, file } = fixture();
+  const out = path.join(dir, "out");
+  // 在临时清单中补充面试分类，同时保留原有 Java 专题作为合法方向的对照。
+  try {
+    const manifest = path.join(blog, "categories.json");
+    const groups = readCategories(manifest);
+    groups.push({ id: "growth", name: "个人成长", children: [{ id: "interview", name: "面试" }] });
+    fs.writeFileSync(manifest, JSON.stringify(groups));
+    // 即使方向有效，普通文章也必须先移动目录才能进入面试分区。
+    const source = "<!--\ntitle: 测试\ndate: 2026-01-01\ntopic: ";
+    fs.writeFileSync(file, source + "jvm\n-->\n<p>正文</p>");
+    await assert.rejects(buildBlog(dir, out), /topic.*post-a/);
+    // 用同一篇文章覆盖非法方向、一级分类和综合区自引用，避免漏掉任何一种错误配置。
+    const target = path.join(blog, "growth/interview/post-a");
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.renameSync(path.dirname(file), target);
+    for (const topic of ["", "missing", "java", "interview"]) {
+      fs.writeFileSync(path.join(target, "index.html"), source + topic + "\n-->\n<p>正文</p>");
+      await assert.rejects(buildBlog(dir, out), /topic.*post-a/);
+    }
+  } finally {
+    // 无论断言结果如何都只清理本用例创建的临时目录。
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // 目录是正文归属的唯一来源。错误目录不能被静默跳过，地址冲突也不能靠写入顺序解决。
 test("拒绝未知或错放的分类、重名文章以及归档和分类页地址冲突", async () => {
   const { dir, blog } = fixture();

@@ -4,6 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { buildSite } = require("./build.cjs");
 const root = path.resolve(__dirname, "..");
+// 源码仍推送到 hello-xhxy，根站仓库只接收经过白名单筛选的静态产物。
+const pages = "https://github.com/fanyongqing7/fanyongqing7.github.io.git";
 // 正式博客的首页、错误页、文章、资源和订阅等文件均须齐全，遗留预览目录不进入发布树。
 const siteFiles = [".nojekyll", "404.html", "index.html", "assets", "blog", "feed.xml", "sitemap.xml"];
 
@@ -40,14 +42,19 @@ async function publish() {
   // ponytail: 前后检查覆盖常规并发改动；需要隔离瞬时改写时改为从提交快照构建。
   if (changedInputs() || git(["rev-parse", "HEAD"]) !== revision) throw new Error("构建期间输入或 HEAD 发生变化，请重新检查并发布");
   const tree = createSiteTree();
-  console.log("同步 gh-pages 发布分支…");
-  git(["fetch", "origin", "gh-pages"]);
-  const parent = git(["rev-parse", "FETCH_HEAD"]);
-  const commit = git(["commit-tree", tree, "-p", parent, "-m", "Publish pages from " + git(["rev-parse", "--short", revision])]);
+  console.log("同步 fanyongqing7.github.io 的 main 分支…");
+  // 首次发布空仓库时创建独立的根提交，避免把源码历史带到公开站点。网络或鉴权失败会中止发布。
+  const parents = [];
+  if (git(["ls-remote", "--heads", pages, "refs/heads/main"])) {
+    // 已发布过的站点必须接续远端历史，禁止将源码仓库的 main 当作父提交。
+    git(["fetch", "--no-tags", pages, "refs/heads/main"]);
+    parents.push("-p", git(["rev-parse", "FETCH_HEAD"]));
+  }
+  const commit = git(["commit-tree", tree, ...parents, "-m", "Publish pages from " + git(["rev-parse", "--short", revision])]);
   // 普通快进推送；远端若已变化则失败，不强行覆盖其他人的发布。
   console.log("发布静态站点…");
-  git(["push", "origin", commit + ":refs/heads/gh-pages"]);
-  console.log("已推送 gh-pages，等待 GitHub Pages 构建完成。");
+  git(["push", pages, commit + ":refs/heads/main"]);
+  console.log("已推送用户根站，等待 GitHub Pages 构建完成。");
 }
 if (require.main === module) {
   publish().catch(error => {

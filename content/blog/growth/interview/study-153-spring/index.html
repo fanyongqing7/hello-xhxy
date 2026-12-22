@@ -1,0 +1,33 @@
+<!--
+title: Spring Boot 可执行 Jar
+date: 2026-12-22
+summary: Spring Boot 可执行 Jar 的内部结构是怎样的？
+tags: [Java, Spring]
+topic: spring-boot
+-->
+
+<h2 id="q-891">Spring Boot 可执行 Jar 的内部结构是怎样的？</h2>
+
+<p><strong>解答：</strong>标准 Jar 无法嵌套依赖，Spring Boot 用自己的布局解决：根目录 <code>META-INF/MANIFEST.MF</code>（指定 <code>Main-Class: org.springframework.boot.loader.launch.JarLauncher</code>、<code>Start-Class</code> 业务主类、<code>Spring-Boot-Version</code>），<code>BOOT-INF/classes/</code> 放业务类与配置，<code>BOOT-INF/lib/</code> 放全部依赖 Jar，<code>org/springframework/boot/loader/</code> 放启动器类。由 <code>spring-boot-maven-plugin</code> 的 <code>repackage</code> 目标生成。</p>
+
+<p><strong>追问：</strong><code>Start-Class</code> 和 <code>Main-Class</code> 为什么要分开？</p>
+
+<p><strong>追问解答：</strong>可执行 Spring Boot Jar 的 manifest 中 Main-Class 指向 Boot Loader，它负责建立嵌套 jar 类加载器；Start-Class 指向业务应用入口，随后由 Loader 调用。若直接把业务 main 写成 Main-Class，标准类加载路径未必能读取嵌套依赖。具体 Loader 类名随 Boot 版本变化。</p>
+
+<h2 id="q-892">JarLauncher 是如何加载嵌套依赖的？</h2>
+
+<p><strong>解答：</strong><code>java -jar</code> 只启动 <code>JarLauncher</code>，它创建 <code>LaunchedURLClassLoader</code>，把 <code>BOOT-INF/classes/</code> 与 <code>BOOT-INF/lib/*.jar</code> 映射为可加载的 URL（Spring Boot 3.2 起改为 <code>org.springframework.boot.loader.launch</code> 包下的新实现），再用它加载并反射调用 <code>Start-Class</code> 的 <code>main</code> 方法，同时把 <code>java.class.path</code> 补上，从而使嵌套 Jar 中的类可被解析。这突破了 JVM 原生只认平坦类路径的限制。</p>
+
+<p><strong>追问：</strong>为什么把依赖解压平铺的 uber-jar 方式反而不推荐？</p>
+
+<p><strong>追问解答：</strong>解压合并可能覆盖同名资源、<code>META-INF/services</code>、签名文件与多版本 jar 内容，破坏依赖边界，也让许可证/版本追踪困难。嵌套依赖保留原 jar 结构，便于分层缓存；某些平台确需 shade/relocate 时要显式合并资源并做运行验证。</p>
+
+<h2 id="q-893">fat jar 与 war 部署怎么选？如何优化镜像体积？</h2>
+
+<p><strong>解答：</strong>可执行 Jar + 内嵌容器是云原生默认选择：交付单文件、启动即用、与容器镜像天然契合；war 部署适合必须复用外部容器或多应用共享容器的传统环境。镜像优化用分层 Jar（Spring Boot 3.3+ 的 <code>layered</code> 模式或旧插件的 <code>layers</code> 配置），把 <code>dependencies</code>/<code>spring-boot-loader</code>/<code>snapshot-dependencies</code>/<code>application</code> 分成独立层，依赖层稳定可缓存，代码变更只重建最后一层。也可用 <code>-Dloader.path</code> 外置依赖或用 Buildpacks 构建。</p>
+
+<p><strong>追问：</strong>分层 Jar 在 CI 中能带来多少构建时间收益，取决于什么？</p>
+
+<p><strong>追问解答：</strong>收益主要来自容器镜像层缓存：应用代码常变而依赖层不变时，只重建/推送较小的应用层；若依赖频繁变、CI 无远端层缓存或构建本身主要耗编译时间，收益有限。比较冷/热构建、镜像传输量和部署拉取时间，不应承诺固定百分比。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

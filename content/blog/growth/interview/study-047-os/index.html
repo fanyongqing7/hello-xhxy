@@ -1,0 +1,41 @@
+<!--
+title: 进程间通信（IPC）
+date: 2026-12-22
+summary: IPC 到底在解决什么问题？
+tags: [操作系统]
+topic: os
+-->
+
+<h2 id="q-350">IPC 到底在解决什么问题？</h2>
+
+<p><strong>解答：</strong>可以把 IPC 看成三件事：怎么传数据、怎么同步控制流、怎么做命名和权限检查。传数据方面，管道和字节流 Socket 传连续字节、消息边界由应用约定，消息队列、数据报 Socket、Binder 事务传一条条天然有边界的消息，共享内存让多个进程映射同一块物理内存、映射完成后读写不再每次陷入内核。同步方面，共享内存只解决&quot;看见同一份数据&quot;，不解决&quot;谁先写、谁后读&quot;。命名和权限方面，匿名管道靠 <code>fork</code> 后继承 fd，FIFO 靠文件系统路径，System V IPC 靠 key 和内核对象 ID，Unix Domain Socket 可绑定路径或用 abstract namespace，Binder 借助 Service Manager 把服务名映射到 Binder 引用。</p>
+
+<p><strong>追问：</strong>为什么&quot;共享内存 + 信号量&quot;经常成对出现？</p>
+
+<p><strong>追问解答：</strong>共享内存让多个进程直接访问同一数据，避免额外复制，但不提供互斥或“有新数据”的通知；信号量可控制访问权和生产消费计数。还需要定义内存布局、发布顺序与崩溃恢复，避免生产者写一半就通知消费者。某些设计也可用 futex、原子变量加事件通知替代。</p>
+
+<h2 id="q-351">管道的特性和限制有哪些？</h2>
+
+<p><strong>解答：</strong>Linux 里 <code>pipe()</code> 返回两个 fd（读端、写端），父进程创建后再 <code>fork()</code>，子进程继承这些 fd，于是父子进程能靠同一条管道传数据；匿名管道没有名字，通常用于有亲缘关系的进程。管道是单向字节流：POSIX 只要求单向，双向通信通常建两条；它不理解消息边界，写端写 3 次读端不一定读 3 次；缓冲区在内核里，写满后阻塞写会睡眠、非阻塞写可能返回 <code>EAGAIN</code>；它不是普通文件，不能用 <code>lseek()</code> 随机定位。Linux 上 <code>PIPE_BUF</code> 是 4096 字节：单次 <code>write()</code> 不超过它时内核保证这次写入不与其他写者交错，超过则可能被拆分或交错，但这并不代表管道有消息边界。命名管道（FIFO）用 <code>mkfifo</code> 在文件系统里创建特殊文件，供无亲缘关系进程按路径打开，数据仍在内核缓冲区而不落盘。</p>
+
+<p><strong>追问：</strong>用管道做 RPC 时，长度前缀、粘包这些问题由谁负责？</p>
+
+<p><strong>追问解答：</strong>字节流管道没有应用消息边界，RPC 协议须自己定义长度前缀或分隔符，循环 read 直到读满，并限制最大帧长；一次 write 也不保证对端一次 read 拿到完整消息。PIPE_BUF 只对一定大小写入的原子性有保证，不替代消息 framing；还须处理半关闭、超时与并发请求关联 ID。</p>
+
+<h2 id="q-352">消息队列和共享内存各自的取舍是什么？</h2>
+
+<p><strong>解答：</strong>消息队列把数据拆成一条条消息放在内核对象里，发送方 <code>msgsnd()</code>/<code>mq_send()</code>、接收方 <code>msgrcv()</code>/<code>mq_receive()</code>，最大好处是消息有边界（System V 支持按类型接收，POSIX 支持优先级，Linux 上 <code>sysconf(_SC_MQ_PRIO_MAX)</code> 常见返回 32768，而 POSIX 标准只要求至少支持 0～31）；代价是发送和接收各一次内核/用户拷贝，且受 <code>/proc/sys/fs/mqueue/msg_max</code>、<code>msgsize_max</code> 等限制，适合结构化小消息而不是大块数据。共享内存让多个进程把同一块物理内存映射到各自虚拟地址空间，映射完成后数据不再每次在用户态和内核态之间搬运，适合本机大块数据交换；但它只解决&quot;能不能看见&quot;，不解决访问顺序，需要进程间互斥锁、POSIX 信号量、<code>eventfd</code>、<code>futex</code> 等保证写入顺序、可见性和唤醒。还有一个易踩的坑：共享内存里不要直接放进程内指针，因为同一块内存在不同进程里映射地址不同，应保存偏移量或数组下标。</p>
+
+<p><strong>追问：</strong>共享环形队列里，生产者提前更新了 <code>tail</code> 会发生什么？</p>
+
+<p><strong>追问解答：</strong>消费者看到新 tail 后可能读取尚未写完的槽位，得到旧值或部分构造对象。正确顺序是先写入数据，再以 release 语义发布 tail；消费者以 acquire 语义读取 tail 后才读数据。多生产者还需区分“占位”和“已提交”序号，否则单个 tail 无法安全发布乱序完成的槽。</p>
+
+<h2 id="q-353">信号量、信号、Socket 和 Binder 分别适合什么场景？</h2>
+
+<p><strong>解答：</strong>信号量是计数器，不传业务数据：<code>sem_post()</code> 加一、<code>sem_wait()</code> 减一，计数为 0 时阻塞，常用来控制进入临界区的进程数或通知&quot;有数据可读&quot;（计数初始值设为 1 时也能当互斥用，但它没有持有者语义）。信号更像异步事件通知，<code>SIGINT</code> 表示终端中断、<code>SIGTERM</code> 请求退出、<code>SIGCHLD</code> 表示子进程状态变化，能携带的信息很少且 handler 受 async-signal-safe 限制，生产代码常让它只改 <code>volatile sig_atomic_t</code> 标志或用 self-pipe/<code>eventfd</code> 转交主循环处理。Socket 既能跨机器也能本机通信：本机可用 Unix Domain Socket（<code>AF_UNIX</code>），支持无亲缘关系进程、双向请求响应，还能借 <code>sendmsg()</code> 的 <code>SCM_RIGHTS</code> 传文件描述符，用 <code>SO_PEERCRED</code> 获取对端 pid/uid/gid。Android Binder 是把 IPC 做成系统服务调用：AIDL 生成代理与编解码代码，Service Manager 维护服务名到 Binder 引用的映射，事务里可携带 Binder 对象、handle 和 fd，从而与大块共享内存配合；注意 Binder 事务缓冲当前是 1 MB 且由进程内进行中的事务共享，不适合塞大对象。</p>
+
+<p><strong>追问：</strong>父子进程传少量字节流、本机服务双向调用、跨机器调用，分别选哪个？</p>
+
+<p><strong>追问解答：</strong>父子单向小数据可用匿名管道；本机无亲缘关系且需双向请求响应可用 Unix domain socket；跨机器用 TCP/UDP socket 加明确协议。Unix socket 仍要处理权限、超时和 framing，TCP 则要面对网络失败、重试与认证。选型还取决于消息边界、吞吐与运维要求。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

@@ -1,0 +1,41 @@
+<!--
+title: RESTful API 设计
+date: 2026-12-22
+summary: RESTful 的核心约束是什么？
+tags: [系统设计, RESTful API]
+topic: system-design
+-->
+
+<h2 id="q-829">RESTful 的核心约束是什么？</h2>
+
+<p><strong>解答：</strong>六大约束：客户端-服务器分离、无状态、可缓存、统一接口、分层系统、按需代码（可选）。落地要点是用名词复数表示资源（<code>/users/1/orders</code>）、用 HTTP 方法表达动作与语义（GET 查询、POST 新建、PUT 全量替换、PATCH 局部更新、DELETE 删除）、GET/PUT/DELETE 必须幂等，POST 不幂等。</p>
+
+<p><strong>追问：</strong>批量删除或多条件复杂查询怎么用 REST 表达？</p>
+
+<p><strong>追问解答：</strong>简单资源删除可 DELETE <code>/items/{id}</code>；批量删除若需要复杂条件/请求体，可定义 POST <code>/items:batchDelete</code> 或异步操作资源，明确幂等键、部分失败返回与审计。复杂查询可 POST <code>/items:search</code> 承载结构化条件，若是只读仍应在文档写明语义和缓存策略。</p>
+
+<h2 id="q-830">HTTP 状态码怎么规范使用？</h2>
+
+<p><strong>解答：</strong>成功：200 通用、201 已创建（响应体或 Location 返回新资源）、204 无内容（删除成功）。客户端错误：400 参数错误、401 未认证、403 已认证无权限、404 资源不存在、409 状态冲突（并发/重复）、422 语义校验失败、429 限流。服务端：500 未知异常、503 服务不可用。业务错误码应放在响应体（如 <code>code</code> 字段），HTTP 状态码表达协议层语义。</p>
+
+<p><strong>追问：</strong>401 和 403 在网关鉴权中如何区分返回？</p>
+
+<p><strong>追问解答：</strong>401 表示缺少或无效的认证凭证，通常带 WWW-Authenticate 挑战；403 表示身份已确认但无权访问资源。对敏感资源可出于防枚举策略统一隐藏为 404，但要有一致规则。网关与后端需统一错误体、trace ID，避免把授权失败误写为登录过期。</p>
+
+<h2 id="q-831">API 版本怎么管理？</h2>
+
+<p><strong>解答：</strong>三种主流方式：URI 版本（<code>/api/v1/users</code>，最直观、便于网关路由与灰度）、请求头版本（<code>Accept-Version: v1</code>，URL 干净但调试不直观）、媒体类型协商（<code>Accept: application/vnd.demo.v1+json</code>，最符合 REST 但使用门槛高。生产上多用 URI 版本 + 兼容策略：只做加字段不做删字段，废弃字段先标记 <code>@Deprecated</code> 并给迁移期。</p>
+
+<p><strong>追问：</strong>如何在不升版本的前提下做破坏性变更？</p>
+
+<p><strong>追问解答：</strong>若不升公开 API 版本，通常需兼容期：先服务端同时接受旧/新字段，双写或映射旧响应；迁移客户端并观测旧流量归零后移除旧语义。若无法同时兼容，就不能安全地把破坏性变更伪装为原版本，应明确迁移窗口或引入新端点。</p>
+
+<h2 id="q-832">分页、过滤、排序怎么设计？</h2>
+
+<p><strong>解答：</strong>统一约定查询参数：<code>page</code>/<code>size</code>（或游标 <code>cursor</code>+<code>limit</code>）、<code>sort=createdAt,desc</code>、过滤用等值 <code>status=1</code> 或 <code>filter[field]=value</code>。深分页必须改游标方式（基于 <code>id &gt; lastId</code>），否则 <code>LIMIT 100000,20</code> 会越翻越慢。响应体统一为 <code>{code, message, data:{list, total, page, size}}</code>，超大 <code>size</code> 要服务端强制上限（如 100）。</p>
+
+<p><strong>追问：</strong>游标分页为什么无法直接支持&quot;跳到第 100 页&quot;？</p>
+
+<p><strong>追问解答：</strong>游标表示上一页最后一条的排序位置，查询可从该位置继续高效扫描；第 100 页的起始游标未知，通常要顺序走前 99 页。若产品必须随机跳页，可保留 offset 分页、预计算页锚点或改交互为“加载更多”，并接受深页成本。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

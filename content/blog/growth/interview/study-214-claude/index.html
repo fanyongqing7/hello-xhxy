@@ -1,0 +1,33 @@
+<!--
+title: Claude Code 记忆机制
+date: 2026-12-22
+summary: Claude Code 的长期记忆分哪几类？CLAUDE.md、.claude/rules/ 和 Auto Memory 怎么分工？
+tags: [AI 编程, Claude Code]
+topic: ai-coding
+-->
+
+<h2 id="q-1269">Claude Code 的长期记忆分哪几类？<code>CLAUDE.md</code>、<code>.claude/rules/</code> 和 Auto Memory 怎么分工？</h2>
+
+<p><strong>解答：</strong>先明确一个前提：<strong>LLM 本身不会在两次请求之间偷偷保存状态</strong>——一次调用里客户端把系统提示词、历史对话、工具返回和用户新问题拼到一起，下一轮还能想起来，只是应用层又把相关内容带回来了；Agent 场景更麻烦，因为它会读文件、跑命令、调用工具、拿日志，每一步返回都在吃上下文，几轮下来窗口里塞满临时材料，长期规则反而混在里面。Claude Code 的长期上下文可以先分成两类：<strong>人写给 Claude 的规则</strong>（<code>CLAUDE.md</code>，官方归到 instructions and rules，放编码规范、常用命令、目录约束、团队流程和不要碰的区域，每次会话加载）和 <strong>Claude 工作时自己攒下来的经验</strong>（Auto Memory，官方归到 learnings and patterns，记录 build 命令、调试经验、用户偏好和反复出现的坑）。两者都会进入会话但职责不同：<code>CLAUDE.md</code> 由人维护、放稳定规则，Auto Memory 由 Claude 写、放经验，使用前最好回到当前代码里核对一下。此外按触发范围还有 <code>.claude/rules/</code>：每条规则是一个 Markdown 文件、frontmatter 里写 <code>paths</code>（例如 <code>&quot;src/**/*.{ts,tsx}&quot;</code>、<code>&quot;tests/**/*.test.ts&quot;</code>），带 <code>paths</code> 的规则不会在启动时全量塞进去，Claude 读取匹配 glob 的文件时才触发——这样长期有效但只在某类任务里有用的内容就不必全塞进 <code>CLAUDE.md</code>（后端任务每次加载前端规则就是在浪费上下文）。落到项目里的经验分工是：每次会话都要看到的规则放 <code>CLAUDE.md</code>；只在某类文件或目录下才有用的规则放 <code>.claude/rules/</code>；多步骤、可复用的操作流程做成 Skill 按需触发；必须硬拦的行为用 hook 或权限配置——<strong>“禁止执行 <code>rm -rf</code>”“提交前必须跑某个脚本”写在 <code>CLAUDE.md</code> 里只能算提醒，真要拦住工具调用还是得靠 hook、permissions 或外层 CI</strong>。</p>
+
+<p><strong>追问：</strong>Auto Memory 具体怎么工作？它能存多少、什么时候写？</p>
+
+<p><strong>追问解答：</strong>这属于具体产品/版本功能，不能给不经验证的固定容量或触发时机。一般自动记忆由客户端选择性保存长期有用的偏好/项目事实，并在后续会话按规则注入；应查看当前官方设置、存储位置与删除方式。临时任务状态和敏感信息不应依赖不可审计的自动记忆。</p>
+
+<h2 id="q-1270">Auto Memory 的机制是什么？哪些内容不该写进长期记忆？</h2>
+
+<p><strong>解答：</strong>Auto Memory 是 Claude Code 官方提供的自动记忆机制，从 <strong>v2.1.59 开始可用且默认开启</strong>，会把项目记忆放到 <code>~/.claude/projects/&lt;project&gt;/memory/</code>，启动时先读 <code>MEMORY.md</code> 的<strong>前 200 行或 25KB（哪个先到就停）</strong>，更细的内容放在 topic files 里、需要时再打开，<code>/memory</code> 可以查看和编辑；也可以关掉它（配置 <code>&quot;autoMemoryEnabled&quot;: false</code>，或用环境变量 <code>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</code>）。它的“自动”主要体现在 Claude 会在工作中自己写 notes——构建命令、调试经验、架构信息、代码风格偏好和工作习惯，但不是每轮都写，而是由它判断哪些内容以后还会用到；典型目录结构是 <code>MEMORY.md</code> 加 <code>debugging.md</code>、<code>api-conventions.md</code> 这类 topic files，<code>MEMORY.md</code> 只做入口索引，这套设计很像 Skill 的渐进式披露：先让模型知道“有什么”，别一上来就把全部内容塞满上下文。自动写不等于可以不管，筛选标准可以盯三点：<strong>下次做决定会不会用到、是不是用户明确确认过、过期了有没有人能发现</strong>——答不上来就让它留在当前会话里。这些内容不建议写进长期记忆：某个文件现在有多少行、某个函数现在在哪；本轮命令输出、临时日志、一次性报错和排查中间状态；Git 里能查到的修改历史以及 README、接口文档里已有的稳定内容；Agent 自己推出来但用户没有确认过的偏好或判断。时间还要落到具体日期：用户说“月底前别动订单模块”，如果要进 memory 就写成“2026-06-30 前不要修改订单模块”，“月底”“下周”“昨天”这种说法只在当场成立，隔几天再读 Claude 很难知道它指哪一天。真要保留也不要在 topic file 里只塞一句结论，至少写清事实、当时这么定的原因、记录时间或失效时间、用之前是否要核对——例如一条 <code>feedback</code> 记忆写“集成测试只要验证数据库行为就连接真实 MySQL，不使用 H2 内存库替代；原因：之前有用例在 H2 上通过，但上线后因为 MySQL 的事务和 SQL 方言差异暴露问题；适用范围：参数校验、纯分支逻辑测试可以继续使用更轻的替代方案，涉及事务、索引、SQL 方言和并发行为时，必须回到 MySQL”，只写“集成测试不用 H2”当然也能起作用，但 Agent 很容易机械执行。</p>
+
+<p><strong>追问：</strong>那 Subagent Memory 和 Agent Teams 分别解决什么问题，团队该怎么选记忆方案？</p>
+
+<p><strong>追问解答：</strong>子代理记忆偏向某角色跨任务复用的稳定知识，Agent Teams 偏向多代理并行协作/通信；具体功能取决于当前工具版本。项目事实应优先放版本化仓库文档，任务状态放任务系统，代理记忆只存可失效/可审计的辅助偏好，避免多人共享过期代码事实。</p>
+
+<h2 id="q-1271">Subagent Memory 和 Agent Teams 有什么区别？团队应该按什么顺序选择记忆方案？</h2>
+
+<p><strong>解答：</strong>Subagent Memory 仍然是文件式长期记忆，只是记忆主体从主会话换成了某个 subagent：官方 subagent 文档里的 <code>memory</code> 字段支持 <code>user</code>、<code>project</code>、<code>local</code> 三种 scope，分别对应 <code>~/.claude/agent-memory/&lt;agent-name&gt;/</code>、<code>.claude/agent-memory/&lt;agent-name&gt;/</code>、<code>.claude/agent-memory-local/&lt;agent-name&gt;/</code>（这些目录按需创建，没配 <code>memory</code> 时在 <code>~/.claude/</code> 里看不到 <code>agent-memory/</code> 很正常），启用后 subagent 启动时读取对应目录里 <code>MEMORY.md</code> 的前 200 行或 25KB，并拿到读写 memory 目录所需的文件工具。它适合放专用 worker 的经验——比如一个只负责数据库迁移的 subagent 沉淀迁移脚本规范、常见失败原因和项目里的历史取舍，下次处理同类任务至少知道先查哪里、哪些坑别重复踩。Agent Teams 走的是协作调度路线，官方提到的 team lead、teammates、shared task list、mailbox 解决的是多个独立 Claude Code session 如何分工、通信、同步任务状态，<strong>和共享长期记忆不是一回事</strong>；Agent Teams 可以引用某个 subagent definition 来生成 teammate，但官方明确写到的是 <code>tools</code>、<code>model</code> 会被使用、定义正文会追加到 teammate 的 system prompt，而 <code>skills</code>、<code>mcpServers</code> 不会沿这条路径生效，<code>memory</code> 在 teammate 场景下怎么处理最好按当前版本单独验证，别顺手外推成团队共享长期记忆。选型可以按规模递进：单人项目想让 Claude 记住测试命令、提交习惯和项目偏好，先用 <code>CLAUDE.md</code> 加 Auto Memory；团队共享稳定规则就放进仓库里的 <code>CLAUDE.md</code>、<code>.claude/rules/</code> 或正式文档，让改动走 review；需要自动保存会话过程再看 <code>claude-mem</code> 这类 Hooks 加本地数据库的方案（Worker Service 默认端口 37777、SQLite 存 sessions/observations/summaries、Chroma 向量库、<code>mem-search</code> skill 和 MCP Tools，代价是 worker、数据库、索引、权限都要维护）；多个 Agent、多台机器、多名开发者共享长期记忆时，才考虑 <code>memsearch</code>、Mem0 或自建数据库（每日 Markdown 保存原始内容、Milvus 做向量索引缓存、检索时结合语义向量 + BM25 + RRF，适合 Claude Code、OpenClaw、OpenCode、Codex CLI 共用一套记忆）。如果想先做一个轻量版本：<code>CLAUDE.md</code> 只放每次会话都必须知道的内容，长期记忆单独放 <code>memory/</code> 目录并先分 <code>user</code>、<code>feedback</code>、<code>project</code>、<code>reference</code> 四类，每个 topic file 写 <code>created_at</code>、<code>updated_at</code>、记录原因和适用范围，<code>MEMORY.md</code> 只做入口索引——这个版本可以先手工维护，不酷但脏数据少、团队能审阅，删错了也能从 Git 里找回来。</p>
+
+<p><strong>追问：</strong>依赖当前代码状态的那类记忆，读回来之后应该怎么处理？</p>
+
+<p><strong>追问解答：</strong>把它当待验证线索：核对当前分支、commit、文件内容、配置和测试结果；若记忆与代码不一致，以当前代码/官方契约为准并更新或删除记忆。记忆应带来源、记录时间和适用版本，避免把上周的目录结构当今天事实。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

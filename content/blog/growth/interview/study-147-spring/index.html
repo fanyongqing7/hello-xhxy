@@ -1,0 +1,41 @@
+<!--
+title: Spring 常用注解
+date: 2026-12-22
+summary: @Component、@Service、@Repository、@Controller 有什么区别？
+tags: [Java, Spring]
+topic: spring
+-->
+
+<h2 id="q-863">@Component、@Service、@Repository、@Controller 有什么区别？</h2>
+
+<p><strong>解答：</strong>四者本质都是 <code>@Component</code> 的派生注解，都会被组件扫描注册为 Bean，区别在语义分层与附加能力：<code>@Repository</code> 额外提供 <code>PersistenceExceptionTranslationPostProcessor</code> 的异常转换（把厂商异常转成 Spring 的 <code>DataAccessException</code>）；<code>@Controller</code> 标识 Web 层，配合 <code>@ResponseBody</code> 组成 <code>@RestController</code>；<code>@Service</code> 仅表达业务层语义。分层使用是为了可读性与切面定位。</p>
+
+<p><strong>追问：</strong>自定义注解能否也具备相同效果？</p>
+
+<p><strong>追问解答：</strong>若承接 Spring 组合注解，可用元注解把已有注解组合到自定义注解上，框架解析时可识别；但具体效果取决于目标注解的 <code>@Target</code>、<code>@Retention(RUNTIME)</code>、属性别名和扫描机制。仅创建同名自定义注解不会自动获得 <code>@Transactional</code>/<code>@Component</code> 的行为，应写上下文测试。</p>
+
+<h2 id="q-864">依赖注入相关注解怎么选？</h2>
+
+<p><strong>解答：</strong><code>@Autowired</code>（按类型，<code>required=false</code> 可空）、<code>@Qualifier(&quot;beanName&quot;)</code>（按名消歧）、<code>@Primary</code>（候选中的默认优先）、<code>@Resource</code>（JSR-250，按名优先）、<code>@Value(&quot;${key:default}&quot;)</code>（注入配置，支持 SpEL）。集合注入可一次拿到同类型全部实现：<code>Map&lt;String, Handler&gt;</code> 的 key 是 Bean 名，<code>List&lt;Handler&gt;</code> 按 <code>@Order</code> 排序。推荐构造器注入 + <code>@Qualifier</code>。</p>
+
+<p><strong>追问：</strong><code>@Value</code> 与 <code>@ConfigurationProperties</code> 分别适合什么场景？</p>
+
+<p><strong>追问解答：</strong><code>@Value</code> 适合少量独立属性或表达式注入；<code>@ConfigurationProperties</code> 适合一组有层级的配置，支持类型转换、校验、元数据和集中管理。无论哪种都需处理缺失/非法值；敏感配置不要打印，动态刷新语义还要看具体配置体系。</p>
+
+<h2 id="q-865">Web 层常用注解有哪些？</h2>
+
+<p><strong>解答：</strong><code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code>；<code>@RequestMapping</code> 及派生 <code>@GetMapping</code>/<code>@PostMapping</code>；参数绑定：<code>@PathVariable</code>（路径变量）、<code>@RequestParam</code>（查询参数）、<code>@RequestBody</code>（JSON 反序列化）、<code>@RequestHeader</code>、<code>@CookieValue</code>、<code>@ModelAttribute</code>（表单）；校验用 <code>@Valid</code>/<code>@Validated</code>；异常统一处理用 <code>@RestControllerAdvice</code> + <code>@ExceptionHandler</code>；跨域用 <code>@CrossOrigin</code> 或全局 <code>WebMvcConfigurer</code>。</p>
+
+<p><strong>追问：</strong><code>@RequestBody</code> 与 <code>@RequestParam</code> 能同时用于一个方法吗？</p>
+
+<p><strong>追问解答：</strong>可以用于不同参数，例如 JSON body 放业务对象、query 参数放分页或过滤选项；前提是内容类型、HTTP 方法与框架消息转换器匹配。不能把同一请求体无约束地读多次，也不要把 GET body 当跨代理可靠契约；参数校验和冲突优先级应在 API 文档明确。</p>
+
+<h2 id="q-866">@Configuration 和 @Bean 的工作机制？</h2>
+
+<p><strong>解答：</strong><code>@Configuration</code> 类由 CGLIB 增强（<code>proxyBeanMethods=true</code>，默认），保证类内部直接调用 <code>@Bean</code> 方法也返回容器中的同一个单例，而不是新对象；设为 <code>false</code> 可关闭增强提升启动性能，但此时内部调用会创建新实例。<code>@Bean</code> 适合注册第三方类，<code>@Component</code> 适合自己的类；<code>@Import</code> 可导入配置类、<code>ImportSelector</code> 或 <code>ImportBeanDefinitionRegistrar</code> 实现动态注册。</p>
+
+<p><strong>追问：</strong><code>@Configuration(proxyBeanMethods=false)</code> 下内部调 <code>@Bean</code> 方法会有什么后果？</p>
+
+<p><strong>追问解答：</strong>配置类不再用 CGLIB 代理拦截方法调用，内部直接调用另一个 <code>@Bean</code> 方法会执行普通 Java 方法，可能新建不受容器管理的对象，而不是返回已有单例。应通过方法参数注入所需 Bean，或在确需互相调用时保留代理；该选项适合独立 <code>@Bean</code> 方法。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

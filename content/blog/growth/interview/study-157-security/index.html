@@ -1,0 +1,49 @@
+<!--
+title: 认证与授权基础
+date: 2026-12-22
+summary: 认证和授权的区别？
+tags: [安全, 认证与授权]
+topic: security
+-->
+
+<h2 id="q-914">认证和授权的区别？</h2>
+
+<p><strong>解答：</strong>认证（Authentication）解决&quot;你是谁&quot;，验证身份凭证（账号密码、验证码、证书、指纹）并建立会话；授权（Authorization）解决&quot;你能做什么&quot;，在已确认身份的基础上判断对某资源的操作权限。顺序不可颠倒，鉴权失败返回 401（未认证），已认证但无权限返回 403（无权限）。</p>
+
+<p><strong>追问：</strong>为什么不建议把认证和授权逻辑混在一个拦截器里？</p>
+
+<p><strong>追问解答：</strong>认证判断“是谁”、授权判断“能否访问某资源/操作”；混合会让匿名访问、角色变化和细粒度数据权限难以测试，也易在某分支绕过其中一项。可用统一安全上下文串联两阶段，认证失败 401、已认证但无权 403，审计要记录决策来源。</p>
+
+<h2 id="q-915">主流的认证方案有哪些，怎么选？</h2>
+
+<p><strong>解答：</strong>Session-Cookie：服务端存会话，支持立即失效但有状态、扩展需共享存储（Redis/粘性会话）；Token（含 JWT）：无状态、跨服务友好但难注销；OAuth2：第三方授权委托，适合开放平台；SSO/CAS：一次登录访问多系统，适合企业内部多子系统。选择依据是客户端形态（浏览器/App/开放 API）、是否需要集群无状态、是否需要即时踢人。</p>
+
+<p><strong>追问：</strong>移动端 App 为什么通常不用 Session-Cookie？</p>
+
+<p><strong>追问解答：</strong>App 常直接管理 token、跨域限制较少，可按设备持有独立凭证和刷新周期；Cookie/Session 仍可用，但需处理 SameSite、持久化、CSRF 与多设备会话管理。无论用哪种，凭证需安全存储、TLS 传输和撤销机制，不能把“移动端不用 Cookie”当协议限制。</p>
+
+<h2 id="q-916">RBAC 模型怎么设计？</h2>
+
+<p><strong>解答：</strong>核心三张实体：用户、角色、权限（资源+操作），加两张关联表 <code>user_role</code>、<code>role_permission</code>，权限以 <code>资源:操作</code> 形式定义（如 <code>order:read</code>、<code>order:delete</code>）。演进：RBAC0 基础模型、RBAC1 角色继承（角色树）、RBAC2 角色约束（互斥角色、基数约束）、RBAC3 结合两者。落地常把权限挂在&quot;菜单/按钮/接口&quot;三类资源上，用角色模板批量分配。</p>
+
+<p><strong>追问：</strong>用户量很大时如何避免每次请求都查五张表？</p>
+
+<p><strong>追问解答：</strong>把认证主体、权限版本与常用角色信息缓存或放短期签名 token；细粒度/高风险授权按资源在服务端查询/缓存，权限变更通过版本号/事件失效。关键是把一次授权决策的所需数据建成可维护视图，不是把所有权限塞进永久 JWT。监控命中率和撤销延迟。</p>
+
+<h2 id="q-917">Session 和 Token 的取舍？</h2>
+
+<p><strong>解答：</strong>Session 是有状态方案：状态存服务端，可随时失效（踢人、改密强制下线），但需要集中存储（Redis）或会话粘滞，跨域和 App 端不友好；Token 是无状态方案：签名自证、服务端不存储、横向扩展容易，但天然无法主动废止（除非维护黑名单或把有效期压到很短），且无法携带动态权限变更。折中做法：JWT 承载身份，权限与状态放 Redis 校验。</p>
+
+<p><strong>追问：</strong>如何做到&quot;改密后所有旧 Token 立即失效&quot;？</p>
+
+<p><strong>追问解答：</strong>为用户维护单调 <code>tokenVersion</code> 或 <code>credentialsChangedAt</code>，改密事务成功时更新；每次验证 token 时比对服务端当前版本/签发时间，旧 token 即拒绝。若完全离线验证 JWT 且不查共享状态，就无法承诺“立即”失效；缓存版本须有可靠失效和故障降级策略。</p>
+
+<h2 id="q-918">授权校验应该放在哪一层？</h2>
+
+<p><strong>解答：</strong>分层防御：网关层做粗粒度校验（是否登录、接口白名单、限流），业务服务层做细粒度校验（数据权限、资源归属、字段级），二者缺一不可——只在网关校验会因内部服务被直连或服务间调用而绕过，只在服务校验则浪费大量无效流量。实现上常用注解 + AOP（<code>@PreAuthorize</code>/Sa-Token <code>@SaCheckPermission</code>），Spring Security 则基于 Filter 链 + <code>SecurityContextHolder</code>。</p>
+
+<p><strong>追问：</strong>服务间内部调用（如 Feign）如何传递身份而不用重复登录？</p>
+
+<p><strong>追问解答：</strong>在入口验证用户凭证后，把最小必要身份/权限上下文通过受信服务间 token 或经签名的短期断言传播，并在下游重新验证受众、过期和调用方身份；trace ID 与用户身份分开。不能盲传浏览器原始 token 给所有下游，防止权限扩散，异步任务还需显式传递上下文。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

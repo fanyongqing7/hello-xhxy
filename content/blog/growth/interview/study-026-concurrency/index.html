@@ -1,0 +1,41 @@
+<!--
+title: CompletableFuture（completablefuture-intro）
+date: 2026-12-22
+summary: Future 有哪些经典方法？它有什么局限？
+tags: [Java, 并发]
+topic: concurrency
+-->
+
+<h2 id="q-239">Future 有哪些经典方法？它有什么局限？</h2>
+
+<p><strong>解答：</strong><code>Future&lt;V&gt;</code> 位于 <code>java.util.concurrent</code>，5 个经典抽象方法覆盖 4 类功能：取消任务（<code>cancel(boolean mayInterruptIfRunning)</code>）、判断是否被取消（<code>isCancelled()</code>）、判断是否执行完成（<code>isDone()</code>）、获取结果（<code>get()</code> 与带超时的 <code>get(long, TimeUnit)</code>，后者超时抛 <code>TimeoutException</code>）；JDK 19 起新增 <code>resultNow()</code>、<code>exceptionNow()</code>、<code>state()</code> 三个默认查询方法。局限是<strong>不支持异步任务的编排组合</strong>，且 <code>get()</code> 是阻塞调用——<code>isDone()</code> 只能说明任务以正常完成、异常或取消中的某种状态结束，要拿结果或异常必须调 <code>get()</code>。Java 8 的 <code>CompletableFuture</code> 在保留 Future 能力的基础上提供了函数式编程与链式异步编排。</p>
+
+<p><strong>追问：</strong><code>cancel(true)</code> 和 <code>cancel(false)</code> 的区别？</p>
+
+<p><strong>追问解答：</strong>两者都尝试将未完成 Future 标记为取消，使 get 抛 CancellationException；true 还会尝试中断正在运行的任务，false 不主动中断。取消成功不等于任务已经停止，任务是否退出取决于它对中断的响应；已完成任务取消失败。应在任务中检查中断并及时清理资源。</p>
+
+<h2 id="q-240">CompletableFuture 有哪几种创建方式？runAsync 和 supplyAsync 怎么选？</h2>
+
+<p><strong>解答：</strong>一是用 <code>new</code> 关键字直接创建（相当于把它当 <code>Future</code> 用，可自行 <code>complete()</code>），二是用静态工厂方法 <code>runAsync(...)</code> 和 <code>supplyAsync(...)</code>。<code>runAsync</code> 接受 <code>Runnable</code>（无返回值），适合不关心结果的异步操作；<code>supplyAsync</code> 接受 <code>Supplier&lt;U&gt;</code>（有返回值，U 是结果类型），适合关心返回值。两者都有<strong>带 Executor 的重载</strong>且推荐使用，否则会落到全局共享的 <code>ForkJoinPool.commonPool()</code>。示例：<code>runAsync(() -&gt; System.out.println(&quot;hello!&quot;))</code> 用 <code>get()</code> 得到 null，<code>supplyAsync(() -&gt; &quot;hello!&quot;)</code> 用 <code>get()</code> 得到 <code>&quot;hello!&quot;</code>。</p>
+
+<p><strong>追问：</strong><code>new CompletableFuture</code> 手动创建时怎么让等待者拿到结果？</p>
+
+<p><strong>追问解答：</strong>生产者在结果可用时调用 complete(value)，失败时调用 completeExceptionally(cause)，等待者 get/join 及依赖阶段随之完成。complete 只允许第一个成功完成的结果生效，后续通常返回 false；务必覆盖超时、异常和取消路径，避免等待者永久挂起。</p>
+
+<h2 id="q-241">thenApply、thenCompose、thenCombine、allOf/anyOf 分别用在哪？</h2>
+
+<p><strong>解答：</strong><code>thenApply</code> 消费上一阶段的<strong>结果</strong>并返回新结果（同步转换，若返回的是 CompletionStage 会嵌套）；<code>thenCompose</code> 用于<strong>按顺序链接两个 CompletableFuture</strong>，把前一个任务的返回结果作为下一个任务的输入、形成依赖链，适合「task2 必须在 task1 完成后才开始且依赖其结果」的场景，并且能扁平化嵌套；<code>thenCombine</code> 用于<strong>合并两个相互独立的异步任务的结果</strong>；<code>allOf</code> 等待多个阶段<strong>全部完成</strong>（注意它只组合已有阶段的完成状态，不负责启动任务，是否并行取决于任务创建方式和执行器），<code>anyOf</code> 则是任一完成即可继续。异常处理另有 <code>handle</code>/<code>whenComplete</code>/<code>exceptionally</code>。</p>
+
+<p><strong>追问：</strong><code>thenApply</code> 里返回 CompletableFuture 会得到什么类型？</p>
+
+<p><strong>追问解答：</strong>thenApply 只对返回值做映射；如果函数返回 CompletableFuture&lt;U&gt;，结果类型是 CompletableFuture&lt;CompletableFuture&lt;U&gt;&gt;，外层完成不表示内层已完成。需要把异步阶段扁平化时用 thenCompose；并行独立任务再汇合则用 thenCombine/allOf，并明确异常传播和执行器选择。</p>
+
+<h2 id="q-242">CompletableFuture 使用上有哪些必须遵守的建议？</h2>
+
+<p><strong>解答：</strong>① <strong>使用自定义线程池</strong>：不显式传 <code>Executor</code> 的异步方法通常用全局共享的 <code>ForkJoinPool.commonPool()</code>（子类可重写 <code>defaultExecutor()</code> 改变默认执行器），大量提交会造成资源竞争和线程饥饿；自定义线程池带来隔离性、资源控制和更好的异常处理，是推荐写法。② <strong>尽量避免 <code>get()</code></strong>：它是阻塞的，必须用时一定要加超时（<code>get(5, TimeUnit.SECONDS)</code>），超时后可以取消、重试或记录日志。③ <strong>正确异常处理</strong>：<code>whenComplete</code> 正常/异常都执行但保留原结果或异常（适合观察记录）、<code>exceptionally</code> 只在异常时执行并用返回值恢复为正常结果、<code>handle</code> 两者都执行并生成新结果；<code>allOf</code> 中任一阶段异常，返回的 future 也会异常完成，仍需分别检查各阶段才能取得每个任务的结果。④ <strong>合理组合</strong>：按业务用 <code>thenCompose</code>/<code>thenCombine</code>/<code>acceptEither</code>/<code>allOf</code>/<code>anyOf</code>，复杂编排可参考 asyncTool 这类框架。</p>
+
+<p><strong>追问：</strong><code>whenComplete</code> 为什么不适合用来兜底异常？</p>
+
+<p><strong>追问解答：</strong>whenComplete 主要做观察、日志或清理，返回的新阶段保留原结果或原异常；回调本身抛异常还可能改变结果。需要把异常恢复成默认值用 exceptionally，或用 handle 同时处理成功与失败。日志不能吞掉异常；恢复前应判定错误是否可降级。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>
