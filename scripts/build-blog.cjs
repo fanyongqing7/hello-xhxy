@@ -1,0 +1,465 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { resourceHref, copyResources } = require("./content.cjs");
+
+// 站点固定部署在 GitHub Pages 的项目路径下；RSS、sitemap 和 canonical 需要绝对地址。
+const SITE = "https://fanyongqing7.github.io/hello-xhxy/";
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const SLUG_PATTERN = /^[a-z][a-z\d-]*$/;
+const FIELDS = ["title", "date", "summary", "tags", "category", "draft"];
+
+const escape = value => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const displayDate = date => {
+  const [year, month, day] = date.split("-");
+  return year + "年" + Number(month) + "月" + Number(day) + "日";
+};
+// RSS 的 pubDate 使用北京时间零点，保证同一篇内容的输出稳定可复现。
+const rssDate = date => new Date(date + "T00:00:00+08:00").toUTCString();
+
+// 标签以逗号分隔，兼容中英文逗号和方括号写法；竖线是列表数据的内部分隔符，不允许出现。
+function parseTags(value, file) {
+  const raw = String(value || "").trim();
+  if (!raw) return [];
+  const tags = raw.replace(/^\[|\]$/g, "").split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
+  const seen = new Set();
+  for (const tag of tags) {
+    if (tag.length > 24) throw new Error("标签过长（" + file + "）：" + tag);
+    if (/[|#<>]/.test(tag)) throw new Error("标签包含非法字符（" + file + "）：" + tag);
+    if (seen.has(tag)) throw new Error("标签重复（" + file + "）：" + tag);
+    seen.add(tag);
+  }
+  return tags;
+}
+
+// 解析并校验 front-matter；正文原样保留给 Markdown 渲染器。
+function parsePost(source, file) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n?/.exec(source);
+  if (!match) throw new Error("文章缺少 front-matter：" + file);
+  const fields = Object.create(null);
+  for (const line of match[1].split(/\r?\n/)) {
+    const item = /^([a-z]+):[ \t]*(.*)$/.exec(line);
+    if (!item) throw new Error("front-matter 格式错误（" + file + "）：" + line);
+    const [, key, value] = item;
+    if (!FIELDS.includes(key)) throw new Error("front-matter 未知字段 " + key + "（" + file + "）");
+    if (key in fields) throw new Error("front-matter 字段重复 " + key + "（" + file + "）");
+    fields[key] = value.trim();
+  }
+  const title = fields.title;
+  if (!title) throw new Error("front-matter 缺少 title：" + file);
+  const date = fields.date || "";
+  if (!DATE_PATTERN.test(date)) throw new Error("front-matter date 必须是 YYYY-MM-DD（" + file + "）");
+  // 回读 ISO 日期，拒绝 2026-02-30 这类格式正确但不存在的日期。
+  const stamp = Date.parse(date + "T00:00:00Z");
+  if (Number.isNaN(stamp) || new Date(stamp).toISOString().slice(0, 10) !== date) throw new Error("front-matter date 不是有效日期（" + file + "）：" + date);
+  const category = fields.category;
+  if (!category) throw new Error("front-matter 缺少 category：" + file);
+  const draft = fields.draft === undefined ? "false" : fields.draft;
+  if (draft !== "true" && draft !== "false") throw new Error("front-matter draft 只能是 true 或 false（" + file + "）");
+  return {
+    meta: { title, date, summary: fields.summary || "", tags: parseTags(fields.tags, file), category, draft: draft === "true" },
+    body: source.slice(match[0].length)
+  };
+}
+
+function readCategories(file) {
+  if (!fs.existsSync(file)) throw new Error("缺少博客分类清单：" + file);
+  const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(data) || !data.length) throw new Error("博客分类清单为空：" + file);
+  const seen = new Set();
+  return data.map(item => {
+    if (!item || typeof item !== "object") throw new Error("分类格式错误：" + file);
+    if (typeof item.id !== "string" || !SLUG_PATTERN.test(item.id)) throw new Error("分类 id 非法：" + String(item.id));
+    if (seen.has(item.id)) throw new Error("分类 id 重复：" + item.id);
+    seen.add(item.id);
+    if (typeof item.name !== "string" || !item.name.trim()) throw new Error("分类缺少名称：" + item.id);
+    if (typeof item.description !== "string" || !item.description.trim()) throw new Error("分类缺少说明：" + item.id);
+    const chapters = item.chapters === undefined ? [] : item.chapters;
+    if (!Array.isArray(chapters)) throw new Error("分类 chapters 必须是数组：" + item.id);
+    return { id: item.id, name: item.name.trim(), english: (item.english || item.name).trim(), description: item.description.trim(), chapters };
+  });
+}
+
+// 只读取 content/blog 下的文章目录；categories.json 和系统元数据不参与扫描。
+function readPosts(blogDir, categories) {
+  const ids = new Set(categories.map(category => category.id));
+  const posts = [];
+  for (const entry of fs.readdirSync(blogDir).sort()) {
+    if (entry === "categories.json" || entry === ".DS_Store") continue;
+    const directory = path.join(blogDir, entry);
+    const stat = fs.lstatSync(directory);
+    if (stat.isSymbolicLink()) throw new Error("博客文章目录不允许符号链接：" + entry);
+    if (!stat.isDirectory()) throw new Error("content/blog 下只允许文章目录和 categories.json：" + entry);
+    if (!SLUG_PATTERN.test(entry)) throw new Error("文章目录名只允许小写字母、数字和连字符：" + entry);
+    const source = path.join(directory, "index.md");
+    if (!fs.existsSync(source)) throw new Error("文章缺少 index.md：" + entry);
+    const { meta, body } = parsePost(fs.readFileSync(source, "utf8"), "content/blog/" + entry + "/index.md");
+    if (!ids.has(meta.category)) throw new Error("文章分类不存在（" + entry + "）：" + meta.category);
+    posts.push({ slug: entry, file: "blog/" + entry + "/index.md", ...meta, body });
+  }
+  // 新一代在前；同一天按 slug 保证稳定顺序。
+  posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+  return posts;
+}
+
+async function createMarkdown(contentDir, getArticle) {
+  const { Marked, Renderer } = await import(pathToFileURL(require.resolve("marked")).href);
+  return new Marked({ renderer: {
+    // 文章附件改写到公共资源目录；站内页面、外链和锚点保持原样。
+    link(token) {
+      let href = token.href;
+      try { href = resourceHref(contentDir, getArticle(), href); } catch { /* 非附件链接维持 Markdown 原值 */ }
+      return Renderer.prototype.link.call(this, { ...token, href });
+    },
+    // 图片必须真实存在且位于文章目录内，缺失或越界时让构建失败。
+    image(token) {
+      return Renderer.prototype.image.call(this, { ...token, href: resourceHref(contentDir, getArticle(), token.href) });
+    },
+    html({ text }) { return /^\s*<!--[\s\S]*-->\s*$/.test(text) ? "" : escape(text); }
+  } });
+}
+
+// 给已渲染的正文补充二、三级标题锚点，返回正文与目录。保留模板中的 ID，避免目录误指向菜单等控件。
+function attachHeadingIds(html, reservedIds) {
+  // 每篇文章独立去重，前一篇的同名标题不会改变下一篇的链接。
+  const toc = [];
+  const used = new Set(reservedIds);
+  // 代码块内部的尖括号已转义，只处理真正的标题标签。
+  const output = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (match, level, inner) => {
+    // 目录只保留可读文字，锚点按原有规则规范化大小写、全角字符和空白。
+    const text = inner.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    const base = text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s+/g, "-") || "section";
+    // 和模板或上文重名时递增数字后缀，直到找到本页未使用的 ID。
+    let id = base, suffix = 2;
+    while (used.has(id)) id = base + "-" + suffix++;
+    // 同时更新目录与正文，保证点击目录时只定位到该标题。
+    used.add(id);
+    toc.push({ level: Number(level), text, id });
+    return "<h" + level + ' id="' + escape(id) + '">' + inner + "</h" + level + ">";
+  });
+  return { html: output, toc };
+}
+
+// 中文按 400 字/分钟、英文按 200 词/分钟估算，至少显示 1 分钟。
+function readingMinutes(body) {
+  const cjk = (body.match(/[\u3400-\u9fff]/g) || []).length;
+  const words = (body.replace(/[\u3400-\u9fff]/g, " ").match(/[A-Za-z0-9][A-Za-z0-9_-]*/g) || []).length;
+  return Math.max(1, Math.round(cjk / 400 + words / 200));
+}
+
+function tagCounts(posts) {
+  const counts = new Map();
+  for (const post of posts) for (const tag of post.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh"));
+}
+
+// 依据当前页面层级生成侧栏导航。显式写出 index.html，直接从磁盘打开时也能进入目标页。
+function navItems(root, active) {
+  // 分类导航定位到首页已有的分类目录，不额外生成汇总页。
+  const links = [
+    ["home", "index.html", "首页"], ["blog", "blog/index.html", "全部文章"],
+    ["category", "index.html#categories", "文章分类"], ["tags", "blog/tags.html", "标签"],
+    ["guide", "java-guide/index.html", "知识库"], ["rss", "feed.xml", "订阅 RSS"]
+  ];
+  // 图标与导航使用同一组固定键，当前栏目额外提供读屏可识别的选中状态。
+  return links.map(([key, href, label]) =>
+    `<a href="${root + href}"${key === active ? ' aria-current="page"' : ""}><svg aria-hidden="true"><use href="#i-${key}"/></svg>${label}</a>`
+  ).join("");
+}
+
+// 生成首页、文章页、分类页、标签页、RSS 和 sitemap；Markdown 提供文章收录信息。
+async function buildBlog(root = path.resolve(__dirname, ".."), guide = null, directory = path.join(root, "dist")) {
+  const blogDir = path.join(root, "content", "blog");
+  // 保留纯静态站点夹具（没有博客内容），但正式仓库必须有博客或静态首页兜底。
+  if (!fs.existsSync(blogDir)) {
+    if (!fs.existsSync(path.join(root, "src", "index.html"))) throw new Error("缺少 content/blog，且没有静态首页 src/index.html");
+    console.log("Skipped blog: content/blog 不存在");
+    return null;
+  }
+  const contentDir = path.join(root, "content");
+  const categories = readCategories(path.join(blogDir, "categories.json"));
+  const allPosts = readPosts(blogDir, categories);
+  const published = allPosts.filter(post => !post.draft);
+  const chapters = Array.isArray(guide && guide.pages) ? guide.pages : [];
+  // 章节只归属一个分类，保证分类页不重复收录同一章，也避免分类入口互相覆盖。
+  const owners = new Map();
+  if (chapters.length) for (const category of categories) for (const index of category.chapters) {
+    if (!Number.isInteger(index) || index < 1 || index > chapters.length) throw new Error("分类 " + category.id + " 引用了不存在的知识库章节：" + index);
+    if (owners.has(index)) throw new Error("知识库章节 " + index + " 同时属于分类 " + owners.get(index) + " 和 " + category.id);
+    owners.set(index, category.id);
+  }
+  // 仅从本站模板读取固定 ID，新增菜单项或图标后无需手工维护保留名称。
+  const template = fs.readFileSync(path.join(__dirname, "blog-template.html"), "utf8");
+  const reservedIds = Array.from(template.matchAll(/\sid="([^"]+)"/g), match => match[1]);
+  // 逐篇切换资源上下文：正文图片和附件按文章目录解析，并复制到公共资源目录。
+  let article = null;
+  const markdown = await createMarkdown(contentDir, () => article);
+  for (const post of published) {
+    article = post.file;
+    // 渲染正文后分配可用锚点，连同目录和预估时长保存在当前文章中。
+    const rendered = attachHeadingIds(markdown.parse(post.body), reservedIds);
+    post.html = rendered.html;
+    post.toc = rendered.toc;
+    post.minutes = readingMinutes(post.body);
+  }
+  article = null;
+  if (published.length) copyResources(contentDir, published.map(post => ({ file: post.file })), directory);
+
+  const page = data => template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
+    if (!Object.hasOwn(data, key)) throw new Error("模板变量缺失：" + key);
+    return data[key];
+  });
+  // 封面与正文由各页面分别生成，只有首页使用全屏高度。菜单统计只计入已发布的文章。
+  const pageData = (rootPath, active, { title, description, canonical, ogType = "website", cover, body, extraHead = "" }) => ({
+    pageTitle: escape(title), description: escape(description), canonical, ogType,
+    cover, coverClass: active === "home" ? "cover-home" : "cover-inner",
+    stats: published.length + " 篇文章 · " + categories.length + " 个分类" + (guide ? " · " + guide.count + " 个问答" : ""),
+    root: rootPath, nav: navItems(rootPath, active), body, extraHead, year: String(new Date().getFullYear())
+  });
+
+  const categoryById = new Map(categories.map(category => [category.id, category]));
+  const chapterCountOf = category => category.chapters.filter(index => chapters[index - 1]).length;
+  // 只有归档和分类页输出具体文章，两者的正文、分类和标签链接均相对于 blog 目录。
+  const postRows = items => items.map(post => {
+    // 每篇文章的标题与“阅读全文”共用地址，搜索数据继续包含标题、可选摘要和全部标签。
+    const href = "./" + post.slug + ".html";
+    const search = [post.title, post.summary, ...post.tags].join(" ");
+    // 元数据可能包含引号和特殊字符，标签分别按 URL 参数和可见文本的规则编码。
+    const tags = post.tags.map(tag => `<a href="./index.html?tag=${encodeURIComponent(tag)}">${escape(tag)}</a>`).join(" / ");
+    // 没有标签或摘要时省略对应部分，避免留下空图标或将 Markdown 维护注释当作摘要。
+    return `<li class="post-row" data-post-row data-tags="${escape(post.tags.join("|"))}" data-search="${escape(search)}">
+      <h2 class="post-title"><a href="${href}">${escape(post.title)}</a></h2>
+      <div class="post-meta">
+        <time datetime="${post.date}"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 ${post.date}</time>
+        <a href="./category-${post.category}.html"><svg aria-hidden="true"><use href="#i-category"/></svg>${escape(categoryById.get(post.category).name)}</a>
+        ${tags ? '<span><svg aria-hidden="true"><use href="#i-tags"/></svg>' + tags + '</span>' : ""}
+      </div>
+      ${post.summary ? '<p class="post-summary">摘要：' + escape(post.summary) + '</p>' : ""}
+      <a class="read-more" href="${href}" aria-label="阅读全文：${escape(post.title)}">阅读全文 »</a>
+    </li>`;
+  }).join("\n");
+  const tagChips = tags => '<a class="tag-chip" data-tag="" href="./index.html">全部</a>' + tags.map(([tag, count]) => '<a class="tag-chip" data-tag="' + escape(tag) + '" href="?tag=' + encodeURIComponent(tag) + '">' + escape(tag) + '<span class="tag-count">' + count + "</span></a>").join("");
+
+  // 首页只展示主题目录和汇总入口，不将单篇文章的标题、摘要或链接写入首页 HTML。
+  const renderHome = () => {
+    // 与菜单共用同一个分类锚点，让键盘和禁用脚本的读者也能直接跳过封面。
+    const cover = `
+      <h1>Hello xhxy</h1>
+      <p>把问题想清楚，把答案写下来。</p>
+      <a class="scroll-down" href="#categories" aria-label="浏览文章分类">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </a>`;
+    // 按清单顺序展示全部分类，插画由稳定的分类 ID 选择，调整顺序不会错配。
+    const directory = categories.map(category => {
+      // 只统计公开文章和已生成的章节，纯知识库分类也有可阅读的内容。
+      const count = published.filter(post => post.category === category.id).length;
+      const chapterCount = chapterCountOf(category);
+      // 跳过数量为零的项目；两种内容都没有时保留分类入口并明确提示。
+      const totals = [];
+      if (count) totals.push(count + " 篇文章");
+      if (chapterCount) totals.push(chapterCount + " 个章节");
+      // 整个分类只使用一个原生链接，分类名与说明按普通文本转义。
+      return `<a class="category-card" data-category="${category.id}" href="./blog/category-${category.id}.html">
+        <h3>${escape(category.name)}</h3>
+        <span class="category-count">${totals.join(" · ") || "待更新"}</span>
+        <p>${escape(category.description)}</p>
+      </a>`;
+    }).join("");
+    // 归档链接放在目录标题旁，知识库入口汇总所有章节，包括未归入分类的附录。
+    const body = `
+<section id="categories" aria-labelledby="category-title">
+  <div class="category-heading">
+    <h2 id="category-title">文章分类</h2>
+    <a class="all-posts" href="./blog/index.html">全部文章（${published.length}） →</a>
+  </div>
+  <div class="category-grid">${directory}</div>
+</section>
+<a class="knowledge-card" href="./java-guide/index.html">
+  <svg aria-hidden="true"><use href="#i-guide"/></svg>JavaGuide 问答花园
+  <span>${guide ? guide.count + " 个问题 · " + guide.chapters + " 个章节" : "进入知识库"} →</span>
+</a>`;
+    // 保留原首页地址和供搜索引擎使用的站点简介。
+    return page(pageData("./", "home", {
+      title: "Hello xhxy · 把问题写清楚",
+      description: "随笔、笔记与 JavaGuide 问答库。记录 Java、系统设计、AI 工程和日常思考。",
+      canonical: SITE,
+      cover, body
+    }));
+  };
+
+  // 归档页完整输出所有文章，脚本只对已有内容做关键词和标签过滤。
+  const renderArchive = () => {
+    // 标签统计和搜索结果共用发布集合，初次渲染时给出未筛选的总数。
+    const tags = tagCounts(published);
+    const body = `
+<div class="archive-tools">
+  <label class="search"><span class="sr-only">搜索文章</span><input type="search" data-blog-search placeholder="搜索标题、摘要或标签…" autocomplete="off"><kbd>/</kbd></label>
+  <div class="tag-filter" role="group" aria-label="按标签筛选">${tagChips(tags)}</div>
+  <p class="result-count" data-count role="status">共 ${published.length} 篇</p>
+</div>
+<ol class="post-list" data-post-list>${postRows(published)}</ol>
+<p class="empty" data-empty${published.length ? " hidden" : ""}>没有匹配的文章。</p>`;
+    // 筛选控件放在封面下方，避免窄屏上的多个标签挤占标题区域。
+    return page(pageData("../", "blog", {
+      title: "文章 · Hello xhxy",
+      description: "全部博客文章，共 " + published.length + " 篇。",
+      canonical: SITE + "blog/",
+      cover: "<h1>全部文章</h1>",
+      body
+    }));
+  };
+
+  // 标签目录按收录数排序，链接到带参数的归档，未发布文章不参与计数。
+  const renderTags = () => {
+    // 同一个标签分别用于链接和显示文本，保持 URL 编码和 HTML 转义相互独立。
+    const tags = tagCounts(published);
+    const links = tags.map(([tag, count]) =>
+      '<li><a href="./index.html?tag=' + encodeURIComponent(tag) + '"><span>' + escape(tag) + '</span><span class="tag-count">' + count + "</span></a></li>"
+    ).join("");
+    // 没有标签时使用明确的空状态，避免显示没有内容的列表。
+    return page(pageData("../", "tags", {
+      title: "标签 · Hello xhxy",
+      description: "按标签浏览全部博客文章。",
+      canonical: SITE + "blog/tags.html",
+      cover: `<h1>标签</h1><p>${tags.length} 个标签 · ${published.length} 篇文章</p>`,
+      body: links ? '<ul class="tag-list">' + links + '</ul>' : '<p class="empty">还没有标签。</p>'
+    }));
+  };
+
+  // 分类页同时收录对应的博文和知识库章节，允许任一集合为空。
+  const renderCategory = category => {
+    // 根据已校验的分类 ID 过滤，章节从 1 开始编号，数组从 0 开始。
+    const posts = published.filter(post => post.category === category.id);
+    const chapterCards = category.chapters
+      // 将章节编号转换为知识库记录，独立构建博客时可能没有对应记录。
+      .map(index => ({ index, chapter: chapters[index - 1] }))
+      // 只输出已生成章节的链接，避免产生失效地址。
+      .filter(item => item.chapter)
+      // 资料章节没有问答题数，改为提示资料用途。
+      .map(({ index, chapter }) => '<a class="chapter-card" href="../java-guide/' + chapter.file + '"><span class="chapter-index">CHAPTER / ' + String(index).padStart(2, "0") + '</span><h3>' + escape(chapter.title) + '</h3><p>' + (chapter.count ? chapter.count + " 个问题 · 答案默认收起" : "参考链接与资料边界") + "</p></a>");
+    // 仅有章节时直接从章节开始，两个集合都为空时才提示没有文章。
+    const body = `
+${posts.length ? '<ol class="post-list" aria-label="博客文章">' + postRows(posts) + "</ol>" : ""}
+${chapterCards.length ? '<section class="section"><h2>知识库章节</h2><div class="chapter-list">' + chapterCards.join("") + "</div></section>" : ""}
+${!posts.length && !chapterCards.length ? '<p class="empty">这个分类还没有文章。</p>' : ""}
+<nav class="category-nav" aria-label="分类导航">
+  <a href="../index.html#categories">← 文章分类</a>
+  <a class="all-posts" href="./index.html">全部文章 →</a>
+</nav>`;
+    // 分类说明与标题一起进入内页封面，供读者确认当前主题。
+    return page(pageData("../", "category", {
+      title: category.name + " · Hello xhxy",
+      description: category.description,
+      canonical: SITE + "blog/category-" + category.id + ".html",
+      cover: `<h1>${escape(category.name)}</h1><p>${escape(category.description)}</p>`,
+      body
+    }));
+  };
+
+  // Markdown 文章使用短封面显示标题和来源，正文仍保留目录锚点及相邻文章导航。
+  const renderPost = post => {
+    // 前后文章以全部已发布文章的时间顺序为准，边界处返回归档。
+    const index = published.indexOf(post);
+    const newer = published[index - 1];
+    const older = published[index + 1];
+    const category = categoryById.get(post.category);
+    // 目录标题已由 Markdown 渲染并剥离标记，链接指向正文中去重后的标题 ID。
+    const toc = post.toc.length ? '<aside class="toc" aria-label="本页目录"><p class="toc-label">本页目录</p>' + post.toc.map(item =>
+      '<a class="toc-' + item.level + '" href="#' + escape(item.id) + '">' + item.text + "</a>").join("") + '<a class="toc-top" href="#top">回到顶部 ↑</a></aside>' : "";
+    // 仅有标签时显示可跳往归档的标签行。
+    const tags = post.tags.map(tag => '<a class="tag" href="./index.html?tag=' + encodeURIComponent(tag) + '">' + escape(tag) + "</a>").join("");
+    const cover = `
+      <h1>${escape(post.title)}</h1>
+      <p class="post-info"><time datetime="${post.date}">${displayDate(post.date)}</time> · 约 ${post.minutes} 分钟 · <a href="./category-${post.category}.html">${escape(category.name)}</a></p>
+      ${tags ? '<div class="post-tags">' + tags + '</div>' : ""}`;
+    // 阻止文章标题或摘要中的尖括号提前闭合结构化数据脚本。
+    const extraHead = '<meta property="article:published_time" content="' + post.date + '">\n<script type="application/ld+json">' + JSON.stringify({ "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, datePublished: post.date, url: SITE + "blog/" + post.slug + ".html", description: post.summary }).replace(/</g, "\\u003c") + "</script>";
+    // 阅读栏只承载正文和前后翻页，标题较长时让封面自行增高。
+    const body = `
+<div class="post-layout">
+  <article class="post">
+    <div class="post-body">${post.html}</div>
+    <nav class="post-pager" aria-label="前后文章">
+      <a class="pager-newer" href="${newer ? "./" + newer.slug + ".html" : "./index.html"}"><span>更新</span>${newer ? escape(newer.title) : "回到文章列表"}</a>
+      <a class="pager-older" href="${older ? "./" + older.slug + ".html" : "./index.html"}"><span>更早</span>${older ? escape(older.title) : "回到文章列表"}</a>
+    </nav>
+  </article>
+  ${toc}
+</div>`;
+    // 摘要为可选字段，未设置时使用文章标题填充页面描述。
+    return page(pageData("../", "blog", {
+      title: post.title + " · Hello xhxy",
+      description: post.summary || post.title,
+      canonical: SITE + "blog/" + post.slug + ".html",
+      ogType: "article",
+      cover, body, extraHead
+    }));
+  };
+
+  const renderFeed = () => {
+    const items = published.slice(0, 20).map(post => `    <item>
+      <title>${escape(post.title)}</title>
+      <link>${escape(SITE + "blog/" + post.slug + ".html")}</link>
+      <guid isPermaLink="true">${escape(SITE + "blog/" + post.slug + ".html")}</guid>
+      <pubDate>${rssDate(post.date)}</pubDate>
+      <description>${escape(post.summary)}</description>
+${post.tags.map(tag => "      <category>" + escape(tag) + "</category>\n").join("")}    </item>`).join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Hello xhxy</title>
+    <link>${SITE}</link>
+    <description>随笔、笔记与 JavaGuide 问答库。</description>
+    <language>zh-CN</language>
+    <atom:link href="${SITE}feed.xml" rel="self" type="application/rss+xml"/>
+${published.length ? "    <lastBuildDate>" + rssDate(published[0].date) + "</lastBuildDate>\n" : ""}${items}
+  </channel>
+</rss>
+`;
+  };
+
+  const renderSitemap = () => {
+    const urls = [
+      { loc: SITE, lastmod: published[0] ? published[0].date : "", priority: "1.0" },
+      { loc: SITE + "blog/", lastmod: published[0] ? published[0].date : "", priority: "0.8" },
+      { loc: SITE + "blog/tags.html", priority: "0.5" },
+      ...categories.map(category => ({ loc: SITE + "blog/category-" + category.id + ".html", priority: "0.6" })),
+      ...published.map(post => ({ loc: SITE + "blog/" + post.slug + ".html", lastmod: post.date, priority: "0.8" })),
+      ...chapters.map(chapter => ({ loc: SITE + "java-guide/" + chapter.file, priority: "0.7" }))
+    ];
+    const body = urls.map(url => "  <url>\n    <loc>" + escape(url.loc) + "</loc>\n" + (url.lastmod ? "    <lastmod>" + url.lastmod + "</lastmod>\n" : "") + "    <priority>" + url.priority + "</priority>\n  </url>").join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${body}
+</urlset>
+`;
+  };
+
+  const files = new Map();
+  files.set("index.html", renderHome());
+  files.set(path.join("blog", "index.html"), renderArchive());
+  files.set(path.join("blog", "tags.html"), renderTags());
+  for (const category of categories) files.set(path.join("blog", "category-" + category.id + ".html"), renderCategory(category));
+  for (const post of published) {
+    const name = path.join("blog", post.slug + ".html");
+    const original = path.join(root, "src", name);
+    // 同名静态页面可保留原文排版，列表与 RSS 仍使用文章元数据。
+    const hasOriginal = fs.lstatSync(original, { throwIfNoEntry: false })?.isFile()
+      && fs.realpathSync(original) === path.join(fs.realpathSync(root), "src", name);
+    files.set(name, hasOriginal ? fs.readFileSync(original, "utf8") : renderPost(post));
+  }
+  files.set("feed.xml", renderFeed());
+  files.set("sitemap.xml", renderSitemap());
+  fs.mkdirSync(path.join(directory, "blog"), { recursive: true });
+  for (const [name, content] of files) {
+    const destination = path.join(directory, name);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination + ".tmp", content);
+    fs.renameSync(destination + ".tmp", destination);
+  }
+  console.log("Generated blog: home + " + published.length + " post pages + " + categories.length + " category pages + tags + feed + sitemap");
+  return { posts: published, categories, directory };
+}
+
+if (require.main === module) buildBlog().catch(error => { console.error("build-blog: " + error.message); process.exitCode = 1; });
+module.exports = { buildBlog, parsePost, readCategories };
