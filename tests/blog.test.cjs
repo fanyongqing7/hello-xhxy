@@ -210,11 +210,13 @@ test("构建博客首页、文章、分类、标签、RSS 与 sitemap", async ()
     assert(!fs.existsSync(path.join(out, "blog/post-b.html")));
     const home = read("index.html");
     assert.doesNotMatch(home, /第一篇|一篇测试文章|post-a\.html|草稿|post-b\.html|阅读全文|data-post-row/);
-    // 一级汇总只包含公开文章，两个二级分类都在首页提供独立链接。
+    // 菜单统计只包含公开文章，首页分类区的入口只展示名称，空专题也不附加数量或状态。
     assert.match(home, /1 篇文章 · 1 个一级分类 · 2 个二级分类/);
+    const directory = home.match(/<section id="categories"[\s\S]*?<\/main>/)[0];
+    assert.match(directory, /href="\.\/blog\/index\.html">全部文章 →<\/a>/);
+    assert.doesNotMatch(directory, /class="category-count"|<small>|待更新/);
     assert.match(home, /class="category-card"[^>]*data-category="java"/);
     assert.match(home, /class="category-title"[^>]*href="\.\/blog\/category-java\.html"/);
-    assert.match(home, /class="category-count">\s*1 篇文章/);
     assert.match(home, /class="category-item"[^>]*data-category="java-basics"[^>]*href="\.\/blog\/category-java-basics\.html"/);
     assert.match(home, /class="category-item"[^>]*data-category="jvm"[^>]*href="\.\/blog\/category-jvm\.html"/);
     // 即使当前专题为空，也可切换到同一一级主题下有文章的专题。

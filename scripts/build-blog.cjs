@@ -286,7 +286,7 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
     root: rootPath, nav: navItems(rootPath, active), body, extraHead, year: String(new Date().getFullYear())
   });
 
-  // 分类页和首页计数共用同一份公开文章索引。一次按归档顺序分发，同时保留零篇的预设分类。
+  // 分类页按归档顺序收录公开文章，同时保留零篇的预设分类。
   const allCategories = [...groups, ...categories];
   const categoryById = new Map(allCategories.map(category => [category.id, category]));
   const postsByCategory = new Map(allCategories.map(category => [category.id, []]));
@@ -299,7 +299,7 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
     // 只在面试列表内分组，不把文章再次计入原技术分类或归档。
     if (post.category === "interview") interviews.get(post.topic || "interview").push(post);
   }
-  // 首页与分类页区分本栏文章和可跳转的面试文章。二级入口缩短文案，留出标题换行空间。
+  // 分类详情页区分本栏文章和可跳转的面试文章，切换导航使用紧凑文案。
   const counts = (item, compact = false) => {
     const total = postsByCategory.get(item.id).length;
     let related = 0;
@@ -356,16 +356,14 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
       </a>`;
     // 两级入口全部使用普通链接，读者从首页就能直接打开任一专题，无需先展开菜单。
     const directory = groups.map(group => {
-      // 专题的面试数量只表示可跳转的文章，原分类仍可用来发布普通技术笔记。
+      // 首页专题只展示名称，普通文章和面试文章的数量留在对应分类页。
       const links = group.children.map(child => {
-        return `<a class="category-item" data-category="${child.id}" href="./blog/category-${child.id}.html">
-          <span>${escape(child.name)}</span><small>${counts(child, true)}</small></a>`;
+        return `<a class="category-item" data-category="${child.id}" href="./blog/category-${child.id}.html">${escape(child.name)}</a>`;
       }).join("");
       // 一级分类标题和各二级入口互相独立，避免嵌套链接影响键盘和触屏访问。
       return `<section class="category-card" data-category="${group.id}" id="group-${group.id}" aria-labelledby="title-${group.id}">
         <div class="category-intro">
           <h3 id="title-${group.id}"><a class="category-title" href="./blog/category-${group.id}.html">${escape(group.name)}</a></h3>
-          <span class="category-count">${counts(group)}</span>
         </div>
         <div class="category-items">${links}</div>
       </section>`;
@@ -375,7 +373,7 @@ async function buildBlog(root = path.resolve(__dirname, ".."), directory = path.
 <section id="categories" aria-labelledby="category-title">
   <div class="category-heading">
     <h2 id="category-title">文章分类</h2>
-    <a class="all-posts" href="./blog/index.html">全部文章（${published.length}） →</a>
+    <a class="all-posts" href="./blog/index.html">全部文章 →</a>
   </div>
   <div class="category-grid">${directory}</div>
 </section>`;

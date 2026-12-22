@@ -170,18 +170,17 @@ html:has(#site-menu:popover-open){overflow:hidden}
 .category-heading .all-posts{padding:6px 0;color:var(--accent);font-size:14px}
 .category-heading .all-posts:hover,.category-nav a:hover{text-decoration:underline;text-underline-offset:5px}
 
-/* 文章分类沿用手绘主题插画。每组左列标出主题和总数，右列按阅读顺序排列二级分类。 */
+/* 首页的手绘插画与一级分类名称垂直居中，右列按阅读顺序排列二级分类。 */
 .category-grid{border-top:1px solid var(--line)}
 .category-card{display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:24px;padding:21px 0;scroll-margin-top:14px}
 .category-card+.category-card{border-top:1px solid var(--line)}
 .category-intro{display:grid;grid-template-columns:82px 1fr;column-gap:16px;align-items:center}
-.category-intro h3{align-self:end;margin:0;font-size:19px;line-height:1.5}
-.category-title{display:inline-block;padding-top:5px}
+.category-intro h3{margin:0;font-size:19px;line-height:1.5}
+.category-title{display:inline-block;padding-block:5px}
 .category-title::after{content:"";display:inline-block;width:6px;height:6px;border-top:1.5px solid;border-right:1.5px solid;transform:translateY(-3px) rotate(45deg);margin-left:8px;color:var(--muted)}
-.category-count{align-self:start;margin-top:4px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 
 /* 八个主题共用现有插画图集。按标识取图，调整排序后图文关系不变。 */
-.category-intro::before{content:"";grid-row:1/3;width:100%;aspect-ratio:1;background:url("categories.webp") var(--art,100% 100%)/300% 300% no-repeat;transition:transform .22s}
+.category-intro::before{content:"";width:100%;aspect-ratio:1;background:url("categories.webp") var(--art,100% 100%)/300% 300% no-repeat;transition:transform .22s}
 .category-intro:is(:hover,:focus-within)::before{transform:translateY(-3px) rotate(3deg)}
 .category-card[data-category="java"]{--art:0 0}
 .category-card[data-category="frameworks"]{--art:100% 0}
@@ -191,15 +190,15 @@ html:has(#site-menu:popover-open){overflow:hidden}
 .category-card[data-category="ai"]{--art:0 100%}
 .category-card[data-category="tools"]{--art:50% 100%}
 
-/* 每个分类的整行都可点击。篇数紧随名称，窄屏长名称可以换行，数字不截断。 */
+/* 二级分类只显示名称，保留整个网格单元的点击区域和长名称换行空间。 */
 .category-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}
-.category-item{display:flex;align-items:baseline;gap:9px;padding:8px 10px;border-radius:6px;font-size:15px}
-.category-item small,.category-switch span{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
+.category-item{padding:8px 10px;border-radius:6px;font-size:15px}
 .category-item:is(:hover,:focus-visible),.category-switch a:hover{background:var(--soft);color:var(--accent)}
 
 /* 分类页直接切换全部与相邻专题。当前页用下划线和字重标记，避免只靠颜色辨认。 */
 .category-switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:15px 0;border-bottom:1px solid var(--line)}
 .category-switch a{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid transparent;padding:7px 9px;font-size:15px}
+.category-switch span{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
 .category-switch [aria-current]{color:var(--accent);font-weight:600;border-color:currentColor}
 .category-switch [aria-current] span{color:inherit}
 
@@ -343,16 +342,14 @@ html:has(.interview-topic){scroll-behavior:auto}
   .cover-inner h1{font-size:23px}
   .cover-inner p{font-size:14px}
   .post-meta{gap:4px 12px;font-size:12px}
-  /* 手机将插画、组名与总数放在同一行，专题两列显示并保留触屏点击高度。 */
+  /* 手机将插画与组名放在同一行，专题两列显示并保留触屏点击高度。 */
   .category-heading{margin-bottom:16px}
   .category-heading h2{font-size:22px}
   .category-card{grid-template-columns:1fr;gap:8px;padding:14px 0}
-  .category-intro{grid-template-columns:52px minmax(0,1fr) auto;gap:9px}
-  .category-intro::before{grid-row:1}
-  .category-intro h3,.category-count{align-self:center;margin:0}
+  .category-intro{grid-template-columns:52px minmax(0,1fr);gap:9px}
   .category-title{padding-block:8px}
   .category-items{gap:0 6px}
-  .category-item{min-height:44px;gap:6px;font-size:14px;padding:9px 4px}
+  .category-item{min-height:44px;font-size:14px;padding:9px 4px}
   .category-switch{gap:4px;padding-block:10px}
   .category-switch a{padding:7px;font-size:14px}
   .tag-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}

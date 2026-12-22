@@ -27,18 +27,19 @@ assert.ok(expectedPosts >= 12 + 241);
     assert.equal(await page.locator("#categories a.category-item").count(), 38);
     assert.equal(await page.locator('.category-card[data-category="ai"] [data-category="agent"]').count(), 1);
     assert.equal(await page.locator('.category-card[data-category="growth"] [data-category="interview"]').count(), 1);
-    // 公共导航和首页不再提供独立知识库入口，只有面试专题的技术分类也应标出可读篇数。
+    // 公共导航和首页不再提供独立知识库入口。
     assert.equal(await page.locator('.knowledge-card,.chapter-card,a[href*="java-guide/"]').count(), 0);
-    const counts = await page.locator("#categories .category-card .category-count").allInnerTexts();
-    assert.equal(counts.length, 8);
-    for (const count of counts) {
-      // 只检查一级分类的独立统计，避免二级链接上的数字掩盖一级统计缺失或把面试文章重复计入笔记。
-      assert.match(count, /^[1-9]\d*\s*篇(?:文章|面试)/);
-      assert.doesNotMatch(count, /个章节/);
+    // 按清单顺序核对首页入口原名，保留技术名称中的数字，避免将名称误判为文章或面试篇数。
+    const labels = ["全部文章 →"];
+    for (const group of require("../content/blog/categories.json")) {
+      // 每组先展示一级名称，紧接着列出该组的全部二级名称。
+      labels.push(group.name);
+      for (const child of group.children) labels.push(child.name);
     }
-    // 技术类首页入口要标明面试文章，数据库已有普通笔记，两者的数量需要分别展示。
-    assert.match(await page.locator('.category-card[data-category="java"] .category-count').innerText(), /面试/);
-    assert.match(await page.locator('.category-card[data-category="database"] .category-count').innerText(), /^[1-9]\d*\s*篇文章.*面试\s*[1-9]\d*/);
+    // 链接内只能出现入口名称，链接外也不能残留独立统计。整段比较忽略布局导致的空白和换行。
+    assert.deepEqual(await page.locator("#categories a").allInnerTexts(), labels);
+    const directory = await page.locator("#categories").innerText();
+    assert.equal(directory.replace(/\s+/g, ""), ("文章分类" + labels.join("")).replace(/\s+/g, ""));
     // 宽屏首页应有背景飘带，三张封面均须从本地成功加载，避免切换后出现空图。
     assert.equal(await page.locator(".page-ribbons").count(), 1);
     const scenes = page.locator(".cover-home .cover-scenes img");
