@@ -113,6 +113,57 @@
     });
   }
 
+  // 目录直接链接到正文锚点。脚本只负责窄屏收起与滚动时的章节提示。
+  const toc = document.querySelector(".toc");
+  if (toc) {
+    const wide = window.matchMedia("(min-width: 1210px)");
+    const nav = toc.querySelector("nav");
+    const links = Array.from(nav.querySelectorAll("a"));
+    // 正文和目录由同一组标题按顺序生成，缓存目标避免每次滚动都重新查找。
+    const headings = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    let active;
+    let frame;
+
+    // 以视口上方的阅读位置判定当前章节，长章节即使标题离开视口也继续高亮。
+    function trackHeading() {
+      frame = null;
+      // 从下向上找到最后一个已读到的标题，首节之前不预选目录项。
+      const index = headings.findLastIndex(heading => heading.getBoundingClientRect().top <= 80);
+      const next = links[index];
+      // 同一章节内的滚动不重复更新 DOM，也不干涉读者手动翻阅目录。
+      if (active === next) return;
+      active?.removeAttribute("aria-current");
+      active = next;
+      // 返回封面后清除之前的高亮。
+      if (!active) return;
+      active.setAttribute("aria-current", "location");
+      // 只移动侧栏自己的滚动条，不能让页面正文跟着第二次跳动。
+      if (wide.matches && toc.open) {
+        const row = active.getBoundingClientRect();
+        const box = nav.getBoundingClientRect();
+        // 链接滚出可视范围时将它放回目录中部，给相邻标题留出空间。
+        if (row.top < box.top || row.bottom > box.bottom) nav.scrollTop += row.top - box.top - box.height / 2;
+      }
+    }
+
+    // 合并连续滚动事件，每帧最多读取一次标题位置。
+    function scheduleHeading() {
+      if (!frame) frame = requestAnimationFrame(trackHeading);
+    }
+
+    // 初次加载及跨越断点时设置默认展开状态，同一宽度内保留用户的手动开合选择。
+    function fitToc() {
+      toc.open = wide.matches;
+      scheduleHeading();
+    }
+    fitToc();
+    wide.addEventListener("change", fitToc);
+    window.addEventListener("scroll", scheduleHeading, { passive: true });
+    window.addEventListener("resize", scheduleHeading);
+    // 图片加载后各节高度可能变化，重新校准从分享链接进入时的位置。
+    window.addEventListener("load", scheduleHeading);
+  }
+
   // 仅对完整归档启用筛选，首页分类目录和分类页内容由静态链接直接访问。
   const list = document.querySelector("[data-post-list]");
   if (!list) return;

@@ -1,12 +1,12 @@
 "use strict";
 
-// 一级主题独立于文档；增加主题与资源记录即可扩展所有首页方案。
+// 三种设计预览共用两组主题，主题只用于筛选，博客分类决定实际跳转地址。
 const guideSubjects = [
   { id: "java", name: "Java 与后端", english: "JAVA & BACKEND", symbol: "J", description: "从语言基础到分布式系统，建立完整的后端知识体系。", tags: ["Java", "JVM", "数据库", "系统设计"] },
   { id: "ai", name: "AI 与智能应用", english: "AI & INTELLIGENCE", symbol: "AI", description: "探索大模型、智能应用与 AI 编程，从现有入门内容开始。", tags: ["人工智能", "Agent", "RAG", "AI 编程"] }
 ];
 
-// href 相对站点根目录，也支持 HTTPS；问答直接打开独立章节页。
+// 入口相对站点根目录定位分类页，Java 基础和并发保留各自的搜索词，共用 Java 分类。
 const guideResources = [
   {
     "id": "java",
@@ -21,9 +21,8 @@ const guideResources = [
     ],
     "keywords": "集合 源码 异常 反射 序列化",
     "subjectId": "java",
-    "href": "java-guide/chapter-01.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-java.html",
+    "type": "博客分类"
   },
   {
     "id": "jvm",
@@ -38,9 +37,8 @@ const guideResources = [
     ],
     "keywords": "多线程 锁 ThreadLocal IO 内存 垃圾回收",
     "subjectId": "java",
-    "href": "java-guide/chapter-02.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-java.html",
+    "type": "博客分类"
   },
   {
     "id": "computer",
@@ -55,9 +53,8 @@ const guideResources = [
     ],
     "keywords": "进程 网络 Linux UDP DNS HTTPS",
     "subjectId": "java",
-    "href": "java-guide/chapter-03.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-os-network.html",
+    "type": "博客分类"
   },
   {
     "id": "algorithm",
@@ -72,9 +69,8 @@ const guideResources = [
     ],
     "keywords": "算法 排序 二叉树 链表 图搜索 动态规划",
     "subjectId": "java",
-    "href": "java-guide/chapter-04.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-algorithms.html",
+    "type": "博客分类"
   },
   {
     "id": "database",
@@ -89,9 +85,8 @@ const guideResources = [
     ],
     "keywords": "数据库 MongoDB Elasticsearch 缓存 索引 SQL 事务",
     "subjectId": "java",
-    "href": "java-guide/chapter-05.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-database.html",
+    "type": "博客分类"
   },
   {
     "id": "architecture",
@@ -106,9 +101,8 @@ const guideResources = [
     ],
     "keywords": "框架 Spring Boot MyBatis 认证 鉴权 架构",
     "subjectId": "java",
-    "href": "java-guide/chapter-06.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-system-design.html",
+    "type": "博客分类"
   },
   {
     "id": "distributed",
@@ -123,9 +117,8 @@ const guideResources = [
     ],
     "keywords": "一致性 微服务 RPC Kafka MQ 性能 容灾 负载均衡",
     "subjectId": "java",
-    "href": "java-guide/chapter-07.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-distributed.html",
+    "type": "博客分类"
   },
   {
     "id": "ai",
@@ -140,9 +133,8 @@ const guideResources = [
     ],
     "keywords": "人工智能 大模型 LLM 提示词 编程",
     "subjectId": "ai",
-    "href": "java-guide/chapter-08.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-ai.html",
+    "type": "博客分类"
   },
   {
     "id": "career",
@@ -157,9 +149,8 @@ const guideResources = [
     ],
     "keywords": "简历 求职 项目 Maven Docker 工具",
     "subjectId": "java",
-    "href": "java-guide/chapter-09.html",
-    "source": "JavaGuide",
-    "type": "章节"
+    "href": "blog/category-tools-career.html",
+    "type": "博客分类"
   }
 ];
 

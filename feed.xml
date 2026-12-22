@@ -3,130 +3,189 @@
   <channel>
     <title>Hello xhxy</title>
     <link>https://fanyongqing7.github.io/hello-xhxy/</link>
-    <description>随笔、笔记与 JavaGuide 问答库。</description>
+    <description>个人学习博客。</description>
     <language>zh-CN</language>
     <atom:link href="https://fanyongqing7.github.io/hello-xhxy/feed.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Thu, 12 Nov 2026 16:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 16:00:00 GMT</lastBuildDate>
     <item>
-      <title>三面P10拍桌子问：知识库文档会过期，你怎么让 Agent 只用&quot;当前有效&quot;的知识？我从入库到失效下线五个环节一口气讲完后，他放下了手</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/agent-knowledge-lifecycle.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/agent-knowledge-lifecycle.html</guid>
-      <pubDate>Thu, 12 Nov 2026 16:00:00 GMT</pubDate>
-      <description>航司把免费托运行李额度从 20 公斤下调到 15 公斤，旧票该按哪一版政策算？从这个例子看知识库如何记录有效期、同步变更、按业务时间检索，以及如何纠正过期引用。</description>
-      <category>Agent</category>
-      <category>RAG</category>
-      <category>知识库治理</category>
-      <category>面试</category>
+      <title>JavaGuide 面试知识体系（提问 + 解答版）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-000-overview.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-000-overview.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>从 Java 基础到 AI 应用开发，按九个方向查阅面试问答、追问解答与跨章节场景题。</description>
+      <category>学习路线</category>
+      <category>面试准备</category>
     </item>
     <item>
-      <title>阿里面试：RAG中 RR 原理是什么？为什么它能解决ES稀疏检索和Milvus向量检索分数  的融合难题？</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/rag-rrf-four-questions.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/rag-rrf-four-questions.html</guid>
-      <pubDate>Sat, 07 Nov 2026 16:00:00 GMT</pubDate>
-      <description>ES 的关键词得分和 Milvus 的向量相似度能直接相加吗？用两段文档手算一遍倒数排名融合，看看平滑常数如何影响名次差距，以及何时需要按查询意图调整权重。</description>
-      <category>RAG</category>
-      <category>RRF</category>
-      <category>Elasticsearch</category>
-      <category>Milvus</category>
+      <title>Java 基础面试题总结（上）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-001-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-001-java.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>JVM、JDK、JRE 三者是什么关系？JDK 9 之后为什么不再强调这个区分？</description>
+      <category>Java</category>
+      <category>语言基础</category>
     </item>
     <item>
-      <title>阿里二面：Agent 记忆的筛选和调用，让大模型判断还是用固定规则？我没答二选一，而是从&quot;规则管能不能&quot;讲到&quot;模型管该不该&quot;，他直接肯定我</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/agent-memory-selection.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/agent-memory-selection.html</guid>
-      <pubDate>Wed, 04 Nov 2026 16:00:00 GMT</pubDate>
-      <description>用户问周末做什么菜，忌口值得记住，旅行计划却未必有用。让规则划定记忆的使用边界，再让模型查阅索引，判断这条信息会不会改变建议或追问。</description>
-      <category>Agent</category>
-      <category>记忆系统</category>
-      <category>面试</category>
+      <title>Java 基础面试题总结（中）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-002-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-002-java.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>面向对象和面向过程有什么区别？面向对象的优势体现在哪？</description>
+      <category>Java</category>
+      <category>语言基础</category>
     </item>
     <item>
-      <title>阿里Agent 三面被问上下文超限怎么处理，我把滑动窗口、摘要、RAG 分块一口气讲了一遍，他问&quot;有没有真落地过&quot;，我卡住了</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/agent-context-overflow.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/agent-context-overflow.html</guid>
-      <pubDate>Mon, 02 Nov 2026 16:00:00 GMT</pubDate>
-      <description>历史对话、检索片段和工具返回值都可能挤满上下文。先监控各部分的 token 用量，再动态分配预算，逐步压缩内容，最后用召回率和答案准确率检验取舍。</description>
-      <category>Agent</category>
-      <category>RAG</category>
-      <category>上下文工程</category>
-      <category>面试</category>
+      <title>Java 基础面试题总结（下）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-003-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-003-java.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>Exception 和 Error 有什么区别？</description>
+      <category>Java</category>
+      <category>语言基础</category>
     </item>
     <item>
-      <title>你好，博客</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/hello-blog.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/hello-blog.html</guid>
-      <pubDate>Fri, 23 Oct 2026 16:00:00 GMT</pubDate>
-      <description>网站从主题花园改成了长文博客：新的首页、文章列表、分类、标签和 RSS，知识库原样保留。</description>
-      <category>公告</category>
-      <category>博客</category>
+      <title>值传递、序列化、泛型、反射、代理</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-004-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-004-java.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>为什么说 Java 只有值传递？用例子说明。</description>
+      <category>Java</category>
+      <category>语言基础</category>
     </item>
     <item>
-      <title>这个博客是怎么构建的</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/build-a-static-blog.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/build-a-static-blog.html</guid>
-      <pubDate>Thu, 22 Oct 2026 16:00:00 GMT</pubDate>
-      <description>一个 Node 脚本、一份 Markdown 和一次原子替换：站点如何从源文件变成 GitHub Pages 上的静态页面。</description>
-      <category>构建</category>
-      <category>Node</category>
+      <title>BigDecimal、金额类型、Unsafe、SPI、语法糖、关键字</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-005-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-005-java.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>为什么浮点数运算会精度丢失？BigDecimal 怎么解决，创建时要注意什么？</description>
+      <category>Java</category>
+      <category>语言基础</category>
     </item>
     <item>
-      <title>写一篇新文章</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/write-in-markdown.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/write-in-markdown.html</guid>
-      <pubDate>Wed, 21 Oct 2026 16:00:00 GMT</pubDate>
-      <description>博客的目录结构、front-matter 字段、图片引用和发布流程。</description>
-      <category>写作</category>
-      <category>Markdown</category>
+      <title>Java 集合面试题总结（上）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-006-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-006-collections.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>List、Set、Queue、Map 四者有什么区别？</description>
+      <category>Java</category>
+      <category>集合</category>
     </item>
     <item>
-      <title>【LangGraph 源码精读】第 00 期｜用了半年 LangGraph，90% 的人连架构都没搞懂!</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/langgraph-source-00.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/langgraph-source-00.html</guid>
-      <pubDate>Sun, 11 Oct 2026 16:00:00 GMT</pubDate>
-      <description>从一次 invoke 调用出发，串起 LangGraph 的六层架构和八个包。跟着 Pregel 看节点如何并行执行、状态如何合并，以及检查点怎样支持中断恢复。</description>
-      <category>LangGraph</category>
-      <category>Agent</category>
-      <category>源码精读</category>
+      <title>Java 集合面试题总结（下）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-007-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-007-collections.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>HashMap 和 Hashtable 有什么区别？</description>
+      <category>Java</category>
+      <category>集合</category>
     </item>
     <item>
-      <title>京东二面追问：你的RAG链路里，向量检索已经能召回相关文档了，为什么还要单独加一个Rerank环节？直接把召回的Top-K丢给大模型不行吗？</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/rag-rerank.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/rag-rerank.html</guid>
-      <pubDate>Fri, 09 Oct 2026 16:00:00 GMT</pubDate>
-      <description>向量检索找到了主题相近的文档，排在最前面的却未必能回答问题。对比双塔模型与交叉编码器，看两阶段检索如何兼顾响应速度和排序质量。</description>
-      <category>RAG</category>
-      <category>Rerank</category>
-      <category>向量检索</category>
-      <category>面试</category>
+      <title>集合使用注意事项与 ArrayList / HashMap / ConcurrentHashMap / CopyOnWriteArrayList 源码</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-008-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-008-collections.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>为什么集合判空要用 isEmpty() 而不是 size() == 0？</description>
+      <category>Java</category>
+      <category>集合</category>
     </item>
     <item>
-      <title>Agent 的意图路由怎么设计？</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/agent-intent-routing.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/agent-intent-routing.html</guid>
-      <pubDate>Thu, 01 Oct 2026 16:00:00 GMT</pubDate>
-      <description>用户一句话既提到查订单，又想退款，该把请求交给谁？从客服场景看规则、向量匹配和模型如何分工，什么时候需要向用户确认，以及分错后如何回退。</description>
-      <category>Agent</category>
-      <category>意图路由</category>
-      <category>面试</category>
+      <title>LinkedHashMap / ArrayBlockingQueue / PriorityQueue / DelayQueue 源码</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-009-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-009-collections.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>LinkedHashMap 与 HashMap 有什么区别？它有哪些特性？</description>
+      <category>Java</category>
+      <category>集合</category>
     </item>
     <item>
-      <title>Agent 构建必选框架——LangGraph工程落地手册</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/langgraph-production-handbook.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/langgraph-production-handbook.html</guid>
-      <pubDate>Sat, 04 Apr 2026 16:00:00 GMT</pubDate>
-      <description>从状态、节点、边和检查点入手，用 LangGraph 实现一个能调用工具的 ReAct Agent，再接入人工审核、长期记忆和流式输出，梳理多智能体协作中的常见问题。</description>
-      <category>Agent</category>
-      <category>LangGraph</category>
-      <category>工程实践</category>
+      <title>线程与进程基础（并发面试题·上）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-010-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-010-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>线程和进程是什么关系？为什么虚拟机和本地方法栈是线程私有的？</description>
+      <category>Java</category>
+      <category>并发</category>
     </item>
     <item>
-      <title>Redis核心技术知识点全集</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/redis-core-knowledge.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/redis-core-knowledge.html</guid>
-      <pubDate>Mon, 03 May 2021 16:00:00 GMT</pubDate>
-      <description>从 Redis 常用数据结构和事务讲起，对比 RDB 与 AOF 持久化，区分过期清理和内存淘汰，再用缓存更新与哨兵故障转移的例子解释数据一致性和高可用问题。</description>
-      <category>Redis</category>
-      <category>缓存</category>
-      <category>数据库</category>
+      <title>volatile 与 JMM（并发面试题·中）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-011-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-011-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>volatile 如何保证可见性？</description>
+      <category>Java</category>
+      <category>并发</category>
+    </item>
+    <item>
+      <title>锁与同步（并发面试题·中）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-012-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-012-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>悲观锁和乐观锁的区别与实现方式？</description>
+      <category>Java</category>
+      <category>并发</category>
+    </item>
+    <item>
+      <title>ThreadLocal 进阶（并发面试题·下）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-013-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-013-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>ThreadLocal 的值到底存在哪里？</description>
+      <category>Java</category>
+      <category>并发</category>
+    </item>
+    <item>
+      <title>线程池深度（并发面试题·下）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-014-thread-pool.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-014-thread-pool.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>线程池的核心线程会被回收吗？空闲时处于什么状态？</description>
+      <category>Java</category>
+      <category>线程池</category>
+    </item>
+    <item>
+      <title>Future 与异步编排（并发面试题·下）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-015-async.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-015-async.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>Future 有什么用？有什么局限？CompletableFuture 补了什么？</description>
+      <category>Java</category>
+      <category>异步编程</category>
+    </item>
+    <item>
+      <title>AQS 派生同步工具（并发面试题·下）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-016-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-016-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>Semaphore 有什么用？原理是什么？</description>
+      <category>Java</category>
+      <category>并发</category>
+    </item>
+    <item>
+      <title>锁的本质与分类（java-lock）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-017-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-017-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>一把锁到底保护什么？为什么说「对象被加锁就安全了」是错的？</description>
+      <category>Java</category>
+      <category>并发</category>
+    </item>
+    <item>
+      <title>乐观锁与悲观锁（optimistic-lock-and-pessimistic-lock）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-018-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-018-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>悲观锁和乐观锁的核心区别是什么？</description>
+      <category>Java</category>
+      <category>并发</category>
+    </item>
+    <item>
+      <title>CAS 详解（cas）</title>
+      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-019-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-019-concurrency.html</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description>Java 中 CAS 是如何实现的？</description>
+      <category>Java</category>
+      <category>并发</category>
     </item>
   </channel>
 </rss>
