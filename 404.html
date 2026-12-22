@@ -3,7 +3,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>页面未找到 · Hello xhxy</title>
 <script>
-  // 只接管曾经公开的总览和 11 个章节地址。其他栏目找不到页面时保留正常的 404。
+  // 旧的工具与面试合并入口已拆为相邻两组，旧书签直接定位到这两组所在的首页区域。
+  if (location.pathname === "/hello-xhxy/blog/category-tools-career.html") {
+    location.replace("/hello-xhxy/index.html#group-tools");
+  }
+  // 兼容曾经公开的总览和 11 个章节地址，其余未知页面保留正常的 404。
   const oldPage = /^\/hello-xhxy\/java-guide(?:\/(?:index\.html|chapter-(0[1-9]|1[01])\.html)?)?$/.exec(location.pathname);
   if (oldPage) {
     // 旧章节没有指定题号时打开对应的首篇文章，最后一章是资料来源。

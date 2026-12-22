@@ -57,7 +57,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18 M6 6l12 12"/></svg>
       </button>
       <a class="brand" href="../index.html">Hello xhxy</a>
-      <p>253 篇文章 · 9 个分类</p>
+      <p>253 篇文章 · 8 个一级分类 · 38 个二级分类</p>
       <!-- 将关键词交给文章归档页，搜索范围始终覆盖全部已发布的文章。 -->
       <form class="menu-search" action="../blog/index.html" role="search">
         <input type="search" name="q" aria-label="搜索全部文章" placeholder="搜索文章…" required>
@@ -75,10 +75,13 @@
       <h1>这个博客是怎么构建的</h1>
       <p class="post-info">
         <time datetime="2026-10-23"><svg aria-hidden="true"><use href="#i-clock"/></svg>2026年10月23日</time>
-        <span><svg aria-hidden="true"><use href="#i-blog"/></svg>379 字</span>
+        <span><svg aria-hidden="true"><use href="#i-blog"/></svg>452 字</span>
         <span><svg aria-hidden="true"><use href="#i-read"/></svg>约 1 分钟</span>
       </p>
-      <div class="post-tags"><a class="tag tag-category" href="./category-notes.html">随笔与记录</a><a class="tag" href="./index.html?tag=%E6%9E%84%E5%BB%BA">构建</a><a class="tag" href="./index.html?tag=Node">Node</a></div></div>
+      <div class="post-tags">
+        <span class="tag tag-category"><a href="./category-growth.html">个人成长</a> <span aria-hidden="true">›</span> <a href="./category-notes.html">学习笔记</a></span>
+        <a class="tag" href="./index.html?tag=%E6%9E%84%E5%BB%BA">构建</a><a class="tag" href="./index.html?tag=Node">Node</a>
+      </div></div>
   </header>
   <!-- 所有博客内容共享同一阅读栏，跳转时越过头图并接收键盘焦点。 -->
   <main id="main" tabindex="-1">
@@ -86,19 +89,19 @@
   <details class="toc" open><summary>文章目录</summary><nav aria-label="文章目录"><a class="toc-2" href="#一条命令">一条命令</a><a class="toc-2" href="#文章怎么变成页面">文章怎么变成页面</a><a class="toc-2" href="#设计上的一点取舍">设计上的一点取舍</a></nav></details>
   <article class="post">
     <div class="post-body"><h2 id="一条命令">一条命令</h2>
-<p>运行 <code>npm run build</code>，就能在 <code>dist/</code> 中得到一份完整的静态网站。浏览器打开首页后，点击分类就能读到相应的学习笔记。</p>
+<p>运行 <code>npm run build</code>，就能在 <code>dist/</code> 中得到一份完整的静态网站。首页按八个一级分类展示文章入口，每个分类下还可以按具体主题查找笔记。</p>
 <pre><code>npm run build   # 生成网站
 npm test        # 重新构建并检查页面、链接和附件
 npm run deploy  # 发布已经提交的版本</code></pre>
 <p>构建脚本先把静态资源复制到临时目录，再生成文章和各级索引。全部成功后，才会替换原来的 <code>dist/</code>。哪怕有一篇文章引用了丢失的图片，也不会影响上次成功构建的版本。</p>
 <h2 id="文章怎么变成页面">文章怎么变成页面</h2>
-<p>每篇文章都有自己的目录。<code>index.html</code> 开头的注释记录标题和分类等信息，后面是正文。生成器在构建时为文章加上插画封面、目录和前后翻页链接。</p>
+<p>每篇文章都放在 <code>content/blog/一级分类标识/二级分类标识/文章目录名/</code> 下。比如 <code>content/blog/java/concurrency/first-post/index.html</code> 属于「Java 核心」下的「Java 并发编程」。两个标识在 <code>content/blog/categories.json</code> 中配对，文章发布后的地址仍是 <code>/hello-xhxy/blog/first-post.html</code>。</p>
+<p><code>index.html</code> 开头的注释记录标题和日期等信息，分类取自目录，无需填写 <code>category</code>。注释之后是正文。生成器在构建时为文章加上插画封面、目录和前后翻页链接。</p>
 <table><thead><tr><th>字段</th><th>必填</th><th>用途</th></tr></thead><tbody>
 <tr><td>title</td><td>是</td><td>文章标题</td></tr>
 <tr><td>date</td><td>是</td><td>按 YYYY-MM-DD 排序，供归档和 RSS 使用</td></tr>
 <tr><td>summary</td><td>否</td><td>列表、搜索和订阅摘要</td></tr>
 <tr><td>tags</td><td>否</td><td>用逗号分隔的关键词</td></tr>
-<tr><td>category</td><td>是</td><td>分类清单中已有的标识</td></tr>
 <tr><td>draft</td><td>否</td><td>设为 true 时，文章和附件均不发布</td></tr>
 </tbody></table>
 <h2 id="设计上的一点取舍">设计上的一点取舍</h2>

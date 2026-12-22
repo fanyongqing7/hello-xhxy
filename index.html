@@ -64,7 +64,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18 M6 6l12 12"/></svg>
       </button>
       <a class="brand" href="./index.html">Hello xhxy</a>
-      <p>253 篇文章 · 9 个分类</p>
+      <p>253 篇文章 · 8 个一级分类 · 38 个二级分类</p>
       <!-- 将关键词交给文章归档页，搜索范围始终覆盖全部已发布的文章。 -->
       <form class="menu-search" action="./blog/index.html" role="search">
         <input type="search" name="q" aria-label="搜索全部文章" placeholder="搜索文章…" required>
@@ -92,43 +92,93 @@
     <h2 id="category-title">文章分类</h2>
     <a class="all-posts" href="./blog/index.html">全部文章（253） →</a>
   </div>
-  <div class="category-grid"><a class="category-card" data-category="java" href="./blog/category-java.html">
-        <h3>Java 与并发</h3>
-        <span class="category-count">44 篇文章</span>
-        <p>语言基础、集合、并发、JVM 与 IO 的问答笔记。</p>
-      </a><a class="category-card" data-category="os-network" href="./blog/category-os-network.html">
-        <h3>系统与网络</h3>
-        <span class="category-count">29 篇文章</span>
-        <p>操作系统、Linux、TCP/IP 与网络排障。</p>
-      </a><a class="category-card" data-category="algorithms" href="./blog/category-algorithms.html">
-        <h3>数据结构与算法</h3>
-        <span class="category-count">22 篇文章</span>
-        <p>线性结构、树、图、排序、二分、动态规划与高频算法题。</p>
-      </a><a class="category-card" data-category="database" href="./blog/category-database.html">
-        <h3>数据库与存储</h3>
-        <span class="category-count">47 篇文章</span>
-        <p>MySQL、Redis、MongoDB 与 Elasticsearch。</p>
-      </a><a class="category-card" data-category="system-design" href="./blog/category-system-design.html">
-        <h3>系统设计与框架</h3>
-        <span class="category-count">33 篇文章</span>
-        <p>系统设计、设计模式、Spring、安全与工程规范。</p>
-      </a><a class="category-card" data-category="distributed" href="./blog/category-distributed.html">
-        <h3>分布式与高可用</h3>
-        <span class="category-count">10 篇文章</span>
-        <p>分布式协议、RPC、协调、分布式 ID、事务与高可用。</p>
-      </a><a class="category-card" data-category="ai" href="./blog/category-ai.html">
-        <h3>AI 应用开发</h3>
-        <span class="category-count">49 篇文章</span>
-        <p>Agent、RAG、上下文工程、评测与 AI 编程工具。</p>
-      </a><a class="category-card" data-category="tools-career" href="./blog/category-tools-career.html">
-        <h3>工具与面试</h3>
-        <span class="category-count">14 篇文章</span>
-        <p>Maven、Docker、Git、简历与面试准备。</p>
-      </a><a class="category-card" data-category="notes" href="./blog/category-notes.html">
-        <h3>随笔与记录</h3>
-        <span class="category-count">5 篇文章</span>
-        <p>学习路线、参考资料与建站记录。</p>
-      </a></div>
+  <div class="category-grid"><section class="category-card" data-category="java" id="group-java" aria-labelledby="title-java">
+        <div class="category-intro">
+          <h3 id="title-java"><a class="category-title" href="./blog/category-java.html">Java 核心</a></h3>
+          <span class="category-count">44 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="java-basics" href="./blog/category-java-basics.html">
+          <span>Java 基础</span><small>5<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="collections" href="./blog/category-collections.html">
+          <span>Java 集合</span><small>4<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="concurrency" href="./blog/category-concurrency.html">
+          <span>Java 并发编程</span><small>21<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="jvm" href="./blog/category-jvm.html">
+          <span>JVM</span><small>10<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="java-io" href="./blog/category-java-io.html">
+          <span>Java IO</span><small>4<span class="sr-only"> 篇文章</span></small></a></div>
+      </section><section class="category-card" data-category="frameworks" id="group-frameworks" aria-labelledby="title-frameworks">
+        <div class="category-intro">
+          <h3 id="title-frameworks"><a class="category-title" href="./blog/category-frameworks.html">开发框架</a></h3>
+          <span class="category-count">13 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="spring" href="./blog/category-spring.html">
+          <span>Spring</span><small>7<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="spring-boot" href="./blog/category-spring-boot.html">
+          <span>Spring Boot</span><small>4<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="mybatis" href="./blog/category-mybatis.html">
+          <span>MyBatis</span><small>1<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="netty" href="./blog/category-netty.html">
+          <span>Netty</span><small>1<span class="sr-only"> 篇文章</span></small></a></div>
+      </section><section class="category-card" data-category="database" id="group-database" aria-labelledby="title-database">
+        <div class="category-intro">
+          <h3 id="title-database"><a class="category-title" href="./blog/category-database.html">数据库与中间件</a></h3>
+          <span class="category-count">48 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="mysql" href="./blog/category-mysql.html">
+          <span>MySQL</span><small>23<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="redis" href="./blog/category-redis.html">
+          <span>Redis</span><small>17<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="mq" href="./blog/category-mq.html">
+          <span>消息队列</span><small>2<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="elasticsearch" href="./blog/category-elasticsearch.html">
+          <span>Elasticsearch</span><small>2<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="mongodb" href="./blog/category-mongodb.html">
+          <span>MongoDB</span><small>4<span class="sr-only"> 篇文章</span></small></a></div>
+      </section><section class="category-card" data-category="os-network" id="group-os-network" aria-labelledby="title-os-network">
+        <div class="category-intro">
+          <h3 id="title-os-network"><a class="category-title" href="./blog/category-os-network.html">计算机基础</a></h3>
+          <span class="category-count">51 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="algorithms" href="./blog/category-algorithms.html">
+          <span>数据结构与算法</span><small>22<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="network" href="./blog/category-network.html">
+          <span>计算机网络</span><small>16<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="os" href="./blog/category-os.html">
+          <span>操作系统</span><small>10<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="linux" href="./blog/category-linux.html">
+          <span>Linux</span><small>3<span class="sr-only"> 篇文章</span></small></a></div>
+      </section><section class="category-card" data-category="architecture" id="group-architecture" aria-labelledby="title-architecture">
+        <div class="category-intro">
+          <h3 id="title-architecture"><a class="category-title" href="./blog/category-architecture.html">架构与工程</a></h3>
+          <span class="category-count">29 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="design-patterns" href="./blog/category-design-patterns.html">
+          <span>设计模式</span><small>1<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="distributed" href="./blog/category-distributed.html">
+          <span>分布式系统</span><small>6<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="system-design" href="./blog/category-system-design.html">
+          <span>系统设计</span><small>9<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="high-availability" href="./blog/category-high-availability.html">
+          <span>高并发与高可用</span><small>3<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="security" href="./blog/category-security.html">
+          <span>安全与认证</span><small>10<span class="sr-only"> 篇文章</span></small></a></div>
+      </section><section class="category-card" data-category="ai" id="group-ai" aria-labelledby="title-ai">
+        <div class="category-intro">
+          <h3 id="title-ai"><a class="category-title" href="./blog/category-ai.html">AI</a></h3>
+          <span class="category-count">49 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="llm" href="./blog/category-llm.html">
+          <span>大语言模型</span><small>5<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="agent" href="./blog/category-agent.html">
+          <span>Agent</span><small>13<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="rag" href="./blog/category-rag.html">
+          <span>RAG</span><small>11<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="ai-coding" href="./blog/category-ai-coding.html">
+          <span>AI 编程</span><small>9<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="ai-engineering" href="./blog/category-ai-engineering.html">
+          <span>AI 工程实践</span><small>11<span class="sr-only"> 篇文章</span></small></a></div>
+      </section><section class="category-card" data-category="tools" id="group-tools" aria-labelledby="title-tools">
+        <div class="category-intro">
+          <h3 id="title-tools"><a class="category-title" href="./blog/category-tools.html">开发工具</a></h3>
+          <span class="category-count">6 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="git" href="./blog/category-git.html">
+          <span>Git</span><small>1<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="maven" href="./blog/category-maven.html">
+          <span>Maven</span><small>2<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="docker" href="./blog/category-docker.html">
+          <span>Docker</span><small>2<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="kubernetes" href="./blog/category-kubernetes.html">
+          <span>Kubernetes</span><small>待更新</small></a><a class="category-item" data-category="idea" href="./blog/category-idea.html">
+          <span>IDEA</span><small>待更新</small></a><a class="category-item" data-category="github" href="./blog/category-github.html">
+          <span>GitHub</span><small>1<span class="sr-only"> 篇文章</span></small></a></div>
+      </section><section class="category-card" data-category="growth" id="group-growth" aria-labelledby="title-growth">
+        <div class="category-intro">
+          <h3 id="title-growth"><a class="category-title" href="./blog/category-growth.html">个人成长</a></h3>
+          <span class="category-count">13 篇文章</span>
+        </div>
+        <div class="category-items"><a class="category-item" data-category="interview" href="./blog/category-interview.html">
+          <span>面试</span><small>5<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="career" href="./blog/category-career.html">
+          <span>职业发展</span><small>3<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="notes" href="./blog/category-notes.html">
+          <span>学习笔记</span><small>5<span class="sr-only"> 篇文章</span></small></a><a class="category-item" data-category="life" href="./blog/category-life.html">
+          <span>生活随笔</span><small>待更新</small></a></div>
+      </section></div>
 </section></main>
   <footer class="site-footer">
     <span>© 2026 Hello xhxy</span>

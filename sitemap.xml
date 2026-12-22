@@ -19,11 +19,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-os-network.html</loc>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-frameworks.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
@@ -31,11 +27,11 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-system-design.html</loc>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-os-network.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-distributed.html</loc>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-architecture.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
@@ -43,11 +39,163 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-tools-career.html</loc>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-tools.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-growth.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-java-basics.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-collections.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-concurrency.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-jvm.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-java-io.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-spring.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-spring-boot.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mybatis.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-netty.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mysql.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-redis.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mq.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-elasticsearch.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mongodb.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-algorithms.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-network.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-os.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-linux.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-design-patterns.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-distributed.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-system-design.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-high-availability.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-security.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-llm.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-agent.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-rag.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-ai-coding.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-ai-engineering.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-git.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-maven.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-docker.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-kubernetes.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-idea.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-github.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-interview.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-career.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-notes.html</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-life.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
