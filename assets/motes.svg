@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="320" viewBox="0 0 460 320">
+  <!-- 两组不同亮度和半径的光点供封面平铺，边缘留空，滚动接缝处没有半圆。 -->
+  <g fill="#fff" opacity=".55">
+    <circle cx="34" cy="32" r="3"/><circle cx="241" cy="48" r="2"/><circle cx="194" cy="85" r="4"/>
+    <circle cx="315" cy="77" r="2"/><circle cx="427" cy="28" r="4.5"/><circle cx="85" cy="153" r="5"/>
+    <circle cx="162" cy="170" r="2.5"/><circle cx="406" cy="135" r="2"/><circle cx="274" cy="195" r="3"/>
+    <circle cx="48" cy="258" r="4"/><circle cx="157" cy="286" r="3.5"/><circle cx="369" cy="240" r="5"/>
+  </g>
+  <g fill="#fff8dc" opacity=".95">
+    <circle cx="113" cy="42" r="1.8"/><circle cx="326" cy="118" r="2.5"/><circle cx="132" cy="143" r="1.5"/>
+    <circle cx="128" cy="263" r="2"/><circle cx="390" cy="162" r="1.5"/><circle cx="283" cy="287" r="2"/>
+    <circle cx="72" cy="105" r="1.5"/><circle cx="223" cy="231" r="2.3"/><circle cx="438" cy="296" r="2.8"/>
+  </g>
+</svg>
