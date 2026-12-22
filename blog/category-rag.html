@@ -4,16 +4,21 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>RAG · Hello xhxy</title>
-  <meta name="description" content="AI · RAG，共 6 篇文章。">
-  <link rel="canonical" href="https://fanyongqing7.github.io/hello-xhxy/blog/category-rag.html">
+  <meta name="description" content="AI · RAG，11 篇面试文章。">
+  <link rel="canonical" href="https://fanyongqing7.github.io/blog/category-rag.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Hello xhxy">
   <meta property="og:title" content="RAG · Hello xhxy">
-  <meta property="og:description" content="AI · RAG，共 6 篇文章。">
-  <meta property="og:url" content="https://fanyongqing7.github.io/hello-xhxy/blog/category-rag.html">
+  <meta property="og:description" content="AI · RAG，11 篇面试文章。">
+  <meta property="og:url" content="https://fanyongqing7.github.io/blog/category-rag.html">
   <meta name="theme-color" content="#163f76">
   <!-- 在样式表生效前恢复上次的选择，避免夜间阅读时翻页先闪出白底。 -->
   <script>
+    // 旧项目站保留同名静态页，按构建时固定的正式地址跳转，同时保留搜索条件和题号书签。
+    if (location.hostname === "fanyongqing7.github.io" && location.pathname.startsWith("/hello-xhxy/")) {
+      location.replace("https://fanyongqing7.github.io/blog/category-rag.html" + location.search + location.hash);
+    }
+    // 继续正常渲染用户根站和离线副本，旧项目页禁用脚本时仍可直接阅读。
     try {
       // 只接受已知的暗色值，首次访问或旧数据都沿用封面的日间配色。
       if (localStorage.getItem("hello-xhxy-theme") === "dark") document.documentElement.dataset.theme = "dark";
@@ -70,71 +75,15 @@
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"/></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
     </button>
-    <div class="cover-text"><h1>RAG</h1><p><a href="./category-ai.html">AI</a> · 6 篇文章</p></div>
+    <div class="cover-text"><h1>RAG</h1><p><a href="./category-ai.html">AI</a> · 11 篇面试文章</p></div>
   </header>
   <!-- 所有博客内容共享同一阅读栏，跳转时越过头图并接收键盘焦点。 -->
   <main id="main" tabindex="-1">
-<nav class="category-switch" aria-label="AI分类"><a href="./category-ai.html">全部<span>37</span></a><a href="./category-llm.html">大语言模型<span>4</span></a><a href="./category-agent.html">Agent<span>8</span></a><a href="./category-rag.html" aria-current="page">RAG<span>6</span></a><a href="./category-ai-coding.html">AI 编程<span>9</span></a><a href="./category-ai-engineering.html">AI 工程实践<span>10</span></a></nav>
-<ol class="post-list" aria-label="博客文章"><li class="post-row" data-post-row data-tags="AI|RAG" data-search="RAG 基础 为什么需要 RAG？它和微调、长上下文、传统搜索分别怎么选？ AI RAG">
-      <h2 class="post-title"><a href="./study-192-rag.html">RAG 基础</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-rag.html"><svg aria-hidden="true"><use href="#i-category"/></svg>RAG</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=RAG">RAG</a></span>
-      </div>
-      <p class="post-summary">摘要：为什么需要 RAG？它和微调、长上下文、传统搜索分别怎么选？</p>
-      <a class="read-more" href="./study-192-rag.html" aria-label="阅读全文：RAG 基础">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|RAG" data-search="文档处理与 Chunk 策略 文档从上传到入库要经过哪些环节？每个环节的典型风险是什么？ AI RAG">
-      <h2 class="post-title"><a href="./study-193-rag.html">文档处理与 Chunk 策略</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-rag.html"><svg aria-hidden="true"><use href="#i-category"/></svg>RAG</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=RAG">RAG</a></span>
-      </div>
-      <p class="post-summary">摘要：文档从上传到入库要经过哪些环节？每个环节的典型风险是什么？</p>
-      <a class="read-more" href="./study-193-rag.html" aria-label="阅读全文：文档处理与 Chunk 策略">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|RAG" data-search="向量数据库与索引 向量索引算法怎么选？HNSW 和 IVFFLAT 有什么区别？ AI RAG">
-      <h2 class="post-title"><a href="./study-194-rag.html">向量数据库与索引</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-rag.html"><svg aria-hidden="true"><use href="#i-category"/></svg>RAG</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=RAG">RAG</a></span>
-      </div>
-      <p class="post-summary">摘要：向量索引算法怎么选？HNSW 和 IVFFLAT 有什么区别？</p>
-      <a class="read-more" href="./study-194-rag.html" aria-label="阅读全文：向量数据库与索引">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|RAG" data-search="RAG 检索优化 线上 RAG 答错了，你会按什么顺序排查？ AI RAG">
-      <h2 class="post-title"><a href="./study-195-rag.html">RAG 检索优化</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-rag.html"><svg aria-hidden="true"><use href="#i-category"/></svg>RAG</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=RAG">RAG</a></span>
-      </div>
-      <p class="post-summary">摘要：线上 RAG 答错了，你会按什么顺序排查？</p>
-      <a class="read-more" href="./study-195-rag.html" aria-label="阅读全文：RAG 检索优化">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|RAG" data-search="RAG 知识库更新 知识库更新要解决哪些问题？为什么索引和查询的 Embedding 模型必须一致？ AI RAG">
-      <h2 class="post-title"><a href="./study-196-rag.html">RAG 知识库更新</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-rag.html"><svg aria-hidden="true"><use href="#i-category"/></svg>RAG</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=RAG">RAG</a></span>
-      </div>
-      <p class="post-summary">摘要：知识库更新要解决哪些问题？为什么索引和查询的 Embedding 模型必须一致？</p>
-      <a class="read-more" href="./study-196-rag.html" aria-label="阅读全文：RAG 知识库更新">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|RAG" data-search="GraphRAG 传统向量 RAG 有哪些局限？GraphRAG 和它有什么区别？ AI RAG">
-      <h2 class="post-title"><a href="./study-197-rag.html">GraphRAG</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-rag.html"><svg aria-hidden="true"><use href="#i-category"/></svg>RAG</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=RAG">RAG</a></span>
-      </div>
-      <p class="post-summary">摘要：传统向量 RAG 有哪些局限？GraphRAG 和它有什么区别？</p>
-      <a class="read-more" href="./study-197-rag.html" aria-label="阅读全文：GraphRAG">阅读全文 »</a>
-    </li></ol>
+<nav class="category-switch" aria-label="AI分类"><a href="./category-ai.html">全部<span>1 篇 · 面试 48</span></a><a href="./category-llm.html">大语言模型<span>面试 5</span></a><a href="./category-agent.html">Agent<span>1 篇 · 面试 12</span></a><a href="./category-rag.html" aria-current="page">RAG<span>面试 11</span></a><a href="./category-ai-coding.html">AI 编程<span>面试 9</span></a><a href="./category-ai-engineering.html">AI 工程实践<span>面试 11</span></a></nav>
+<nav class="topic-links" id="topics" aria-label="面试专题">
+  <h2>前往面试专题</h2>
+  <div class="category-switch"><a href="./category-interview.html#topic-rag">RAG<span>11 篇</span></a></div>
+</nav>
 <nav class="category-nav" aria-label="分类导航">
   <a href="../index.html#group-ai">← 文章分类</a>
   <a class="all-posts" href="./index.html">全部文章 →</a>

@@ -2,15 +2,15 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Hello xhxy</title>
-    <link>https://fanyongqing7.github.io/hello-xhxy/</link>
+    <link>https://fanyongqing7.github.io/</link>
     <description>个人学习博客。</description>
     <language>zh-CN</language>
-    <atom:link href="https://fanyongqing7.github.io/hello-xhxy/feed.xml" rel="self" type="application/rss+xml"/>
+    <atom:link href="https://fanyongqing7.github.io/feed.xml" rel="self" type="application/rss+xml"/>
     <lastBuildDate>Mon, 21 Dec 2026 16:00:00 GMT</lastBuildDate>
     <item>
       <title>JavaGuide 面试知识体系（提问 + 解答版）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-000-overview.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-000-overview.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-000-overview.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-000-overview.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>从 Java 基础到 AI 应用开发，按九个方向查阅面试问答、追问解答与跨章节场景题。</description>
       <category>学习路线</category>
@@ -18,8 +18,8 @@
     </item>
     <item>
       <title>Java 基础面试题总结（上）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-001-java.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-001-java.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-001-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-001-java.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>JVM、JDK、JRE 三者是什么关系？JDK 9 之后为什么不再强调这个区分？</description>
       <category>Java</category>
@@ -27,8 +27,8 @@
     </item>
     <item>
       <title>Java 基础面试题总结（中）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-002-java.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-002-java.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-002-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-002-java.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>面向对象和面向过程有什么区别？面向对象的优势体现在哪？</description>
       <category>Java</category>
@@ -36,8 +36,8 @@
     </item>
     <item>
       <title>Java 基础面试题总结（下）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-003-java.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-003-java.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-003-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-003-java.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>Exception 和 Error 有什么区别？</description>
       <category>Java</category>
@@ -45,8 +45,8 @@
     </item>
     <item>
       <title>值传递、序列化、泛型、反射、代理</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-004-java.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-004-java.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-004-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-004-java.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>为什么说 Java 只有值传递？用例子说明。</description>
       <category>Java</category>
@@ -54,8 +54,8 @@
     </item>
     <item>
       <title>BigDecimal、金额类型、Unsafe、SPI、语法糖、关键字</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-005-java.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-005-java.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-005-java.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-005-java.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>为什么浮点数运算会精度丢失？BigDecimal 怎么解决，创建时要注意什么？</description>
       <category>Java</category>
@@ -63,8 +63,8 @@
     </item>
     <item>
       <title>Java 集合面试题总结（上）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-006-collections.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-006-collections.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-006-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-006-collections.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>List、Set、Queue、Map 四者有什么区别？</description>
       <category>Java</category>
@@ -72,8 +72,8 @@
     </item>
     <item>
       <title>Java 集合面试题总结（下）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-007-collections.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-007-collections.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-007-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-007-collections.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>HashMap 和 Hashtable 有什么区别？</description>
       <category>Java</category>
@@ -81,8 +81,8 @@
     </item>
     <item>
       <title>集合使用注意事项与 ArrayList / HashMap / ConcurrentHashMap / CopyOnWriteArrayList 源码</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-008-collections.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-008-collections.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-008-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-008-collections.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>为什么集合判空要用 isEmpty() 而不是 size() == 0？</description>
       <category>Java</category>
@@ -90,8 +90,8 @@
     </item>
     <item>
       <title>LinkedHashMap / ArrayBlockingQueue / PriorityQueue / DelayQueue 源码</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-009-collections.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-009-collections.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-009-collections.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-009-collections.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>LinkedHashMap 与 HashMap 有什么区别？它有哪些特性？</description>
       <category>Java</category>
@@ -99,8 +99,8 @@
     </item>
     <item>
       <title>线程与进程基础（并发面试题·上）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-010-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-010-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-010-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-010-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>线程和进程是什么关系？为什么虚拟机和本地方法栈是线程私有的？</description>
       <category>Java</category>
@@ -108,8 +108,8 @@
     </item>
     <item>
       <title>volatile 与 JMM（并发面试题·中）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-011-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-011-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-011-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-011-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>volatile 如何保证可见性？</description>
       <category>Java</category>
@@ -117,8 +117,8 @@
     </item>
     <item>
       <title>锁与同步（并发面试题·中）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-012-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-012-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-012-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-012-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>悲观锁和乐观锁的区别与实现方式？</description>
       <category>Java</category>
@@ -126,8 +126,8 @@
     </item>
     <item>
       <title>ThreadLocal 进阶（并发面试题·下）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-013-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-013-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-013-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-013-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>ThreadLocal 的值到底存在哪里？</description>
       <category>Java</category>
@@ -135,8 +135,8 @@
     </item>
     <item>
       <title>线程池深度（并发面试题·下）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-014-thread-pool.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-014-thread-pool.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-014-thread-pool.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-014-thread-pool.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>线程池的核心线程会被回收吗？空闲时处于什么状态？</description>
       <category>Java</category>
@@ -144,8 +144,8 @@
     </item>
     <item>
       <title>Future 与异步编排（并发面试题·下）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-015-async.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-015-async.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-015-async.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-015-async.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>Future 有什么用？有什么局限？CompletableFuture 补了什么？</description>
       <category>Java</category>
@@ -153,8 +153,8 @@
     </item>
     <item>
       <title>AQS 派生同步工具（并发面试题·下）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-016-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-016-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-016-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-016-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>Semaphore 有什么用？原理是什么？</description>
       <category>Java</category>
@@ -162,8 +162,8 @@
     </item>
     <item>
       <title>锁的本质与分类（java-lock）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-017-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-017-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-017-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-017-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>一把锁到底保护什么？为什么说「对象被加锁就安全了」是错的？</description>
       <category>Java</category>
@@ -171,8 +171,8 @@
     </item>
     <item>
       <title>乐观锁与悲观锁（optimistic-lock-and-pessimistic-lock）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-018-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-018-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-018-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-018-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>悲观锁和乐观锁的核心区别是什么？</description>
       <category>Java</category>
@@ -180,8 +180,8 @@
     </item>
     <item>
       <title>CAS 详解（cas）</title>
-      <link>https://fanyongqing7.github.io/hello-xhxy/blog/study-019-concurrency.html</link>
-      <guid isPermaLink="true">https://fanyongqing7.github.io/hello-xhxy/blog/study-019-concurrency.html</guid>
+      <link>https://fanyongqing7.github.io/blog/study-019-concurrency.html</link>
+      <guid isPermaLink="true">https://fanyongqing7.github.io/blog/study-019-concurrency.html</guid>
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description>Java 中 CAS 是如何实现的？</description>
       <category>Java</category>

@@ -4,16 +4,21 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Kubernetes · Hello xhxy</title>
-  <meta name="description" content="开发工具 · Kubernetes，共 0 篇文章。">
-  <link rel="canonical" href="https://fanyongqing7.github.io/hello-xhxy/blog/category-kubernetes.html">
+  <meta name="description" content="开发工具 · Kubernetes，0 篇文章。">
+  <link rel="canonical" href="https://fanyongqing7.github.io/blog/category-kubernetes.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Hello xhxy">
   <meta property="og:title" content="Kubernetes · Hello xhxy">
-  <meta property="og:description" content="开发工具 · Kubernetes，共 0 篇文章。">
-  <meta property="og:url" content="https://fanyongqing7.github.io/hello-xhxy/blog/category-kubernetes.html">
+  <meta property="og:description" content="开发工具 · Kubernetes，0 篇文章。">
+  <meta property="og:url" content="https://fanyongqing7.github.io/blog/category-kubernetes.html">
   <meta name="theme-color" content="#163f76">
   <!-- 在样式表生效前恢复上次的选择，避免夜间阅读时翻页先闪出白底。 -->
   <script>
+    // 旧项目站保留同名静态页，按构建时固定的正式地址跳转，同时保留搜索条件和题号书签。
+    if (location.hostname === "fanyongqing7.github.io" && location.pathname.startsWith("/hello-xhxy/")) {
+      location.replace("https://fanyongqing7.github.io/blog/category-kubernetes.html" + location.search + location.hash);
+    }
+    // 继续正常渲染用户根站和离线副本，旧项目页禁用脚本时仍可直接阅读。
     try {
       // 只接受已知的暗色值，首次访问或旧数据都沿用封面的日间配色。
       if (localStorage.getItem("hello-xhxy-theme") === "dark") document.documentElement.dataset.theme = "dark";
@@ -74,7 +79,7 @@
   </header>
   <!-- 所有博客内容共享同一阅读栏，跳转时越过头图并接收键盘焦点。 -->
   <main id="main" tabindex="-1">
-<nav class="category-switch" aria-label="开发工具分类"><a href="./category-tools.html">全部<span>6</span></a><a href="./category-git.html">Git<span>1</span></a><a href="./category-maven.html">Maven<span>2</span></a><a href="./category-docker.html">Docker<span>2</span></a><a href="./category-kubernetes.html" aria-current="page">Kubernetes<span>0</span></a><a href="./category-idea.html">IDEA<span>0</span></a><a href="./category-github.html">GitHub<span>1</span></a></nav>
+<nav class="category-switch" aria-label="开发工具分类"><a href="./category-tools.html">全部<span>面试 6</span></a><a href="./category-git.html">Git<span>面试 1</span></a><a href="./category-maven.html">Maven<span>面试 2</span></a><a href="./category-docker.html">Docker<span>面试 2</span></a><a href="./category-kubernetes.html" aria-current="page">Kubernetes<span>待更新</span></a><a href="./category-idea.html">IDEA<span>待更新</span></a><a href="./category-github.html">GitHub<span>面试 1</span></a></nav>
 <p class="empty">这个分类还没有文章。</p>
 <nav class="category-nav" aria-label="分类导航">
   <a href="../index.html#group-tools">← 文章分类</a>

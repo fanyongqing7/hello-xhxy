@@ -1,1465 +1,1465 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/</loc>
+    <loc>https://fanyongqing7.github.io/</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/</loc>
+    <loc>https://fanyongqing7.github.io/blog/</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/tags.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/tags.html</loc>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-java.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-java.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-frameworks.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-frameworks.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-database.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-database.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-os-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-os-network.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-architecture.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-architecture.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-ai.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-ai.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-tools.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-tools.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-growth.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-growth.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-java-basics.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-java-basics.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-collections.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-collections.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-concurrency.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-jvm.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-java-io.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-java-io.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-spring.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-spring-boot.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-spring-boot.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mybatis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-mybatis.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-netty.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-netty.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-mysql.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-redis.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mq.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-mq.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-elasticsearch.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-elasticsearch.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-mongodb.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-mongodb.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-algorithms.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-network.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-os.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-linux.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-linux.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-design-patterns.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-design-patterns.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-distributed.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-distributed.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-system-design.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-system-design.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-high-availability.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-high-availability.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-security.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-llm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-llm.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-agent.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-rag.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-ai-coding.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-ai-coding.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-ai-engineering.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-ai-engineering.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-git.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-git.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-maven.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-maven.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-docker.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-docker.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-kubernetes.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-kubernetes.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-idea.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-idea.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-github.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-github.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-interview.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-interview.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-career.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-career.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-notes.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-notes.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/category-life.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/category-life.html</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-000-overview.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-000-overview.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-001-java.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-001-java.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-002-java.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-002-java.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-003-java.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-003-java.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-004-java.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-004-java.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-005-java.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-005-java.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-006-collections.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-006-collections.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-007-collections.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-007-collections.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-008-collections.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-008-collections.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-009-collections.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-009-collections.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-010-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-010-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-011-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-011-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-012-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-012-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-013-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-013-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-014-thread-pool.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-014-thread-pool.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-015-async.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-015-async.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-016-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-016-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-017-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-017-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-018-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-018-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-019-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-019-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-020-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-020-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-021-thread-pool.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-021-thread-pool.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-022-thread-pool.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-022-thread-pool.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-023-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-023-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-024-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-024-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-025-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-025-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-026-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-026-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-027-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-027-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-028-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-028-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-029-concurrency.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-029-concurrency.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-030-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-030-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-031-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-031-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-032-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-032-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-033-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-033-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-034-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-034-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-035-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-035-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-036-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-036-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-037-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-037-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-038-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-038-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-039-java-io.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-039-java-io.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-040-java-io.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-040-java-io.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-041-java-io.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-041-java-io.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-042-java-io.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-042-java-io.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-043-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-043-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-044-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-044-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-045-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-045-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-046-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-046-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-047-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-047-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-048-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-048-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-049-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-049-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-050-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-050-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-051-os.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-051-os.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-052-linux.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-052-linux.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-053-os-io.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-053-os-io.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-054-os-io.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-054-os-io.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-055-synchronization.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-055-synchronization.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-056-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-056-network.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-057-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-057-network.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-058-http.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-058-http.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-059-http.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-059-http.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-060-http.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-060-http.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-061-http.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-061-http.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-062-dns.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-062-dns.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-063-tcp.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-063-tcp.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-064-tcp.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-064-tcp.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-065-tcp.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-065-tcp.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-066-tcp.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-066-tcp.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-067-tcp.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-067-tcp.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-068-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-068-network.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-069-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-069-network.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-070-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-070-network.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-071-network.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-071-network.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-072-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-072-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-073-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-073-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-074-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-074-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-075-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-075-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-076-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-076-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-077-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-077-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-078-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-078-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-079-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-079-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-080-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-080-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-081-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-081-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-082-structures.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-082-structures.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-083-sorting.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-083-sorting.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-084-search.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-084-search.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-085-dp.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-085-dp.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-086-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-086-algorithms.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-087-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-087-algorithms.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-088-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-088-algorithms.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-089-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-089-algorithms.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-090-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-090-algorithms.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-091-algorithms.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-091-algorithms.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-092-linked-list.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-092-linked-list.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-093-strings.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-093-strings.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-094-database.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-094-database.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-095-database.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-095-database.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-096-database.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-096-database.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-097-sql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-097-sql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-098-sql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-098-sql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-099-sql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-099-sql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-100-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-100-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-101-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-101-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-102-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-102-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-103-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-103-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-104-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-104-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-105-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-105-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-106-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-106-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-107-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-107-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-108-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-108-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-109-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-109-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-110-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-110-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-111-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-111-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-112-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-112-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-113-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-113-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-114-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-114-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-115-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-115-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-116-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-116-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-117-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-117-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-118-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-118-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-119-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-119-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-120-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-120-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-121-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-121-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-122-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-122-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-123-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-123-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-124-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-124-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-125-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-125-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-126-cache.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-126-cache.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-127-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-127-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-128-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-128-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-129-cache.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-129-cache.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-130-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-130-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-131-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-131-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-132-redis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-132-redis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-133-mongodb.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-133-mongodb.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-134-mongodb.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-134-mongodb.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-135-mongodb.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-135-mongodb.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-136-mongodb.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-136-mongodb.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-137-elasticsearch.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-137-elasticsearch.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-138-design.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-138-design.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-139-patterns.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-139-patterns.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-140-rest.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-140-rest.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-141-engineering.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-141-engineering.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-142-engineering.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-142-engineering.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-143-engineering.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-143-engineering.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-144-engineering.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-144-engineering.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-145-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-145-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-146-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-146-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-147-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-147-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-148-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-148-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-149-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-149-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-150-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-150-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-151-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-151-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-152-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-152-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-153-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-153-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-154-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-154-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-155-mybatis.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-155-mybatis.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-156-netty.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-156-netty.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-157-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-157-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-158-jwt.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-158-jwt.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-159-jwt.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-159-jwt.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-160-access.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-160-access.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-161-access.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-161-access.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-162-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-162-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-163-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-163-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-164-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-164-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-165-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-165-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-166-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-166-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-167-design.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-167-design.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-168-design.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-168-design.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-169-design.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-169-design.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-170-distributed.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-170-distributed.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-171-distributed.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-171-distributed.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-172-rpc.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-172-rpc.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-173-distributed.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-173-distributed.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-174-distributed.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-174-distributed.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-175-performance.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-175-performance.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-176-availability.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-176-availability.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-177-ai.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-177-ai.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-178-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-178-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-179-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-179-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-180-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-180-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-181-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-181-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-182-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-182-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-183-mcp.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-183-mcp.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-184-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-184-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-185-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-185-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-186-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-186-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-187-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-187-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-188-llm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-188-llm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-189-llm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-189-llm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-190-llm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-190-llm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-191-evaluation.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-191-evaluation.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-192-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-192-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-193-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-193-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-194-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-194-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-195-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-195-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-196-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-196-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-197-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-197-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-198-ai.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-198-ai.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-199-ai.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-199-ai.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-200-ai.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-200-ai.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-201-ai-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-201-ai-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-202-ai-security.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-202-ai-security.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-203-voice-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-203-voice-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-204-llm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-204-llm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-205-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-205-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-206-agent.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-206-agent.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-207-ai-design.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-207-ai-design.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-208-claude.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-208-claude.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-209-spec.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-209-spec.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-210-codex.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-210-codex.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-211-claude.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-211-claude.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-212-claude.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-212-claude.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-213-claude.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-213-claude.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-214-claude.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-214-claude.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-215-claude.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-215-claude.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-216-claude.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-216-claude.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-217-maven.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-217-maven.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-218-maven.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-218-maven.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-219-docker.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-219-docker.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-220-docker.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-220-docker.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-221-git.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-221-git.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-222-github.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-222-github.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-223-interview.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-223-interview.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-224-interview.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-224-interview.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-225-resume.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-225-resume.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-226-project.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-226-project.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-227-project.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-227-project.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-228-interview.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-228-interview.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-229-interview.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-229-interview.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-230-thread-pool.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-230-thread-pool.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-231-jvm.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-231-jvm.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-232-mysql.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-232-mysql.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-233-cache.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-233-cache.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-234-spring.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-234-spring.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-235-kafka.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-235-kafka.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-236-redis-lock.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-236-redis-lock.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-237-retry.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-237-retry.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-238-rag.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-238-rag.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-239-self-check.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-239-self-check.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/study-240-references.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/study-240-references.html</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/agent-knowledge-lifecycle.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/agent-knowledge-lifecycle.html</loc>
     <lastmod>2026-11-13</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/rag-rrf-four-questions.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/rag-rrf-four-questions.html</loc>
     <lastmod>2026-11-08</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/agent-memory-selection.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/agent-memory-selection.html</loc>
     <lastmod>2026-11-05</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/agent-context-overflow.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/agent-context-overflow.html</loc>
     <lastmod>2026-11-03</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/hello-blog.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/hello-blog.html</loc>
     <lastmod>2026-10-24</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/build-a-static-blog.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/build-a-static-blog.html</loc>
     <lastmod>2026-10-23</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/write-in-markdown.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/write-in-markdown.html</loc>
     <lastmod>2026-10-22</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/langgraph-source-00.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/langgraph-source-00.html</loc>
     <lastmod>2026-10-12</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/rag-rerank.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/rag-rerank.html</loc>
     <lastmod>2026-10-10</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/agent-intent-routing.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/agent-intent-routing.html</loc>
     <lastmod>2026-10-02</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/langgraph-production-handbook.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/langgraph-production-handbook.html</loc>
     <lastmod>2026-04-05</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fanyongqing7.github.io/hello-xhxy/blog/redis-core-knowledge.html</loc>
+    <loc>https://fanyongqing7.github.io/blog/redis-core-knowledge.html</loc>
     <lastmod>2021-05-04</lastmod>
     <priority>0.8</priority>
   </url>

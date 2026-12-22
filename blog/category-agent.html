@@ -4,16 +4,21 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Agent · Hello xhxy</title>
-  <meta name="description" content="AI · Agent，共 8 篇文章。">
-  <link rel="canonical" href="https://fanyongqing7.github.io/hello-xhxy/blog/category-agent.html">
+  <meta name="description" content="AI · Agent，1 篇文章 · 面试 12。">
+  <link rel="canonical" href="https://fanyongqing7.github.io/blog/category-agent.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Hello xhxy">
   <meta property="og:title" content="Agent · Hello xhxy">
-  <meta property="og:description" content="AI · Agent，共 8 篇文章。">
-  <meta property="og:url" content="https://fanyongqing7.github.io/hello-xhxy/blog/category-agent.html">
+  <meta property="og:description" content="AI · Agent，1 篇文章 · 面试 12。">
+  <meta property="og:url" content="https://fanyongqing7.github.io/blog/category-agent.html">
   <meta name="theme-color" content="#163f76">
   <!-- 在样式表生效前恢复上次的选择，避免夜间阅读时翻页先闪出白底。 -->
   <script>
+    // 旧项目站保留同名静态页，按构建时固定的正式地址跳转，同时保留搜索条件和题号书签。
+    if (location.hostname === "fanyongqing7.github.io" && location.pathname.startsWith("/hello-xhxy/")) {
+      location.replace("https://fanyongqing7.github.io/blog/category-agent.html" + location.search + location.hash);
+    }
+    // 继续正常渲染用户根站和离线副本，旧项目页禁用脚本时仍可直接阅读。
     try {
       // 只接受已知的暗色值，首次访问或旧数据都沿用封面的日间配色。
       if (localStorage.getItem("hello-xhxy-theme") === "dark") document.documentElement.dataset.theme = "dark";
@@ -70,82 +75,15 @@
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"/></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
     </button>
-    <div class="cover-text"><h1>Agent</h1><p><a href="./category-ai.html">AI</a> · 8 篇文章</p></div>
+    <div class="cover-text"><h1>Agent</h1><p><a href="./category-ai.html">AI</a> · 1 篇文章 · 面试 12</p></div>
   </header>
   <!-- 所有博客内容共享同一阅读栏，跳转时越过头图并接收键盘焦点。 -->
   <main id="main" tabindex="-1">
-<nav class="category-switch" aria-label="AI分类"><a href="./category-ai.html">全部<span>37</span></a><a href="./category-llm.html">大语言模型<span>4</span></a><a href="./category-agent.html" aria-current="page">Agent<span>8</span></a><a href="./category-rag.html">RAG<span>6</span></a><a href="./category-ai-coding.html">AI 编程<span>9</span></a><a href="./category-ai-engineering.html">AI 工程实践<span>10</span></a></nav>
-<ol class="post-list" aria-label="博客文章"><li class="post-row" data-post-row data-tags="AI|Agent" data-search="Agent 基础 Agent Loop 一轮具体做了什么？循环在什么条件下必须停？ AI Agent">
-      <h2 class="post-title"><a href="./study-178-agent.html">Agent 基础</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-agent.html"><svg aria-hidden="true"><use href="#i-category"/></svg>Agent</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=Agent">Agent</a></span>
-      </div>
-      <p class="post-summary">摘要：Agent Loop 一轮具体做了什么？循环在什么条件下必须停？</p>
-      <a class="read-more" href="./study-178-agent.html" aria-label="阅读全文：Agent 基础">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|Agent" data-search="Agent 记忆系统 Agent 的短期记忆和长期记忆分别是什么？短期记忆膨胀怎么控制？ AI Agent">
-      <h2 class="post-title"><a href="./study-179-agent.html">Agent 记忆系统</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-agent.html"><svg aria-hidden="true"><use href="#i-category"/></svg>Agent</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=Agent">Agent</a></span>
-      </div>
-      <p class="post-summary">摘要：Agent 的短期记忆和长期记忆分别是什么？短期记忆膨胀怎么控制？</p>
-      <a class="read-more" href="./study-179-agent.html" aria-label="阅读全文：Agent 记忆系统">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="Agent|MCP" data-search="MCP 协议 MCP 到底是什么？它和 Function Calling、Agent 是什么关系？ Agent MCP">
-      <h2 class="post-title"><a href="./study-183-mcp.html">MCP 协议</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-agent.html"><svg aria-hidden="true"><use href="#i-category"/></svg>Agent</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=Agent">Agent</a> / <a href="./index.html?tag=MCP">MCP</a></span>
-      </div>
-      <p class="post-summary">摘要：MCP 到底是什么？它和 Function Calling、Agent 是什么关系？</p>
-      <a class="read-more" href="./study-183-mcp.html" aria-label="阅读全文：MCP 协议">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|Agent" data-search="多 Agent 协作 多 Agent 和多阶段 Prompt Chain 的区别是什么？什么情况下才值得拆多 Agent？ AI Agent">
-      <h2 class="post-title"><a href="./study-184-agent.html">多 Agent 协作</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-agent.html"><svg aria-hidden="true"><use href="#i-category"/></svg>Agent</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=Agent">Agent</a></span>
-      </div>
-      <p class="post-summary">摘要：多 Agent 和多阶段 Prompt Chain 的区别是什么？什么情况下才值得拆多 Agent？</p>
-      <a class="read-more" href="./study-184-agent.html" aria-label="阅读全文：多 Agent 协作">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|Agent" data-search="Agent Skills Agent Skills 是什么？它和 Prompt、Function Calling、MCP 的边界在哪？ AI Agent">
-      <h2 class="post-title"><a href="./study-186-agent.html">Agent Skills</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-agent.html"><svg aria-hidden="true"><use href="#i-category"/></svg>Agent</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=Agent">Agent</a></span>
-      </div>
-      <p class="post-summary">摘要：Agent Skills 是什么？它和 Prompt、Function Calling、MCP 的边界在哪？</p>
-      <a class="read-more" href="./study-186-agent.html" aria-label="阅读全文：Agent Skills">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="AI|Agent" data-search="Workflow / Graph / Loop Workflow、Graph、Loop 三者是什么关系？AI 工作流和传统工作流差在哪？ AI Agent">
-      <h2 class="post-title"><a href="./study-187-agent.html">Workflow / Graph / Loop</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-agent.html"><svg aria-hidden="true"><use href="#i-category"/></svg>Agent</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=AI">AI</a> / <a href="./index.html?tag=Agent">Agent</a></span>
-      </div>
-      <p class="post-summary">摘要：Workflow、Graph、Loop 三者是什么关系？AI 工作流和传统工作流差在哪？</p>
-      <a class="read-more" href="./study-187-agent.html" aria-label="阅读全文：Workflow / Graph / Loop">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="Agent|语音" data-search="实时语音 Agent 一次完整的语音对话经过哪些环节？为什么它比文字对话难这么多？ Agent 语音">
-      <h2 class="post-title"><a href="./study-203-voice-agent.html">实时语音 Agent</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-agent.html"><svg aria-hidden="true"><use href="#i-category"/></svg>Agent</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=Agent">Agent</a> / <a href="./index.html?tag=%E8%AF%AD%E9%9F%B3">语音</a></span>
-      </div>
-      <p class="post-summary">摘要：一次完整的语音对话经过哪些环节？为什么它比文字对话难这么多？</p>
-      <a class="read-more" href="./study-203-voice-agent.html" aria-label="阅读全文：实时语音 Agent">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="Agent|LangGraph|工程实践" data-search="Agent 构建必选框架——LangGraph工程落地手册 从状态、节点、边和检查点入手，用 LangGraph 实现一个能调用工具的 ReAct Agent，再接入人工审核、长期记忆和流式输出，梳理多智能体协作中的常见问题。 Agent LangGraph 工程实践">
+<nav class="category-switch" aria-label="AI分类"><a href="./category-ai.html">全部<span>1 篇 · 面试 48</span></a><a href="./category-llm.html">大语言模型<span>面试 5</span></a><a href="./category-agent.html" aria-current="page">Agent<span>1 篇 · 面试 12</span></a><a href="./category-rag.html">RAG<span>面试 11</span></a><a href="./category-ai-coding.html">AI 编程<span>面试 9</span></a><a href="./category-ai-engineering.html">AI 工程实践<span>面试 11</span></a></nav>
+<nav class="topic-links" id="topics" aria-label="面试专题">
+  <h2>前往面试专题</h2>
+  <div class="category-switch"><a href="./category-interview.html#topic-agent">Agent<span>12 篇</span></a></div>
+</nav><ol class="post-list" aria-label="博客文章"><li class="post-row" data-post-row data-tags="Agent|LangGraph|工程实践" data-search="Agent 构建必选框架——LangGraph工程落地手册 从状态、节点、边和检查点入手，用 LangGraph 实现一个能调用工具的 ReAct Agent，再接入人工审核、长期记忆和流式输出，梳理多智能体协作中的常见问题。 Agent LangGraph 工程实践">
       <h2 class="post-title"><a href="./langgraph-production-handbook.html">Agent 构建必选框架——LangGraph工程落地手册</a></h2>
       <div class="post-meta">
         <time datetime="2026-04-05"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-04-05</time>

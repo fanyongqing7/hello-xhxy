@@ -4,16 +4,21 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>系统设计 · Hello xhxy</title>
-  <meta name="description" content="架构与工程 · 系统设计，共 8 篇文章。">
-  <link rel="canonical" href="https://fanyongqing7.github.io/hello-xhxy/blog/category-system-design.html">
+  <meta name="description" content="架构与工程 · 系统设计，9 篇面试文章。">
+  <link rel="canonical" href="https://fanyongqing7.github.io/blog/category-system-design.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Hello xhxy">
   <meta property="og:title" content="系统设计 · Hello xhxy">
-  <meta property="og:description" content="架构与工程 · 系统设计，共 8 篇文章。">
-  <meta property="og:url" content="https://fanyongqing7.github.io/hello-xhxy/blog/category-system-design.html">
+  <meta property="og:description" content="架构与工程 · 系统设计，9 篇面试文章。">
+  <meta property="og:url" content="https://fanyongqing7.github.io/blog/category-system-design.html">
   <meta name="theme-color" content="#163f76">
   <!-- 在样式表生效前恢复上次的选择，避免夜间阅读时翻页先闪出白底。 -->
   <script>
+    // 旧项目站保留同名静态页，按构建时固定的正式地址跳转，同时保留搜索条件和题号书签。
+    if (location.hostname === "fanyongqing7.github.io" && location.pathname.startsWith("/hello-xhxy/")) {
+      location.replace("https://fanyongqing7.github.io/blog/category-system-design.html" + location.search + location.hash);
+    }
+    // 继续正常渲染用户根站和离线副本，旧项目页禁用脚本时仍可直接阅读。
     try {
       // 只接受已知的暗色值，首次访问或旧数据都沿用封面的日间配色。
       if (localStorage.getItem("hello-xhxy-theme") === "dark") document.documentElement.dataset.theme = "dark";
@@ -70,91 +75,15 @@
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"/></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
     </button>
-    <div class="cover-text"><h1>系统设计</h1><p><a href="./category-architecture.html">架构与工程</a> · 8 篇文章</p></div>
+    <div class="cover-text"><h1>系统设计</h1><p><a href="./category-architecture.html">架构与工程</a> · 9 篇面试文章</p></div>
   </header>
   <!-- 所有博客内容共享同一阅读栏，跳转时越过头图并接收键盘焦点。 -->
   <main id="main" tabindex="-1">
-<nav class="category-switch" aria-label="架构与工程分类"><a href="./category-architecture.html">全部<span>25</span></a><a href="./category-design-patterns.html">设计模式<span>1</span></a><a href="./category-distributed.html">分布式系统<span>4</span></a><a href="./category-system-design.html" aria-current="page">系统设计<span>8</span></a><a href="./category-high-availability.html">高并发与高可用<span>2</span></a><a href="./category-security.html">安全与认证<span>10</span></a></nav>
-<ol class="post-list" aria-label="博客文章"><li class="post-row" data-post-row data-tags="系统设计|RESTful API" data-search="RESTful API 设计 RESTful 的核心约束是什么？ 系统设计 RESTful API">
-      <h2 class="post-title"><a href="./study-140-rest.html">RESTful API 设计</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1">系统设计</a> / <a href="./index.html?tag=RESTful%20API">RESTful API</a></span>
-      </div>
-      <p class="post-summary">摘要：RESTful 的核心约束是什么？</p>
-      <a class="read-more" href="./study-140-rest.html" aria-label="阅读全文：RESTful API 设计">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="软件工程" data-search="软件工程 软件生命周期与敏捷迭代的取舍？ 软件工程">
-      <h2 class="post-title"><a href="./study-141-engineering.html">软件工程</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E8%BD%AF%E4%BB%B6%E5%B7%A5%E7%A8%8B">软件工程</a></span>
-      </div>
-      <p class="post-summary">摘要：软件生命周期与敏捷迭代的取舍？</p>
-      <a class="read-more" href="./study-141-engineering.html" aria-label="阅读全文：软件工程">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="软件工程" data-search="命名规范 好的命名标准是什么？ 软件工程">
-      <h2 class="post-title"><a href="./study-142-engineering.html">命名规范</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E8%BD%AF%E4%BB%B6%E5%B7%A5%E7%A8%8B">软件工程</a></span>
-      </div>
-      <p class="post-summary">摘要：好的命名标准是什么？</p>
-      <a class="read-more" href="./study-142-engineering.html" aria-label="阅读全文：命名规范">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="软件工程" data-search="重构 什么是重构，为什么它不改变外部行为？ 软件工程">
-      <h2 class="post-title"><a href="./study-143-engineering.html">重构</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E8%BD%AF%E4%BB%B6%E5%B7%A5%E7%A8%8B">软件工程</a></span>
-      </div>
-      <p class="post-summary">摘要：什么是重构，为什么它不改变外部行为？</p>
-      <a class="read-more" href="./study-143-engineering.html" aria-label="阅读全文：重构">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="软件工程" data-search="单元测试 单元测试的 FIRST 原则是什么？ 软件工程">
-      <h2 class="post-title"><a href="./study-144-engineering.html">单元测试</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E8%BD%AF%E4%BB%B6%E5%B7%A5%E7%A8%8B">软件工程</a></span>
-      </div>
-      <p class="post-summary">摘要：单元测试的 FIRST 原则是什么？</p>
-      <a class="read-more" href="./study-144-engineering.html" aria-label="阅读全文：单元测试">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="系统设计" data-search="定时任务 @Scheduled 的 cron、fixedRate、fixedDelay 有什么区别？ 系统设计">
-      <h2 class="post-title"><a href="./study-167-design.html">定时任务</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1">系统设计</a></span>
-      </div>
-      <p class="post-summary">摘要：@Scheduled 的 cron、fixedRate、fixedDelay 有什么区别？</p>
-      <a class="read-more" href="./study-167-design.html" aria-label="阅读全文：定时任务">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="系统设计" data-search="状态机与工作流 什么是状态机，为什么订单/审批要用它？ 系统设计">
-      <h2 class="post-title"><a href="./study-168-design.html">状态机与工作流</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1">系统设计</a></span>
-      </div>
-      <p class="post-summary">摘要：什么是状态机，为什么订单/审批要用它？</p>
-      <a class="read-more" href="./study-168-design.html" aria-label="阅读全文：状态机与工作流">阅读全文 »</a>
-    </li>
-<li class="post-row" data-post-row data-tags="系统设计" data-search="Web 实时消息推送 实时推送有哪些技术方案？ 系统设计">
-      <h2 class="post-title"><a href="./study-169-design.html">Web 实时消息推送</a></h2>
-      <div class="post-meta">
-        <time datetime="2026-12-22"><svg aria-hidden="true"><use href="#i-clock"/></svg>发表于 2026-12-22</time>
-        <a href="./category-system-design.html"><svg aria-hidden="true"><use href="#i-category"/></svg>系统设计</a>
-        <span><svg aria-hidden="true"><use href="#i-tags"/></svg><a href="./index.html?tag=%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1">系统设计</a></span>
-      </div>
-      <p class="post-summary">摘要：实时推送有哪些技术方案？</p>
-      <a class="read-more" href="./study-169-design.html" aria-label="阅读全文：Web 实时消息推送">阅读全文 »</a>
-    </li></ol>
+<nav class="category-switch" aria-label="架构与工程分类"><a href="./category-architecture.html">全部<span>面试 29</span></a><a href="./category-design-patterns.html">设计模式<span>面试 1</span></a><a href="./category-distributed.html">分布式系统<span>面试 6</span></a><a href="./category-system-design.html" aria-current="page">系统设计<span>面试 9</span></a><a href="./category-high-availability.html">高并发与高可用<span>面试 3</span></a><a href="./category-security.html">安全与认证<span>面试 10</span></a></nav>
+<nav class="topic-links" id="topics" aria-label="面试专题">
+  <h2>前往面试专题</h2>
+  <div class="category-switch"><a href="./category-interview.html#topic-system-design">系统设计<span>9 篇</span></a></div>
+</nav>
 <nav class="category-nav" aria-label="分类导航">
   <a href="../index.html#group-architecture">← 文章分类</a>
   <a class="all-posts" href="./index.html">全部文章 →</a>

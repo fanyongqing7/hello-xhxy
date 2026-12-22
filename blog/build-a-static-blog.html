@@ -5,15 +5,20 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>这个博客是怎么构建的 · Hello xhxy</title>
   <meta name="description" content="一份 HTML 正文如何生成带有封面和目录的文章，并发布到 GitHub Pages。">
-  <link rel="canonical" href="https://fanyongqing7.github.io/hello-xhxy/blog/build-a-static-blog.html">
+  <link rel="canonical" href="https://fanyongqing7.github.io/blog/build-a-static-blog.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Hello xhxy">
   <meta property="og:title" content="这个博客是怎么构建的 · Hello xhxy">
   <meta property="og:description" content="一份 HTML 正文如何生成带有封面和目录的文章，并发布到 GitHub Pages。">
-  <meta property="og:url" content="https://fanyongqing7.github.io/hello-xhxy/blog/build-a-static-blog.html">
+  <meta property="og:url" content="https://fanyongqing7.github.io/blog/build-a-static-blog.html">
   <meta name="theme-color" content="#163f76">
   <!-- 在样式表生效前恢复上次的选择，避免夜间阅读时翻页先闪出白底。 -->
   <script>
+    // 旧项目站保留同名静态页，按构建时固定的正式地址跳转，同时保留搜索条件和题号书签。
+    if (location.hostname === "fanyongqing7.github.io" && location.pathname.startsWith("/hello-xhxy/")) {
+      location.replace("https://fanyongqing7.github.io/blog/build-a-static-blog.html" + location.search + location.hash);
+    }
+    // 继续正常渲染用户根站和离线副本，旧项目页禁用脚本时仍可直接阅读。
     try {
       // 只接受已知的暗色值，首次访问或旧数据都沿用封面的日间配色。
       if (localStorage.getItem("hello-xhxy-theme") === "dark") document.documentElement.dataset.theme = "dark";
@@ -28,7 +33,7 @@
   <noscript><style>.menu-search,.archive-tools{display:none}</style></noscript>
   <script src="../assets/blog.js" defer></script>
   <meta property="article:published_time" content="2026-10-23">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"这个博客是怎么构建的","datePublished":"2026-10-23","url":"https://fanyongqing7.github.io/hello-xhxy/blog/build-a-static-blog.html","description":"一份 HTML 正文如何生成带有封面和目录的文章，并发布到 GitHub Pages。"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"这个博客是怎么构建的","datePublished":"2026-10-23","url":"https://fanyongqing7.github.io/blog/build-a-static-blog.html","description":"一份 HTML 正文如何生成带有封面和目录的文章，并发布到 GitHub Pages。"}</script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">跳到正文</a>
@@ -75,7 +80,7 @@
       <h1>这个博客是怎么构建的</h1>
       <p class="post-info">
         <time datetime="2026-10-23"><svg aria-hidden="true"><use href="#i-clock"/></svg>2026年10月23日</time>
-        <span><svg aria-hidden="true"><use href="#i-blog"/></svg>452 字</span>
+        <span><svg aria-hidden="true"><use href="#i-blog"/></svg>474 字</span>
         <span><svg aria-hidden="true"><use href="#i-read"/></svg>约 1 分钟</span>
       </p>
       <div class="post-tags">
@@ -95,13 +100,14 @@ npm test        # 重新构建并检查页面、链接和附件
 npm run deploy  # 发布已经提交的版本</code></pre>
 <p>构建脚本先把静态资源复制到临时目录，再生成文章和各级索引。全部成功后，才会替换原来的 <code>dist/</code>。哪怕有一篇文章引用了丢失的图片，也不会影响上次成功构建的版本。</p>
 <h2 id="文章怎么变成页面">文章怎么变成页面</h2>
-<p>每篇文章都放在 <code>content/blog/一级分类标识/二级分类标识/文章目录名/</code> 下。比如 <code>content/blog/java/concurrency/first-post/index.html</code> 属于「Java 核心」下的「Java 并发编程」。两个标识在 <code>content/blog/categories.json</code> 中配对，文章发布后的地址仍是 <code>/hello-xhxy/blog/first-post.html</code>。</p>
+<p>每篇文章都放在 <code>content/blog/一级分类标识/二级分类标识/文章目录名/</code> 下。比如 <code>content/blog/java/concurrency/first-post/index.html</code> 属于「Java 核心」下的「Java 并发编程」。两个标识在 <code>content/blog/categories.json</code> 中配对，文章发布后的地址是 <code>/blog/first-post.html</code>。</p>
 <p><code>index.html</code> 开头的注释记录标题和日期等信息，分类取自目录，无需填写 <code>category</code>。注释之后是正文。生成器在构建时为文章加上插画封面、目录和前后翻页链接。</p>
 <table><thead><tr><th>字段</th><th>必填</th><th>用途</th></tr></thead><tbody>
 <tr><td>title</td><td>是</td><td>文章标题</td></tr>
 <tr><td>date</td><td>是</td><td>按 YYYY-MM-DD 排序，供归档和 RSS 使用</td></tr>
 <tr><td>summary</td><td>否</td><td>列表、搜索和订阅摘要</td></tr>
 <tr><td>tags</td><td>否</td><td>用逗号分隔的关键词</td></tr>
+<tr><td>topic</td><td>否</td><td>仅用于面试文章，填写技术方向的二级分类标识，如 mysql</td></tr>
 <tr><td>draft</td><td>否</td><td>设为 true 时，文章和附件均不发布</td></tr>
 </tbody></table>
 <h2 id="设计上的一点取舍">设计上的一点取舍</h2>

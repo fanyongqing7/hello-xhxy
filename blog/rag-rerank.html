@@ -5,15 +5,20 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>京东二面追问：你的RAG链路里，向量检索已经能召回相关文档了，为什么还要单独加一个Rerank环节？直接把召回的Top-K丢给大模型不行吗？ · Hello xhxy</title>
   <meta name="description" content="向量检索找到了主题相近的文档，排在最前面的却未必能回答问题。对比双塔模型与交叉编码器，看两阶段检索如何兼顾响应速度和排序质量。">
-  <link rel="canonical" href="https://fanyongqing7.github.io/hello-xhxy/blog/rag-rerank.html">
+  <link rel="canonical" href="https://fanyongqing7.github.io/blog/rag-rerank.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Hello xhxy">
   <meta property="og:title" content="京东二面追问：你的RAG链路里，向量检索已经能召回相关文档了，为什么还要单独加一个Rerank环节？直接把召回的Top-K丢给大模型不行吗？ · Hello xhxy">
   <meta property="og:description" content="向量检索找到了主题相近的文档，排在最前面的却未必能回答问题。对比双塔模型与交叉编码器，看两阶段检索如何兼顾响应速度和排序质量。">
-  <meta property="og:url" content="https://fanyongqing7.github.io/hello-xhxy/blog/rag-rerank.html">
+  <meta property="og:url" content="https://fanyongqing7.github.io/blog/rag-rerank.html">
   <meta name="theme-color" content="#163f76">
   <!-- 在样式表生效前恢复上次的选择，避免夜间阅读时翻页先闪出白底。 -->
   <script>
+    // 旧项目站保留同名静态页，按构建时固定的正式地址跳转，同时保留搜索条件和题号书签。
+    if (location.hostname === "fanyongqing7.github.io" && location.pathname.startsWith("/hello-xhxy/")) {
+      location.replace("https://fanyongqing7.github.io/blog/rag-rerank.html" + location.search + location.hash);
+    }
+    // 继续正常渲染用户根站和离线副本，旧项目页禁用脚本时仍可直接阅读。
     try {
       // 只接受已知的暗色值，首次访问或旧数据都沿用封面的日间配色。
       if (localStorage.getItem("hello-xhxy-theme") === "dark") document.documentElement.dataset.theme = "dark";
@@ -28,7 +33,7 @@
   <noscript><style>.menu-search,.archive-tools{display:none}</style></noscript>
   <script src="../assets/blog.js" defer></script>
   <meta property="article:published_time" content="2026-10-10">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"京东二面追问：你的RAG链路里，向量检索已经能召回相关文档了，为什么还要单独加一个Rerank环节？直接把召回的Top-K丢给大模型不行吗？","datePublished":"2026-10-10","url":"https://fanyongqing7.github.io/hello-xhxy/blog/rag-rerank.html","description":"向量检索找到了主题相近的文档，排在最前面的却未必能回答问题。对比双塔模型与交叉编码器，看两阶段检索如何兼顾响应速度和排序质量。"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"京东二面追问：你的RAG链路里，向量检索已经能召回相关文档了，为什么还要单独加一个Rerank环节？直接把召回的Top-K丢给大模型不行吗？","datePublished":"2026-10-10","url":"https://fanyongqing7.github.io/blog/rag-rerank.html","description":"向量检索找到了主题相近的文档，排在最前面的却未必能回答问题。对比双塔模型与交叉编码器，看两阶段检索如何兼顾响应速度和排序质量。"}</script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">跳到正文</a>

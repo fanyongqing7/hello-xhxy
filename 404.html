@@ -3,12 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>页面未找到 · Hello xhxy</title>
 <script>
+  // 旧项目与根站的历史书签共用映射，只移除路径开头的旧项目名。
+  const pathname = location.pathname.replace(/^\/hello-xhxy\//, "/");
   // 旧的工具与面试合并入口已拆为相邻两组，旧书签直接定位到这两组所在的首页区域。
-  if (location.pathname === "/hello-xhxy/blog/category-tools-career.html") {
-    location.replace("/hello-xhxy/index.html#group-tools");
+  if (pathname === "/blog/category-tools-career.html") {
+    location.replace("/index.html#group-tools");
   }
   // 兼容曾经公开的总览和 11 个章节地址，其余未知页面保留正常的 404。
-  const oldPage = /^\/hello-xhxy\/java-guide(?:\/(?:index\.html|chapter-(0[1-9]|1[01])\.html)?)?$/.exec(location.pathname);
+  const oldPage = /^\/java-guide(?:\/(?:index\.html|chapter-(0[1-9]|1[01])\.html)?)?$/.exec(pathname);
   if (oldPage) {
     // 旧章节没有指定题号时打开对应的首篇文章，最后一章是资料来源。
     const first = [null, 1, 149, 324, 484, 612, 815, 967, 1137, 1278, 1405];
@@ -18,9 +20,9 @@
     // 跳转目标只取自构建时写入的站内文章，未知片段不能作为网址拼接。
     const fallback = chapter === 11 ? "study-240-references" : questions["q-" + first[chapter]] || "study-000-overview";
     const target = Object.hasOwn(questions, key) ? questions[key] + ".html#" + key : fallback + ".html";
-    location.replace("/hello-xhxy/blog/" + target);
+    location.replace("/blog/" + target);
   }
 </script>
 <h1>页面未找到</h1>
-<p>可以从<a href="/hello-xhxy/blog/">全部文章</a>查找学习笔记。</p>
+<p>可以从<a href="/blog/">全部文章</a>查找学习笔记。</p>
 </html>
