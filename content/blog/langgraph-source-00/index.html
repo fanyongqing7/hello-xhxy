@@ -1,0 +1,631 @@
+<!--
+title: 【LangGraph 源码精读】第 00 期｜用了半年 LangGraph，90% 的人连架构都没搞懂!
+date: 2026-10-12
+summary: 从一次 invoke 调用出发，串起 LangGraph 的六层架构和八个包。跟着 Pregel 看节点如何并行执行、状态如何合并，以及检查点怎样支持中断恢复。
+tags: [LangGraph, Agent, 源码精读]
+category: ai
+draft: false
+-->
+
+<blockquote>
+<p>来源：每时每刻AI · 2026年10月12日 08:57 · <a href="https://mp.weixin.qq.com/s/L3M98RgslSAp781OoWQiNg">原文链接</a></p>
+</blockquote>
+<p><strong>用了半年LangGraph，90%的人连它的架构都没搞懂：6层架构、8大包、一次invoke的完整链路（30篇源码精读·全局地图）</strong></p>
+<blockquote>
+<p>30篇源码精读系列·第00篇（全局地图）。你用LangGraph做了好几个项目，能熟练写State、加Node、连Edge。但如果面试官问你：LangGraph内部有几层架构？一次invoke从输入到输出经过了多少步？Checkpoint到底存了什么？并行执行为什么不会数据冲突？很多人答不上来。会用和懂架构是两回事。这篇是全局地图，先把架构搞清楚，后面30篇源码精读逐个区域深挖。</p>
+</blockquote>
+<hr>
+<h2 id="一开头会用langgraph和懂langgraph架构是两回事">一、开头：会用LangGraph，和懂LangGraph架构，是两回事</h2>
+<p>很多人用LangGraph做了好几个项目，能熟练地写State、加Node、连Edge、配Checkpoint，跑通了ReAct Agent、多Agent协作、人机交互。</p>
+<p>但如果问你这几个问题，你能答上来吗？</p>
+<ul>
+<li>LangGraph内部有几层架构？每层负责什么？</li>
+<li>一次app.invoke()从输入到输出，完整经过了多少步？</li>
+<li>Checkpoint到底存了什么？6个字段分别是什么？</li>
+<li>两个节点并行执行，为什么状态更新不会冲突？</li>
+<li>prebuilt包为什么不依赖langgraph核心？反过来依赖不会循环吗？</li>
+<li>LangGraph的执行引擎为什么叫Pregel？和Google的Pregel论文有什么关系？</li>
+</ul>
+<p>很多人答不上来。<strong>会用API和懂底层架构是两回事。</strong> 懂架构才能在遇到诡异bug时定位根因，才能做深度定制，才能在面试时讲清楚&quot;为什么&quot;而不只是&quot;怎么用&quot;。</p>
+<p>这篇是30篇LangGraph源码精读系列的第00篇——全局地图。在逐行啃源码之前，先把整体架构搞清楚。后面30篇就是在这张地图上逐个区域深挖。</p>
+<hr>
+<h2 id="二langgraph在langchain生态中的位置">二、LangGraph在LangChain生态中的位置</h2>
+<p>LangGraph不是孤立的框架，它是LangChain生态中的&quot;编排层&quot;。搞清楚它在生态中的位置，才能理解它为什么这样设计。</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>项目</th>
+<th>职责</th>
+<th>和LangGraph的关系</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>应用层</td>
+<td>Deep Agents</td>
+<td>高层Agent harness，复杂Agent的开箱即用方案</td>
+<td>构建在LangGraph之上</td>
+</tr>
+<tr>
+<td>编排层</td>
+<td><strong>LangGraph</strong></td>
+<td><strong>有状态图运行时，Agent的编排和执行引擎</strong></td>
+<td>核心，本系列聚焦</td>
+</tr>
+<tr>
+<td>模型层</td>
+<td>LangChain</td>
+<td>模型调用、工具集成、Prompt模板</td>
+<td>LangGraph依赖LangChain的消息类型和Runnable协议</td>
+</tr>
+<tr>
+<td>可观测层</td>
+<td>LangSmith</td>
+<td>Tracing、Studio、托管部署</td>
+<td>和LangGraph配合，提供可观测性</td>
+</tr>
+</tbody></table>
+<p><strong>一句话：LangChain负责&quot;和模型对话&quot;，LangGraph负责&quot;让Agent跑起来&quot;。</strong></p>
+<p><strong>为什么这样分层？</strong> 因为&quot;和模型对话&quot;和&quot;让Agent跑起来&quot;是两个完全不同的问题。模型对话需要处理Prompt、Token、工具调用格式；Agent运行需要处理状态、循环、持久化、并发。LangChain早期把两者混在一起，导致Agent能力弱、不可控。LangGraph独立出来，专注做&quot;运行时&quot;，这是它能成为Agent编排标准的关键原因。</p>
+<p><strong>面试关联：</strong> 面试官问&quot;LangGraph和LangChain什么关系&quot;，不要只说&quot;LangGraph是LangChain的一部分&quot;。要说清&quot;LangChain是模型层，LangGraph是编排层，两者解决不同问题，LangGraph依赖LangChain的消息类型但运行时是独立的&quot;——这才是有深度的回答。</p>
+<hr>
+<h2 id="三6层架构总览">三、6层架构总览</h2>
+<p>LangGraph内部可以清晰地分为6层，从下到上依次是：</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>名称</th>
+<th>核心职责</th>
+<th>关键模块</th>
+<th>对应源码精读篇数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第6层</td>
+<td><strong>用户API层</strong></td>
+<td>开发者直接使用的接口</td>
+<td>StateGraph、Functional API、prebuilt组件</td>
+<td>源码07-11、23-25</td>
+</tr>
+<tr>
+<td>第5层</td>
+<td><strong>编译层</strong></td>
+<td>图的验证、编译、Runnable适配</td>
+<td>图验证、CompiledStateGraph、配置管理</td>
+<td>源码09-10</td>
+</tr>
+<tr>
+<td>第4层</td>
+<td><strong>执行引擎层</strong></td>
+<td>Pregel BSP引擎，节点调度和状态流转</td>
+<td>Pregel、Super-step、Channel、执行器、重试</td>
+<td>源码01-06</td>
+</tr>
+<tr>
+<td>第3层</td>
+<td><strong>持久化层</strong></td>
+<td>状态快照、跨线程记忆、序列化</td>
+<td>Checkpoint、Store、Serializer</td>
+<td>源码12-17、26-27</td>
+</tr>
+<tr>
+<td>第2层</td>
+<td><strong>传输层</strong></td>
+<td>流式输出、事件流、远程调用</td>
+<td>Streaming、Event Streaming、SDK</td>
+<td>源码20-21、28</td>
+</tr>
+<tr>
+<td>第1层</td>
+<td><strong>基础设施层</strong></td>
+<td>并发、重试、验证、配置、消息处理</td>
+<td>执行器、重试、图验证、IO、配置</td>
+<td>源码05-06、10</td>
+</tr>
+</tbody></table>
+<p><strong>依赖方向：上层依赖下层，下层不依赖上层。</strong> 这是经典的分层架构设计——上层可以调用下层的接口，下层不知道上层的存在。这样做的好处是：每一层可以独立替换、独立测试、独立演进。比如你可以不用StateGraph（第6层），直接用Pregel（第4层）；也可以不用PostgresSaver，自己实现一个CheckpointSaver。</p>
+<p><strong>执行引擎层（第4层）是核心中的核心。</strong> 其他层都围绕它服务：用户API层是它的入口，编译层把图编译成它能执行的格式，持久化层保存它的状态，传输层输出它的执行过程，基础设施层提供并发和重试。搞懂了执行引擎层，就搞懂了LangGraph的70%。</p>
+<p><strong>面试关联：</strong> &quot;LangGraph的架构分几层？&quot;这道题的标准答案就是这6层。重点讲清第4层执行引擎是核心，以及为什么要分层（可替换、可测试、可演进）。</p>
+<hr>
+<h2 id="四8大包结构与职责">四、8大包结构与职责</h2>
+<p>LangGraph是一个Monorepo（单体仓库），包含8个独立可安装的Python包。每个包有自己的版本号和依赖管理。</p>
+<table>
+<thead>
+<tr>
+<th>包名</th>
+<th>目录</th>
+<th>版本</th>
+<th>职责</th>
+<th>依赖关系</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>langgraph</strong></td>
+<td>libs/langgraph/</td>
+<td>1.2.11</td>
+<td>核心：StateGraph、Pregel引擎、Channels、Streaming</td>
+<td>依赖checkpoint、prebuilt、sdk</td>
+</tr>
+<tr>
+<td><strong>langgraph-checkpoint</strong></td>
+<td>libs/checkpoint/</td>
+<td>4.2.0</td>
+<td>持久化基类：BaseCheckpointSaver、Store接口、序列化、MemorySaver</td>
+<td>仅依赖langchain-core</td>
+</tr>
+<tr>
+<td><strong>langgraph-checkpoint-postgres</strong></td>
+<td>libs/checkpoint-postgres/</td>
+<td>3.1.2</td>
+<td>PostgreSQL持久化：PostgresSaver、PostgresStore、生产级</td>
+<td>依赖checkpoint</td>
+</tr>
+<tr>
+<td><strong>langgraph-checkpoint-sqlite</strong></td>
+<td>libs/checkpoint-sqlite/</td>
+<td>3.1.1</td>
+<td>SQLite持久化：SqliteSaver、本地开发、sqlite-vec向量</td>
+<td>依赖checkpoint</td>
+</tr>
+<tr>
+<td><strong>langgraph-prebuilt</strong></td>
+<td>libs/prebuilt/</td>
+<td>1.1.0</td>
+<td>预构建组件：create_react_agent、ToolNode、Messages状态</td>
+<td>仅依赖checkpoint和langchain-core</td>
+</tr>
+<tr>
+<td><strong>langgraph-sdk</strong></td>
+<td>libs/sdk-py/</td>
+<td>0.4.x</td>
+<td>Python客户端SDK：远程执行、API Server客户端</td>
+<td>独立</td>
+</tr>
+<tr>
+<td><strong>langgraph-cli</strong></td>
+<td>libs/cli/</td>
+<td>-</td>
+<td>CLI工具：部署、开发调试、本地运行</td>
+<td>依赖langgraph</td>
+</tr>
+<tr>
+<td><strong>scheduler-kafka</strong></td>
+<td>libs/scheduler-kafka/</td>
+<td>-</td>
+<td>分布式Kafka调度器：水平扩展、分布式执行</td>
+<td>依赖langgraph</td>
+</tr>
+</tbody></table>
+<p><strong>最巧妙的设计：prebuilt包不依赖langgraph核心，而是langgraph核心依赖prebuilt。</strong></p>
+<p>这看起来反直觉——预构建组件（如create_react_agent）应该依赖核心才对，为什么反过来？</p>
+<p><strong>原因：避免循环依赖。</strong> create_react_agent内部需要用到StateGraph来构建图，如果prebuilt依赖langgraph核心，而langgraph核心在某些地方又需要引用prebuilt的组件（比如在编译时自动注入ToolNode），就会形成循环依赖：prebuilt → langgraph → prebuilt。</p>
+<p><strong>解决方案：prebuilt只依赖底层的checkpoint接口和langchain-core，不依赖langgraph核心。</strong> create_react_agent需要的StateGraph，通过&quot;依赖注入&quot;的方式传入，而不是直接import。langgraph核心在需要使用prebuilt组件时，直接import prebuilt（因为prebuilt不依赖langgraph，所以不会循环）。</p>
+<p><strong>这就是经典的&quot;依赖倒置原则&quot;</strong>——高层模块不依赖低层模块，两者都依赖抽象。prebuilt和langgraph核心都依赖checkpoint这个抽象接口，而不是互相依赖。</p>
+<p><strong>面试关联：</strong> &quot;LangGraph的Monorepo有几个包？prebuilt为什么不依赖核心？&quot;这道题能答上来，说明你真的读过源码，而不只是用过API。重点讲清&quot;避免循环依赖&quot;和&quot;依赖倒置原则&quot;。</p>
+<hr>
+<h2 id="五核心执行引擎pregel-bsp三阶段模型">五、核心执行引擎：Pregel BSP三阶段模型</h2>
+<p>Pregel执行引擎是LangGraph的心脏，基于Google Pregel论文的BSP（批量同步并行）模型。这是LangGraph区别于其他Agent框架的最核心设计。</p>
+<h3 id="51-三个核心概念">5.1 三个核心概念</h3>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>说明</th>
+<th>类比</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Channel</strong></td>
+<td>状态的载体，节点通信的唯一媒介。每个状态字段对应一个Channel</td>
+<td>共享黑板，所有人读同一个黑板，写完后统一更新</td>
+</tr>
+<tr>
+<td><strong>PregelNode</strong></td>
+<td>订阅某些Channel，被触发后执行，结果写回Channel</td>
+<td>工人，看到黑板上的信息后干活，干完把结果写回黑板</td>
+</tr>
+<tr>
+<td><strong>Super-step</strong></td>
+<td>一轮&quot;读取-并发执行-写回-创建Checkpoint&quot;的完整循环</td>
+<td>一轮工作节拍，所有工人同时干活，干完统一更新黑板</td>
+</tr>
+</tbody></table>
+<h3 id="52-super-step三阶段">5.2 Super-step三阶段</h3>
+<p>每个Super-step分为三个阶段，严格按顺序执行，阶段之间有同步屏障：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>做什么</th>
+<th>关键代码</th>
+<th>核心机制</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Plan（计划）</strong></td>
+<td>根据上一步哪些Channel被更新了，确定这一步要执行哪些节点</td>
+<td>prepare_next_tasks()</td>
+<td>节点订阅Channel，Channel更新触发节点</td>
+</tr>
+<tr>
+<td><strong>Execute（执行）</strong></td>
+<td>所有待执行节点<strong>并行</strong>运行，每个节点有独立的状态副本，互不影响</td>
+<td>PregelRunner</td>
+<td>状态副本隔离，输入冻结，输出缓冲</td>
+</tr>
+<tr>
+<td><strong>Update（更新）</strong></td>
+<td>所有节点执行完后，按<strong>确定顺序</strong>将更新合并到Channel，版本号递增，然后创建Checkpoint</td>
+<td>apply_writes()</td>
+<td>确定序合并，无数据竞争，结果可复现</td>
+</tr>
+</tbody></table>
+<p><strong>最关键的设计：Execute阶段节点之间完全隔离。</strong></p>
+<p>每个节点拿到的是Super-step开始时的状态快照（不是引用），节点执行期间修改的是本地副本，其他节点完全看不到。节点的输出先缓冲起来，不立即写入全局状态。只有所有节点都执行完后，才在Update阶段按确定的顺序统一合并。</p>
+<p><strong>为什么要这样设计？因为这是并行安全的唯一保证。</strong> 如果节点执行期间可以直接修改全局状态，两个节点同时修改同一个字段就会产生数据竞争，结果不可预测。而&quot;状态副本+确定序合并&quot;保证了：同样的输入，永远产生同样的输出，结果100%可复现。</p>
+<p><strong>代价是什么？</strong> 节点在Execute阶段看不到其他节点的更新。如果两个节点有数据依赖（B需要A的输出），它们不能在同一个Super-step执行，必须分两个Super-step（A先执行，下一个Super-step B再执行）。这就是为什么顺序图的每个节点对应一个Super-step。</p>
+<p><strong>面试关联：</strong> &quot;LangGraph的并行执行为什么不会数据冲突？&quot;这是高频面试题。标准答案就是&quot;状态副本+确定序合并&quot;——Execute阶段每个节点有独立副本，Update阶段按确定顺序合并。能讲清这个，说明你真的懂Pregel模型。</p>
+<hr>
+<h2 id="六一次invoke的完整链路从输入到输出">六、一次invoke的完整链路（从输入到输出）</h2>
+<p>以最简单的顺序图 START -&gt; A -&gt; B -&gt; END 为例，追踪一次app.invoke(input)的完整执行过程。这12步是理解LangGraph执行流程的关键。</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>阶段</th>
+<th>发生了什么</th>
+<th>状态变化</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>入口</td>
+<td>用户调用app.invoke(input, config)，传入输入和配置（含thread_id）</td>
+<td>-</td>
+</tr>
+<tr>
+<td>2</td>
+<td>初始化</td>
+<td>CompiledStateGraph接收输入，创建初始Channel，将输入写入input Channel</td>
+<td>Channel版本=0</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Checkpoint</td>
+<td>如果配置了checkpointer，保存初始Checkpoint（Super-step 0）</td>
+<td>Checkpoint 0已保存</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Super-step 1-Plan</td>
+<td>input Channel被更新，触发订阅它的节点A</td>
+<td>待执行节点=[A]</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Super-step 1-Execute</td>
+<td>节点A执行，读取状态副本，返回更新{field_a: x}</td>
+<td>全局状态不变，A的输出缓冲</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Super-step 1-Update</td>
+<td>按确定序将A的更新合并到Channel，field_a版本+1，创建Checkpoint 1</td>
+<td>Channel版本=1，Checkpoint 1已保存</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Super-step 2-Plan</td>
+<td>field_a被更新，触发订阅它的节点B（通过边A-&gt;B）</td>
+<td>待执行节点=[B]</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Super-step 2-Execute</td>
+<td>节点B执行，返回更新{field_b: y}</td>
+<td>全局状态不变，B的输出缓冲</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Super-step 2-Update</td>
+<td>合并B的更新，field_b版本+1，创建Checkpoint 2</td>
+<td>Channel版本=2，Checkpoint 2已保存</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Super-step 3-Plan</td>
+<td>field_b被更新，但没有节点订阅它（B-&gt;END），待执行节点为空</td>
+<td>待执行节点=[]</td>
+</tr>
+<tr>
+<td>11</td>
+<td>终止</td>
+<td>没有待执行节点，所有Channel版本无变化，执行结束</td>
+<td>-</td>
+</tr>
+<tr>
+<td>12</td>
+<td>返回</td>
+<td>返回最终状态（所有Channel的当前值）</td>
+<td>输出=最终状态</td>
+</tr>
+</tbody></table>
+<p><strong>关键点：每个Super-step结束都有一个Checkpoint。</strong> 对于顺序图，每个节点对应一个Super-step，所以有多少个节点就有多少个Checkpoint（加上初始Checkpoint）。这就是时间旅行的基础——你可以回到任意一个Checkpoint重新执行。</p>
+<p><strong>执行终止的判断条件是什么？</strong> 不是&quot;到达END节点&quot;，而是&quot;没有待执行节点且所有Channel版本无变化&quot;。END本质上是一个&quot;不订阅任何Channel的虚拟节点&quot;，到达END意味着没有新的Channel更新，自然就没有待执行节点，执行终止。</p>
+<p><strong>面试关联：</strong> &quot;一次invoke的完整流程是什么？&quot;这道题考察你对执行流程的整体理解。能讲清12步（特别是Super-step的Plan/Execute/Update三阶段和Checkpoint的创建时机），说明你对LangGraph的执行流程有深入理解。</p>
+<hr>
+<h2 id="七channel系统状态的底层存储">七、Channel系统：状态的底层存储</h2>
+<p>Channel是LangGraph中最核心但也最容易被忽略的概念。你在State里定义的每个字段，底层都对应一个Channel。不理解Channel，就不可能真正理解LangGraph。</p>
+<table>
+<thead>
+<tr>
+<th>Channel类型</th>
+<th>行为</th>
+<th>适用场景</th>
+<th>对应State字段</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>LastValue</strong></td>
+<td>新值直接覆盖旧值</td>
+<td>单一值字段</td>
+<td>count: int（无reducer）</td>
+</tr>
+<tr>
+<td><strong>BinaryTreeAggregate</strong></td>
+<td>支持增量追加、删除、更新，用二叉树存储</td>
+<td>列表累积、消息管理</td>
+<td>messages: Annotated[list, add_messages]</td>
+</tr>
+<tr>
+<td><strong>Topic</strong></td>
+<td>发布订阅模式，支持动态发送</td>
+<td>Send API、动态分支</td>
+<td>运行时动态创建的并行分支</td>
+</tr>
+<tr>
+<td><strong>DeltaChannel（beta）</strong></td>
+<td>只存储增量delta，不重复序列化完整值</td>
+<td>长时间运行的线程，减少Checkpoint开销</td>
+<td>v1.2新增，长对话优化</td>
+</tr>
+</tbody></table>
+<p><strong>Channel的4个核心职责：</strong></p>
+<ol>
+<li>存储当前值</li>
+<li>接收更新，根据reducer合并</li>
+<li>管理版本号（每次更新版本+1）</li>
+<li>支持序列化和反序列化（用于Checkpoint）</li>
+</ol>
+<p><strong>版本号是整个执行引擎的&quot;心跳&quot;。</strong> 每个Super-step结束后，Pregel检查所有Channel的版本号——如果没有任何Channel的版本号变化，说明没有新的更新，执行终止。版本号还用于判断节点是否需要重新执行（versions_seen记录每个节点看到的Channel版本，如果节点看到的版本和当前版本不一致，说明该节点需要重新执行）。</p>
+<p><strong>为什么用Channel而不是直接用字典？</strong> 因为字典不支持：并行安全（并发写冲突）、版本管理（无法知道谁更新了）、增量更新（只能整体替换）、序列化（需要手动处理）、时间旅行（无法回溯历史）。Channel系统是LangGraph支持并行执行、Checkpoint、时间旅行的基础，没有Channel，这些功能都实现不了。</p>
+<p><strong>面试关联：</strong> &quot;LangGraph的State和Channel是什么关系？&quot;标准答案：&quot;State是用户层面的状态定义，每个State字段底层对应一个Channel。Channel负责存储值、管理版本号、处理reducer合并、支持序列化。Channel是LangGraph支持并行执行和Checkpoint的基础。&quot;</p>
+<hr>
+<h2 id="八checkpoint系统持久化的四大能力">八、Checkpoint系统：持久化的四大能力</h2>
+<p>Checkpoint是LangGraph区别于其他Agent框架的核心特性。一个Checkpoint就是状态在某个Super-step边界的完整快照。没有Checkpoint，就没有持久执行、人机交互、时间旅行。</p>
+<h3 id="81-checkpoint数据结构6个字段">8.1 Checkpoint数据结构（6个字段）</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>说明</th>
+<th>面试考点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>channel_values</td>
+<td>所有Channel的当前值（序列化后的状态）</td>
+<td>状态快照的核心</td>
+</tr>
+<tr>
+<td>channel_versions</td>
+<td>每个Channel的版本号</td>
+<td>判断执行是否终止</td>
+</tr>
+<tr>
+<td>versions_seen</td>
+<td>每个节点看到的Channel版本</td>
+<td>判断节点是否需要重新执行</td>
+</tr>
+<tr>
+<td>tasks</td>
+<td>这一步要执行的任务列表（含id、name、error、interrupts）</td>
+<td>恢复时知道哪些任务要重跑</td>
+</tr>
+<tr>
+<td>parent_config</td>
+<td>上一个Checkpoint的配置（形成链表）</td>
+<td>时间旅行的基础</td>
+</tr>
+<tr>
+<td>metadata</td>
+<td>元数据：时间戳、来源、写入记录</td>
+<td>审计和调试</td>
+</tr>
+</tbody></table>
+<h3 id="82-checkpoint赋予的四大能力">8.2 Checkpoint赋予的四大能力</h3>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>说明</th>
+<th>实现原理</th>
+<th>生产价值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>持久执行</strong></td>
+<td>执行中途崩溃，恢复后从最后一个Checkpoint继续，不丢状态</td>
+<td>每个Super-step结束保存Checkpoint，恢复时加载最新Checkpoint</td>
+<td>长任务不怕崩溃</td>
+</tr>
+<tr>
+<td><strong>人机交互</strong></td>
+<td>执行到interrupt时暂停，等待人工输入，恢复后继续</td>
+<td>interrupt时保存Checkpoint，resume时加载并注入人工输入</td>
+<td>高风险操作人工确认</td>
+</tr>
+<tr>
+<td><strong>时间旅行</strong></td>
+<td>回到任意历史Checkpoint，从那里重新执行，创建分支</td>
+<td>Checkpoint不可变，回溯时从历史Checkpoint创建新分支</td>
+<td>调试和A/B测试</td>
+</tr>
+<tr>
+<td><strong>部分失败恢复</strong></td>
+<td>并行节点中一个失败，其他已完成节点的结果不丢</td>
+<td>已完成节点的写入存储为pending，恢复时只重跑失败的节点</td>
+<td>减少重复计算</td>
+</tr>
+</tbody></table>
+<p><strong>最容易搞错的点：Super-step是持久化的最小单位，不是节点。</strong></p>
+<p>一个Super-step中所有并行节点都执行完后才创建Checkpoint。如果其中一个节点失败，这个Super-step没有Checkpoint，恢复时整个Super-step重新执行。这就是为什么&quot;节点必须幂等&quot;——因为节点可能被重新执行。</p>
+<p>很多人以为&quot;每个节点执行完就保存Checkpoint&quot;，这是错的。对于顺序图（一个Super-step只有一个节点），看起来像是每个节点一个Checkpoint，但对于并行图（一个Super-step有多个节点），是所有节点都执行完才保存一个Checkpoint。</p>
+<p><strong>面试关联：</strong> &quot;Checkpoint存了什么？中断恢复后从哪里继续？&quot;这是高频题。标准答案：Checkpoint存6个字段（channel_values/channel_versions/versions_seen/tasks/parent_config/metadata）；中断恢复后整个节点重新执行（不是从断点继续），因为Super-step是持久化最小单位，节点必须幂等。</p>
+<hr>
+<h2 id="九30篇源码精读与架构模块对应关系">九、30篇源码精读与架构模块对应关系</h2>
+<p>这篇是全局地图，后面30篇源码精读在这张地图上逐个区域深挖。以下是30篇与架构模块的对应关系：</p>
+<table>
+<thead>
+<tr>
+<th>架构模块</th>
+<th>对应源码精读期数</th>
+<th>篇数</th>
+<th>核心主题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>执行引擎层</strong></td>
+<td>01-06</td>
+<td>6篇</td>
+<td>Pregel、节点调度、Channel、并发、重试</td>
+</tr>
+<tr>
+<td><strong>用户API层+编译层</strong></td>
+<td>07-11</td>
+<td>5篇</td>
+<td>StateGraph、条件边、compile、图验证、Functional API</td>
+</tr>
+<tr>
+<td><strong>持久化层（Checkpoint）</strong></td>
+<td>12-17</td>
+<td>6篇</td>
+<td>数据模型、接口、MemorySaver、PostgresSaver、序列化</td>
+</tr>
+<tr>
+<td><strong>高级功能</strong></td>
+<td>18-22</td>
+<td>5篇</td>
+<td>interrupt、Time Travel、Streaming、Event Streaming、Send API</td>
+</tr>
+<tr>
+<td><strong>预构建组件</strong></td>
+<td>23-25</td>
+<td>3篇</td>
+<td>create_react_agent、ToolNode、设计哲学</td>
+</tr>
+<tr>
+<td><strong>Store+分布式</strong></td>
+<td>26-28</td>
+<td>3篇</td>
+<td>Store、Store vs Checkpoint、Kafka分布式</td>
+</tr>
+<tr>
+<td><strong>设计哲学与总结</strong></td>
+<td>29-30</td>
+<td>2篇</td>
+<td>5个设计哲学、10个可借鉴设计（完结篇）</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td></td>
+<td><strong>30篇</strong></td>
+<td>从执行引擎到设计哲学全覆盖</td>
+</tr>
+</tbody></table>
+<p><strong>阅读顺序建议：</strong> 先读执行引擎层（01-06），这是核心；再读持久化层（12-17），这是LangGraph最有差异化的部分；然后读用户API层和高级功能；最后读设计哲学。不建议按编号顺序从01读到30，因为预构建组件（23-25）依赖对执行引擎的理解。</p>
+<hr>
+<h2 id="十这张架构图能帮你答哪些面试题">十、这张架构图能帮你答哪些面试题</h2>
+<p>整理了LangGraph架构相关的10道高频面试题，每道题在这篇架构图中都能找到答案：</p>
+<table>
+<thead>
+<tr>
+<th>面试题</th>
+<th>答案在哪个章节</th>
+<th>考察点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LangGraph和LangChain什么关系？</td>
+<td>第二章</td>
+<td>生态定位</td>
+</tr>
+<tr>
+<td>LangGraph的架构分几层？每层负责什么？</td>
+<td>第三章</td>
+<td>整体架构</td>
+</tr>
+<tr>
+<td>LangGraph的Monorepo有几个包？prebuilt为什么不依赖核心？</td>
+<td>第四章</td>
+<td>包结构+设计哲学</td>
+</tr>
+<tr>
+<td>Pregel是什么？Super-step三阶段是什么？</td>
+<td>第五章</td>
+<td>执行引擎核心</td>
+</tr>
+<tr>
+<td>并行执行为什么不会数据冲突？</td>
+<td>第五章</td>
+<td>状态副本+确定序合并</td>
+</tr>
+<tr>
+<td>一次invoke的完整流程是什么？</td>
+<td>第六章</td>
+<td>执行流程</td>
+</tr>
+<tr>
+<td>State和Channel是什么关系？</td>
+<td>第七章</td>
+<td>状态底层</td>
+</tr>
+<tr>
+<td>Checkpoint存了什么？</td>
+<td>第八章</td>
+<td>持久化数据结构</td>
+</tr>
+<tr>
+<td>中断恢复后从哪里继续？为什么节点必须幂等？</td>
+<td>第八章</td>
+<td>持久化最小单位</td>
+</tr>
+<tr>
+<td>LangGraph的时间旅行是怎么实现的？</td>
+<td>第八章</td>
+<td>Checkpoint不可变+回溯</td>
+</tr>
+</tbody></table>
+<p><strong>这10道题能答上来，LangGraph架构层面的面试就稳了。</strong> 后面30篇源码精读会把每道题的答案深入到源码层面。</p>
+<hr>
+<h2 id="十一本期小结">十一、本期小结</h2>
+<p>LangGraph架构全景，核心就6句话：</p>
+<ol>
+<li><strong>LangGraph是LangChain生态的&quot;编排层&quot;</strong>，LangChain负责和模型对话，LangGraph负责让Agent跑起来。它构建在LangChain的消息类型和Runnable协议之上，Deep Agents等高层框架构建在LangGraph之上。两者分层是因为&quot;模型对话&quot;和&quot;Agent运行&quot;是两个不同问题。</li>
+<li><strong>内部6层架构：用户API层→编译层→执行引擎层→持久化层→传输层→基础设施层。</strong> 上层依赖下层，下层不依赖上层，每层可独立替换和测试。执行引擎层（第4层）是核心中的核心，其他层都围绕它服务。搞懂执行引擎层就搞懂了LangGraph的70%。</li>
+<li><strong>Monorepo包含8个独立包</strong>，最巧妙的设计是prebuilt不依赖langgraph核心，而是langgraph核心依赖prebuilt——这是为了避免循环依赖，体现了依赖倒置原则：两者都依赖checkpoint抽象接口，而不是互相依赖。</li>
+<li><strong>Pregel BSP三阶段模型是心脏：Plan→Execute→Update。</strong> Plan确定待执行节点，Execute并行执行（每个节点有独立状态副本，互不影响），Update按确定序合并更新（无数据竞争、结果可复现）。&quot;状态副本+确定序合并&quot;是并行安全的关键，也是LangGraph最核心的设计。</li>
+<li><strong>一次invoke经过12步</strong>，每个Super-step结束创建一个Checkpoint。执行终止的条件是&quot;没有待执行节点且所有Channel版本无变化&quot;，不是&quot;到达END&quot;。Channel版本号是整个执行引擎的&quot;心跳&quot;。</li>
+<li><strong>Checkpoint赋予四大能力：持久执行、人机交互、时间旅行、部分失败恢复。</strong> Checkpoint包含6个字段，Super-step是持久化的最小单位（不是节点），所以中断恢复后整个节点重新执行，节点必须幂等。</li>
+</ol>
+<hr>
+<h2 id="十二下一期预告">十二、下一期预告</h2>
+<p>下一期（源码01），执行引擎层第一篇，也是30篇中最核心的一篇：</p>
+<blockquote>
+<p><strong>LangGraph源码精读01：用了半年LangGraph，你知道它的心脏是Google的Pregel吗？BSP模型、Super-step三阶段、从论文到实现逐段讲解</strong></p>
+</blockquote>
+<p>全局地图已经画好，从下一期开始逐个区域深挖。第一站就是心脏——Pregel执行引擎。</p>
+<p><strong>你觉得LangGraph最复杂的模块是哪个？评论区聊聊，我优先写你最关心的。</strong></p>
+<hr>
+<p><em>本文为《LangGraph源码精读30篇》系列第00篇（全局地图）。内容基于LangGraph v1.2.11源码结构梳理，版本更新后部分细节可能变化。如有错漏欢迎指正。</em></p>

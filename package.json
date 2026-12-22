@@ -5,8 +5,5 @@
     "build": "node scripts/build.cjs",
     "test": "npm run build && node --test tests/*.test.cjs",
     "deploy": "node scripts/publish-pages.cjs"
-  },
-  "devDependencies": {
-    "marked": "17.0.5"
   }
 }

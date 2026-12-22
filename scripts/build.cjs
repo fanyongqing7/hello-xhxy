@@ -1,9 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { buildGuide } = require("./build-guide.cjs");
 const { buildBlog } = require("./build-blog.cjs");
 
-// 只把人工静态源码和生成章节写入产物目录；失败时保留上一份完整站点。
+// 只把静态资源和博客页面写入产物目录；失败时保留上一份完整站点。
 async function buildSite(root = path.resolve(__dirname, "..")) {
   const output = path.join(root, "dist");
   if (fs.existsSync(output) && !fs.lstatSync(output).isDirectory()) throw new Error("dist 不是目录，拒绝覆盖：" + output);
@@ -13,10 +12,8 @@ async function buildSite(root = path.resolve(__dirname, "..")) {
   let replaced = false;
   try {
     fs.cpSync(path.join(root, "src"), next, { recursive: true, filter: source => path.basename(source) !== ".DS_Store" });
-    // 内容按清单读取各分类下的独立文章，资源跟随文章一起构建。
-    // 问答页先生成，博客首页与分类页需要引用章节标题、题量等结果。
-    const guide = await buildGuide(path.join(root, "content", "guide.json"), path.join(next, "java-guide"));
-    await buildBlog(root, guide, next);
+    // 逐篇装入公共模板，确保目录、图片或正文校验失败时保留旧站点。
+    await buildBlog(root, next);
     // 先保留旧目录；若最后一步替换失败，恢复旧站点，避免构建中断造成数据丢失。
     if (fs.existsSync(output)) fs.renameSync(output, previous);
     try { fs.renameSync(next, output); } catch (error) {

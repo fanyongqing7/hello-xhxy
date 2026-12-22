@@ -1,0 +1,33 @@
+<!--
+title: AI 可观测性
+date: 2026-12-22
+summary: Metrics、Logs、Trace、Evaluation、Audit 有什么区别？Session、Run、Trace、Span、Attempt 又怎么区分？
+tags: [AI, 系统设计]
+category: ai
+-->
+
+<h2 id="q-1213">Metrics、Logs、Trace、Evaluation、Audit 有什么区别？Session、Run、Trace、Span、Attempt 又怎么区分？</h2>
+
+<p><strong>解答：</strong>五个观测信号各回答一个问题：<strong>Metrics</strong> 看系统整体是否异常（请求量、错误率、P95 延迟、Token 用量、工具失败率）；<strong>Logs</strong> 看某个时间点发生了什么事件（异常堆栈、状态变更、重试原因、业务告警）；<strong>Trace</strong> 看一次请求经历了什么（模型调用、检索、工具调用、Agent 执行和上下游关系）；<strong>Evaluation</strong> 看输出质量是否合格（正确性、忠实度、工具选择、任务完成度、安全性）；<strong>Audit</strong> 看谁在什么权限下执行了什么操作（用户身份、审批记录、权限决策、外部写操作）。它们的关系可以概括成一句话：<strong>指标发现异常，Trace 定位过程，评测判断质量，审计追踪责任</strong>——例如 Token 消耗突然上涨，Metrics 能快速触发告警，顺着异常时间段找到高消耗 Trace 可以看到某个 Agent 连续调用了 12 次模型，但这 12 次是否必要、最终回答是否正确，还要交给评测规则判断；Logs 也不能完全被 Trace 替代，比较实用的做法是让日志自动带上 <code>traceId</code> 和 <code>spanId</code>，这样能从一条 Trace 跳到相关日志，也能从错误日志反查完整调用链。五个 ID 各管一层：<code>sessionId</code> 串起同一段多轮会话，<code>runId</code> 串起一次任务（包括暂停和恢复后的执行），<code>traceId</code> 标识一次实际执行产生的调用链，<code>spanId</code> 标识链中的某个操作，<code>attempt</code> 标识同一步骤的第几次尝试。同步请求里一次 Run 通常正好落在一条 Trace 里，但人工审批、异步恢复这类长任务不成立：Agent 提交申请后可能要等几个小时才能拿到审批结果，没必要让原来的 Span 一直开着，应该在进入等待状态时结束当前 Trace 并保存 <code>runId</code>，审批通过后创建一条新 Trace 但继续使用原来的 <code>runId</code>；重试也要每次新建 Span 并用 <code>attempt</code> 标明次数，否则第一次超时和第二次成功会混在同一条记录里，后面很难还原真实执行过程。</p>
+
+<p><strong>追问：</strong>一次 Agent 请求的 Span 拆到什么粒度才合适？</p>
+
+<p><strong>追问解答：</strong>至少拆模型调用、检索、rerank、每次工具调用、状态读写和关键审批/提交；记录父子关系、attempt、版本、耗时和错误，不记录完整敏感 Prompt。粒度足以定位瓶颈/副作用重复即可，过细会增加日志量和隐私风险。</p>
+
+<h2 id="q-1214">Span 该怎么拆、怎么命名？低基数和高基数字段怎么分？采样策略怎么设计？</h2>
+
+<p><strong>解答：</strong>拆分粒度决定 Trace 是否真的有用：太粗只能看到“Agent 执行了 8 秒”，太细会让调用链堆满对排障没有帮助的节点。通常满足任意一个条件才值得独立建 Span：调用了外部系统（模型服务、向量数据库、业务 API）；本身是一个重要业务阶段（检索、重排、规划、结果校验）；有独立的超时、重试或降级策略；需要单独统计耗时、成本、错误率或质量；出问题后开发者确实需要判断它是否执行过、执行了几次。一个 Span 最少要能回答四个问题：执行了什么、何时开始和结束、结果是否成功、它和其他步骤是什么关系。命名要稳定、低基数：推荐 <code>invoke_agent customer-service</code>、<code>execute_tool query_order</code>、<code>ai.rag.retrieve</code>、<code>POST /refunds</code>，不要把用户问题、订单号或完整 URL 放进去（<code>回答用户问题：我的订单 202608160001 为什么还没退款</code> 会让 Span 名称数量随用户输入持续增长，既难聚合又明显增加存储和索引开销），订单号可以作为受控属性保存或只存哈希。字段分两类：<strong>低基数字段</strong>取值有限，适合放进指标和 Trace，如 <code>model.provider</code>、<code>model.name</code>、<code>agent.role</code>、<code>tool.name</code>、<code>result.status</code>、<code>environment</code>；<strong>高基数字段</strong>取值非常多，通常只适合放在 Trace、部分还要避免索引，如 <code>user.id</code>、<code>session.id</code>、<code>document.id</code>、<code>model.response.id</code>、<code>tool.call.id</code>；Prompt、Completion、工具参数和文档正文不只是高基数，还可能很长并含敏感信息，更适合作为受控事件、独立内容存储或只保存哈希和对象地址。采样上，<strong>头部采样</strong>在请求刚进入时决定（例如按 Trace ID 随机保留 10%），实现简单、开销可控，但做决定时还不知道这条请求最终是否失败或特别慢；<strong>尾部采样</strong>等一条 Trace 的更多 Span 到达后再判断，可以优先保留出现错误或超时的 Trace、超出场景阈值的慢请求、Token 或费用异常高的请求、发生降级回退和人工接管的请求、命中安全策略或执行高风险工具的请求、新版本和灰度实验的请求，代价是 Collector 要暂存 Trace，增加内存和等待成本，还要解决分布式 Collector 如何让同一 Trace 到达同一个决策节点的问题（OpenTelemetry Collector 的 Tail Sampling Processor 目前仍标记为 Beta，生产使用前要压测容量和丢弃行为）。比较实用的组合是分层策略：普通成功请求低比例采样，错误、超时和高延迟请求尽量保留，高 Token 高费用和循环次数异常尽量保留，高风险写工具和人工审批进入独立审计链路，灰度版本和重点租户在受控时间内提高比例；还要保证采样决定在一条 Trace 内尽量一致，否则根 Span 被保留、关键子 Span 被单独丢掉，只会得到一条残缺调用链；审计数据不要依赖 Trace 采样，退款转账删除资源这类操作即使业务 Trace 没被采样，审计记录也要按合规要求独立保存。</p>
+
+<p><strong>追问：</strong>用 Trace 定位“RAG 答错了”应该按什么顺序检查？</p>
+
+<p><strong>追问解答：</strong>先看用户问题和应有证据是否在索引中、ACL/版本是否正确；再看初检候选、融合/rerank 后是否保留证据；最后看生成 Prompt 中的证据是否被正确引用、是否越证据推断。分层定位能区分数据缺失、检索失败与模型生成错误，避免一律调 Prompt。</p>
+
+<h2 id="q-1215">三个常见 AI Badcase 用 Trace 怎么定位？</h2>
+
+<p><strong>解答：</strong><strong>RAG 返回错误答案</strong>按这个顺序看：先看问题改写 Span，确认检索问题有没有偏离用户原意；再看检索 Span，确认正确文档是否被召回；再看重排结果，确认正确文档有没有被排到 <code>topK</code> 之外；再看上下文构建记录，确认文档是否因为 Token 限制被截断；再看最终模型 Span，确认发送了哪个 Prompt 版本和哪些文档 ID；最后结合引用检查和忠实度评测，判断模型有没有脱离资料回答——这条链路能把“答案错了”拆成召回问题、排序问题、上下文问题和生成问题，修复也更有针对性。<strong>退款工具执行了两次</strong>：先看 <code>execute_tool</code> Span 的数量和 <code>attempt</code>，如果第一次调用超时、Agent 发起了第二次，还要继续检查两次请求是否使用同一个稳定的幂等键、第一次超时后下游是否仍然完成了退款、重试策略来自模型还是 Agent 框架还是 HTTP 客户端、工具结果丢失后 Agent 是否把“未知”误判成“失败”、下游业务记录和审计日志是否确认发生了两次副作用；要记住 <strong>Trace 只能证明应用发起过哪些调用，不能替代退款系统的业务记录</strong>，调用超时即使 Span 状态是 <code>ERROR</code>，或者应用属性把任务记成 <code>CANCELED</code>，也不能据此认定远端操作已经停止。<strong>多 Agent 汇总漏了一份结果</strong>：先找到工作流 Span，再检查每个子 Agent 是否真正启动、是成功还是失败超时取消、结果有没有通过消息或共享状态写回、汇总 Agent 启动时依赖结果是否已经就绪、汇总输入里实际包含了哪些 Agent 的结果 ID、缺少结果时系统走的是失败还是等待还是降级分支；很多排查会漏掉“汇总输入”——只有子 Agent 的完成 Span 而没有聚合阶段的输入清单，仍然不能判断结果是在传输时丢失，还是汇总 Agent 根本没有采用。</p>
+
+<p><strong>追问：</strong>跨线程、跨消息队列时 Trace 上下文怎么保持不断链？</p>
+
+<p><strong>追问解答：</strong>在同步调用头与消息元数据中传 traceparent/tracestate，消费者创建子 Span 并关联业务 ID；线程池提交时显式捕获/恢复上下文，完成后清理，避免 ThreadLocal 串值。异步重试可用 link 连接原始 Span，而非强行伪造同步父子时序。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

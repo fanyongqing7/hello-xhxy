@@ -1,0 +1,33 @@
+<!--
+title: Future 与异步编排（并发面试题·下）
+date: 2026-12-22
+summary: Future 有什么用？有什么局限？CompletableFuture 补了什么？
+tags: [Java, 异步编程]
+category: java
+-->
+
+<h2 id="q-183">Future 有什么用？有什么局限？CompletableFuture 补了什么？</h2>
+
+<p><strong>解答：</strong><code>Future</code> 是异步思想的典型应用：把耗时任务交给子线程执行，主线程继续做别的事，之后通过 <code>Future</code> 取结果，避免原地等待（取消任务、判断是否完成/取消、<code>get()</code> 获取结果、<code>get(timeout)</code> 超时）。局限是<strong>不支持异步任务的编排组合</strong>，且 <code>get()</code> 是阻塞调用；JDK 19 起还增加了 <code>resultNow()</code>、<code>exceptionNow()</code>、<code>state()</code> 三个默认查询方法。Java 8 的 <code>CompletableFuture</code> 在 <code>Future</code> 之上提供了函数式编程与链式异步编排能力，可以串联多个异步阶段。</p>
+
+<p><strong>追问：</strong><code>get()</code> 和 <code>join()</code> 的区别？</p>
+
+<p><strong>追问解答：</strong>在 <code>CompletableFuture</code> 上，<code>get()</code> 来自 <code>Future</code>，声明抛受检的 <code>InterruptedException</code>、<code>ExecutionException</code>，也有超时重载；<code>join()</code> 把失败包装成未受检的 <code>CompletionException</code>，调用处更便于组合，但它没有同名的带超时参数重载。二者都会等待结果，不能当作“不阻塞”；异常链的 cause 与中断处理应在调用边界统一约定。</p>
+
+<h2 id="q-184">T3 必须在 T1、T2 都完成后执行，怎么设计？</h2>
+
+<p><strong>解答：</strong>用 <code>CompletableFuture.allOf(futureT1, futureT2)</code> 组合两个阶段的完成状态，再链上 <code>thenRunAsync(...)</code> 执行 T3。要点：<code>allOf</code> 只负责「都完成后」触发下一步，<strong>并不保证 T1/T2 内部彼此并行</strong>，是否并行取决于任务是 <code>runAsync</code> 还是 <code>supplyAsync</code>、以及是否传了执行器。如果 T3 需要 T1/T2 的结果，就用 <code>thenCombine</code> 或在 allOf 之后调用各 future 的 <code>join()</code> 获取值。若只要任一完成就继续，用 <code>anyOf</code>。</p>
+
+<p><strong>追问：</strong><code>allOf</code> 返回的 future 能拿到各子任务的结果吗？</p>
+
+<p><strong>追问解答：</strong><code>CompletableFuture.allOf(f1,f2,...)</code> 返回 <code>CompletableFuture&lt;Void&gt;</code>，只表示所有输入任务都完成；结果仍要从各个 <code>f1</code>、<code>f2</code> 读取并组装。若某个任务异常，聚合任务也会异常，不能只在 <code>allOf</code> 后无条件 <code>join</code> 所有任务而忽略失败策略。需要部分成功时应为每个子任务单独转成结果/错误对象，再在聚合完成后收集，避免一个失败抹掉所有可用结果。</p>
+
+<h2 id="q-185">CompletableFuture 中一个任务失败，怎么处理异常？为什么要自定义线程池？</h2>
+
+<p><strong>解答：</strong>三种回调语义不同：<code>whenComplete</code> 在正常或异常完成时都执行，适合观察与记录，默认保留原结果或异常；<code>exceptionally</code> 只在异常完成时执行，用回调返回值把结果恢复为正常值（要继续传播就在回调里显式抛出）；<code>handle</code> 无论正常/异常都执行，并根据结果和异常生成新结果。<code>allOf</code> 只要其中一个阶段异常完成，返回的 future 也异常完成，但仍需分别检查各阶段才能得到每个任务的结果或异常。默认情况下，未显式传 <code>Executor</code> 的异步方法使用全局共享的 <code>ForkJoinPool.commonPool()</code>，大量任务同时提交会互相争抢、造成资源竞争和线程饥饿；自定义线程池能带来隔离性、资源控制和更好的异常处理（配合自定义 <code>ThreadFactory</code>）。</p>
+
+<p><strong>追问：</strong><code>commonPool</code> 的默认并行度是多少？</p>
+
+<p><strong>追问解答：</strong><code>ForkJoinPool.commonPool()</code> 的默认目标并行度通常基于可用处理器数减一，并至少取一；可受系统属性、JDK 版本和容器可见 CPU 数影响，不能把“CPU 核数减一”写成跨环境固定值。<code>CompletableFuture</code> 无显式 Executor 的异步方法通常使用 commonPool（特定低并行度情形有实现细节），阻塞 I/O 若占满它会拖累同 JVM 其他任务。上线应读取实际 <code>getParallelism()</code> 并为重要业务传专用执行器。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

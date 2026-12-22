@@ -1,0 +1,73 @@
+<!--
+title: 树与二叉树
+date: 2026-12-22
+summary: 树的高度、深度、层数分别怎么定义？
+tags: [数据结构]
+category: algorithms
+-->
+
+<h2 id="q-489">树的高度、深度、层数分别怎么定义？</h2>
+
+<p><strong>解答：</strong>以本文采用的定义：节点的<strong>高度</strong>是该节点到叶子节点的最长路径所含的<strong>边数</strong>；节点的<strong>深度</strong>是根节点到该节点的路径所含的边数；节点的<strong>层数</strong> = 深度 + 1；<strong>树的高度</strong>就是根节点的高度。几个可直接回答的性质：任意两结点间有且仅有一条路径连通；n 个结点的树恰好有 n-1 条边；树不含回路。注意国内资料对深度从 0 还是从 1 起算有不同约定，回答时先声明口径。</p>
+
+<p><strong>追问：</strong>只有根节点的树，高度和深度分别是多少？</p>
+
+<p><strong>追问解答：</strong>需先约定边数还是节点数口径：以边数计，根深度 0、整树高度 0；以节点数计，根所在层/树高为 1。面试先声明定义，递归式若空树高度 -1 对应边数口径，空树高度 0 对应节点数口径，避免出现差一错误。</p>
+
+<h2 id="q-490">完全二叉树的顺序存储为什么省空间？非完全二叉树呢？</h2>
+
+<p><strong>解答：</strong>完全二叉树有「父结点与子结点序号对应」的性质：根序号为 1 时，父结点序号 i 的左子为 <code>2i</code>、右子为 <code>2i+1</code>，所以数组里只存 data、不存指针就能找到父子关系，既省指针又省空间。如果树不是完全二叉树，数组中就会留下空隙，内存利用率下降。链式存储则相反：节点存 data + left + right，不要求连续内存，但多出两个引用。</p>
+
+<p><strong>追问：</strong>用数组存完全二叉树时，<code>n</code> 个结点的最后一个非叶结点下标是多少？</p>
+
+<p><strong>追问解答：</strong>0-based 索引且 n≥2 时是 <code>floor((n-2)/2)</code>，等价于 <code>floor(n/2)-1</code>；其左孩子 <code>2i+1&lt;n</code>。n=0 或 1 时没有非叶结点，应返回 -1。自底向上建堆就从这个下标向 0 执行 siftDown。</p>
+
+<h2 id="q-491">普通二叉树本身查询比链表快吗？</h2>
+
+<p><strong>解答：</strong>不快。普通二叉树只是一种形状约定，本身并不保证查询快于链表；只有利用<strong>二叉搜索树的有序性</strong>或其他索引关系时，树结构才可能让搜索和修改更高效。而未平衡的 BST 在有序插入时会退化成链表（斜树），最坏仍是 <code>O(n)</code>。所以面试里要主动补一句：<strong>优势来自有序性 + 平衡，而不是「树」这个形状本身</strong>。</p>
+
+<p><strong>追问：</strong>如果插入数据本身就是升序的，普通 BST 会变成什么形状？</p>
+
+<p><strong>追问解答：</strong>若不自平衡且重复值规则固定，升序插入使每个新节点成为上一个节点的右孩子，树退化为链表，查找/插入最坏 O(n)。随机输入的平均性能不能保证该边界；可用 AVL、红黑树、Treap，或批量建平衡树。</p>
+
+<h2 id="q-492">AVL 树的平衡条件是什么？和红黑树比谁严格？</h2>
+
+<p><strong>解答：</strong>AVL 树是高度平衡的二叉搜索树：要么是空树，要么左右两个子树<strong>高度差的绝对值不超过 1</strong>，并且左右子树也都是 AVL 树。它的平衡要求比红黑树更严格，因此查询更稳定；代价是插入删除时旋转调整可能更频繁。红黑树、替罪羊树、加权平衡树也用于避免 BST 严重退化，但平衡条件与 AVL 不同；伸展树则通过访问后调整获得摊还复杂度保证。</p>
+
+<p><strong>追问：</strong>为什么严格平衡反而让 AVL 在写多的场景不占优？</p>
+
+<p><strong>追问解答：</strong>AVL 要求左右子树高度差最多 1，插入/删除后需维护高度并可能沿祖先路径旋转，删除尤其可能多次调整；红黑树约束较宽，更新常更少旋转。AVL 较低高度利于查找，但写多时旋转、指针修改与缓存失效可能抵消优势，应按工作负载测。</p>
+
+<h2 id="q-493">前序、中序、后序、层序遍历分别适合什么题？</h2>
+
+<p><strong>解答：</strong>前序「根 → 左 → 右」，先处理当前节点，适合复制树、构造路径；中序「左 → 根 → 右」，BST 的中序结果<strong>递增有序</strong>，适合验证 BST、找第 k 小；后序「左 → 右 → 根」，适合求高度、直径、删除节点；层序按层推进，适合最短深度、每层统计、序列化。写代码时建议先问「当前节点在递归里承担什么角色」再选遍历方式。</p>
+
+<p><strong>追问：</strong>为什么求树的直径更适合后序而不是前序？</p>
+
+<p><strong>追问解答：</strong>经过某节点的最长路径长度依赖左、右子树的高度；后序先取得子树高度，再计算 <code>leftHeight+rightHeight</code> 更新全局最大值，并返回当前高度。前序在处理当前节点时还不知道子树高度，通常要重复计算而退化到 O(n²)；后序一次遍历 O(n)。</p>
+
+<h2 id="q-494">怎么正确验证一棵二叉搜索树？</h2>
+
+<p><strong>解答：</strong>不能只比较当前节点和左右孩子——那只保证局部关系。正确做法是给每棵子树传<strong>上下界</strong>：<code>check(node, lower, upper)</code>，要求 <code>lower &lt; node.val &lt; upper</code>，左子树继承 <code>(lower, node.val)</code>，右子树继承 <code>(node.val, upper)</code>。上下界建议用 <code>long</code>，避免 BST 中真的存在 <code>Integer.MIN_VALUE</code> / <code>Integer.MAX_VALUE</code> 时判断出错。当然也可以中序遍历判是否严格递增。</p>
+
+<p><strong>追问：</strong>用中序遍历验证时，如何避免用「保存前一个节点」写错初始值？</p>
+
+<p><strong>追问解答：</strong>不要把前驱初值设成 0 或 MIN_VALUE，因为树可能包含这些值；用 <code>TreeNode prev=null</code>，访问首节点时跳过比较，之后要求 <code>prev.val &lt; curr.val</code>。若允许重复键，还需按题目定义调整严格性。迭代和递归都要保证 prev 跨递归层共享。</p>
+
+<h2 id="q-495">最近公共祖先（LCA）用哪种遍历？思路是什么？</h2>
+
+<p><strong>解答：</strong>用<strong>后序</strong>思路：左右子树先找目标节点，当前节点再根据返回值判断是否汇合。<code>lowestCommonAncestor(root,p,q)</code> 中，若 <code>root==null || root==p || root==q</code> 直接返回 <code>root</code>；否则递归左右，得到 <code>left</code>、<code>right</code>，两者都非空说明 p、q 分列两侧，当前节点就是 LCA；只在一侧出现就把那一侧结果继续向上返回。注意一个目标节点是另一个的祖先时，遇到目标节点必须直接返回当前节点。</p>
+
+<p><strong>追问：</strong>如果 p、q 一定存在于树中，为什么可以「找到一部分就提前返回」？</p>
+
+<p><strong>追问解答：</strong>求普通二叉树最近公共祖先时，递归遇到 p 或 q 可返回该节点：若另一个在它的子树中，它本身就是 LCA；若在其他分支，上层会汇合两边结果。此提前返回依赖两节点确实都存在；若不保证存在，需额外返回“找到几个目标”的状态，不能只凭一个命中就判 LCA。</p>
+
+<h2 id="q-496">前序 + 中序构造二叉树的思路和易错点？</h2>
+
+<p><strong>解答：</strong>前序第一个元素是根；在中序里根左边是左子树、右边是右子树。为了避免每次线性查根，先用哈希表记录中序下标。易错在<strong>区间边界</strong>：先写清 <code>preLeft/preRight</code>、<code>inLeft/inRight</code> 的含义，再由 <code>leftSize = rootIndex - inLeft</code> 切分——左子树前序区间是 <code>[preLeft+1, preLeft+leftSize]</code>，右子树是 <code>[preLeft+leftSize+1, preRight]</code>。递归出口是 <code>preLeft &gt; preRight</code> 返回 <code>null</code>。</p>
+
+<p><strong>追问：</strong>只知道前序和后序，能不能唯一确定一棵二叉树？</p>
+
+<p><strong>追问解答：</strong>一般不能。只有一个子节点时，它作为左孩子或右孩子，前序/后序都相同，例如前序 A,B、后序 B,A 对应两种树。若已知是满二叉树（每个内部节点恰有两个孩子）且值唯一，通常可唯一重建；额外给中序也可在值唯一时确定。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

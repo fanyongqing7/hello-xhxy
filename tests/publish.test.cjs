@@ -6,16 +6,22 @@ const { join } = require("node:path");
 const { tmpdir } = require("node:os");
 const { selectSiteEntries, createSiteTree } = require("../scripts/publish-pages.cjs");
 
-// 发布边界必须排除前端工具和其他目录，缺少页面时停止而非发布残缺站点。
+// 旧目录即使存在也不能进入发布树，博客和设计预览则是必须同时保留的发布内容。
 test("只发布 dist 的完整静态目录", () => {
-  const names = [".nojekyll", "index.html", "assets", "blog", "designs", "feed.xml", "java-guide", "sitemap.xml", "scripts", "tests", "package.json", "other-project"];
+  // 模拟历史产物混入的 dist 根目录，检查筛选逻辑是否严格遵守白名单。
+  const names = [".nojekyll", "404.html", "index.html", "assets", "blog", "designs", "feed.xml", "java-guide", "sitemap.xml", "scripts", "tests", "package.json", "other-project"];
+  // 按 Git ls-tree 的格式为每个条目生成占位记录。
   const tree = names.map(name => "100644 blob " + "a".repeat(40) + "\t" + name).join("\n");
   const output = selectSiteEntries(tree);
+  // 保留八个公开条目，禁止旧目录、工具和其他项目进入站点。
   assert.equal(output.trim().split("\n").length, 8);
   assert.match(output, /\tblog$/m);
+  assert.match(output, /\tdesigns$/m);
   assert.match(output, /\tfeed\.xml$/m);
   assert.match(output, /\tsitemap\.xml$/m);
-  assert.doesNotMatch(output, /scripts|tests|package\.json|other-project/);
+  assert.doesNotMatch(output, /java-guide|scripts|tests|package\.json|other-project/);
+  // 即使其他文件完整，缺少设计预览也必须中止发布。
+  assert.throws(() => selectSiteEntries(tree.replace(/^.*\tdesigns$/m, "")), /缺少必需/);
   assert.throws(() => selectSiteEntries(""), /缺少必需/);
 });
 
@@ -29,13 +35,15 @@ test("从 dist 创建发布树，不夹带工具文件且不改变用户暂存�
     fs.writeFileSync(join(root, "source.txt"), "用户暂存内容");
     git(["add", "source.txt"]);
     const staged = git(["ls-files", "--stage"]);
-    const files = [".nojekyll", "index.html", "assets/site.css", "blog/index.html", "blog/category-java.html", "designs/index.html", "feed.xml", "java-guide/index.html", "sitemap.xml", "tests/private.cjs"];
+    // 模拟从干净的博客构建目录发布，确保没有旧目录时也能生成完整的 Git 树。
+    const files = [".nojekyll", "404.html", "index.html", "assets/site.css", "blog/index.html", "blog/category-java.html", "designs/index.html", "feed.xml", "sitemap.xml", "tests/private.cjs"];
     for (const name of files) {
       fs.mkdirSync(join(root, "dist", name, ".."), { recursive: true });
       fs.writeFileSync(join(root, "dist", name), name);
     }
     const tree = createSiteTree(root);
-    assert.deepEqual(git(["ls-tree", "--name-only", tree]).trim().split("\n"), [".nojekyll", "assets", "blog", "designs", "feed.xml", "index.html", "java-guide", "sitemap.xml"]);
+    // 顶层目录与白名单一致，临时索引构建过程不得写入用户的暂存区。
+    assert.deepEqual(git(["ls-tree", "--name-only", tree]).trim().split("\n"), [".nojekyll", "404.html", "assets", "blog", "designs", "feed.xml", "index.html", "sitemap.xml"]);
     assert.doesNotMatch(git(["ls-tree", "-r", "--name-only", tree]), /tests|source\.txt|private\.cjs/);
     assert.equal(git(["ls-files", "--stage"]), staged);
   } finally {
@@ -69,7 +77,8 @@ test("构建期间输入或 HEAD 改变时拒绝发布", () => {
 
 // 被忽略的源码内本地文件不会出现在 status 中，仍必须在构建和联网前拒绝。
 test("源码内含被 Git 忽略的本地文件时拒绝发布", () => {
-  for (const localFile of ["src/designs/.idea/workspace.xml", "src/assets/node_modules/local/index.js", "content/java/article/.idea/workspace.xml"]) {
+  // 依次模拟设计预览、公共资源和博客文章目录内被忽略的编辑器或依赖文件。
+  for (const localFile of ["src/designs/.idea/workspace.xml", "src/assets/node_modules/local/index.js", "content/blog/article/.idea/workspace.xml"]) {
     const root = fs.mkdtempSync(join(tmpdir(), "hello-xhxy-publish-ignored-"));
     const git = args => execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 25000 });
     try {

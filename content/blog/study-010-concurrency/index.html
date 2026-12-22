@@ -1,0 +1,95 @@
+<!--
+title: 线程与进程基础（并发面试题·上）
+date: 2026-12-22
+summary: 线程和进程是什么关系？为什么虚拟机和本地方法栈是线程私有的？
+tags: [Java, 并发]
+category: java
+-->
+
+<p><strong>二、Java 并发、JVM 与 IO</strong></p>
+
+<blockquote>
+<p>面试导向的「提问 + 解答」手册，覆盖 Java 并发（线程/锁/JMM/线程池/ThreadLocal/并发容器/原子类/AQS/CompletableFuture/虚拟线程）、JVM（内存区域/GC/Class 文件/类加载/类加载器/参数/诊断工具/线上排查）与 Java IO（IO 基础/IO 模型/NIO/设计模式）三大域。</p>
+</blockquote>
+
+<h2 id="q-149">线程和进程是什么关系？为什么虚拟机和本地方法栈是线程私有的？</h2>
+
+<p><strong>解答：</strong>进程是程序的一次执行过程，是系统分配资源的基本单位；线程是更小的执行单位，是 CPU 调度的基本单位。同一进程内的多个线程共享<strong>堆</strong>和<strong>方法区（元空间）</strong>，但各自持有<strong>程序计数器、虚拟机栈、本地方法栈</strong>。程序计数器私有是为了线程切换后能恢复执行位置（执行 native 方法时其值为 undefined）；栈私有是为了保证局部变量不被其他线程访问；堆存放几乎全部对象实例、方法区存放类信息/常量/静态变量/即时编译代码，所以是共享的。</p>
+
+<p><strong>追问：</strong>线程共享堆，那堆上对象的可见性由什么保证？</p>
+
+<p><strong>追问解答：</strong>“对象在共享堆上”只说明多个线程可能持有同一引用，不保证写入会被其他线程按预期观察到。可见性与有序性由 Java 内存模型中的 happens-before 关系保障，例如锁的释放—获取、volatile 写—读、线程启动/结束规则及并发容器的发布协议。若一个线程构造对象后把引用无同步地交给另一线程，后者可能看到过期状态；正确发布后也仍要对后续可变字段使用相应同步。</p>
+
+<h2 id="q-150">Java 线程和操作系统线程是什么关系？</h2>
+
+<p><strong>解答：</strong>早期 JDK 用过绿色线程（用户级线程），后来 HotSpot 中 <code>new Thread()</code> 创建的平台线程采用<strong>一对一模型</strong>映射到内核线程，由操作系统调度；Java 21 的虚拟线程由 JVM 调度，多个虚拟线程复用少量平台线程，属于多对多模型。所以只能说「平台线程通常映射到操作系统线程」，不能把所有 Java 线程等同于 OS 线程。用户线程创建切换成本低，但多对一模型无法利用多核；内核线程成本高，可直接利用多核。</p>
+
+<p><strong>追问：</strong>用户线程和内核线程的三种映射模型分别是什么？</p>
+
+<p><strong>追问解答：</strong>常见模型是多对一（多个用户线程映射到一个内核线程，用户态切换便宜但阻塞会拖住整体）、一对一（每个用户线程对应内核线程，易利用多核但线程资源昂贵）和多对多（多个用户线程复用少量内核线程，调度复杂）。Java 传统平台线程在主流 HotSpot/OS 上通常近似一对一；虚拟线程由 JDK 调度到载体线程，不能简单把所有 Java 线程都归成同一模型。回答需限定操作系统和 JDK 实现。</p>
+
+<h2 id="q-151">说下线程的生命周期状态，以及 RUNNABLE 为什么不分就绪和运行？</h2>
+
+<p><strong>解答：</strong>Java 定义 6 种状态：<code>NEW</code>、<code>RUNNABLE</code>、<code>BLOCKED</code>、<code>WAITING</code>、<code>TIMED_WAITING</code>、<code>TERMINATED</code>。<code>wait()</code>/<code>join()</code>/<code>park()</code> 进入 WAITING 需他人唤醒；<code>sleep(ms)</code>/<code>wait(ms)</code> 进入 TIMED_WAITING 超时自动返回；进入 <code>synchronized</code> 但锁被占用则 BLOCKED。操作系统层面有 READY 和 RUNNING，但 <code>Thread.State</code> 描述的是 JVM 层面状态，具体调度策略、时间片长度由操作系统决定，因此 Java 把两者统一为 RUNNABLE。</p>
+
+<p><strong>追问：</strong>调用 <code>notify()</code> 后线程会立刻变回 RUNNABLE 吗？</p>
+
+<p><strong>追问解答：</strong>不会。<code>notify</code> 只从该监视器的等待集挑选一个线程，使它有资格重新竞争同一对象监视器；调用 <code>notify</code> 的线程仍持有锁，直到退出同步区后，被唤醒者才可能重新获得锁并从 <code>wait</code> 返回。若等待条件已被别的线程改变，还得继续等待，所以消费者应在 <code>while</code> 中检查条件；<code>notify</code> 也不能指定唤醒哪个等待者，复杂条件通常考虑 <code>notifyAll</code> 或 <code>Condition</code>。</p>
+
+<h2 id="q-152">可以直接调用 Thread 的 run() 方法吗？</h2>
+
+<p><strong>解答：</strong>不行，<code>run()</code> 只是一个普通方法，直接调用会在当前线程同步执行，不产生新线程。只有 <code>new Thread(...).start()</code> 才会做线程启动准备工作、进入就绪状态，并由 JVM/OS 调度后在新线程中执行 <code>run()</code>。严格说 Java 只有 <code>new Thread().start()</code> 一种真正创建线程的方式，实现 <code>Runnable</code>/<code>Callable</code>、线程池、<code>CompletableFuture</code> 都只是使用多线程的封装方式。</p>
+
+<p><strong>追问：</strong>同一个 Thread 对象调用两次 <code>start()</code> 会怎样？</p>
+
+<p><strong>追问解答：</strong>同一个 <code>Thread</code> 实例只能启动一次，第二次 <code>start()</code> 会抛 <code>IllegalThreadStateException</code>，即使线程已经运行结束也不能重启同一对象。<code>run()</code> 只是当前线程里的普通方法调用，不会创建新线程，不能代替 <code>start()</code>。要再次执行任务，应创建新的 Thread 或提交任务给 Executor；线程池复用的是工作线程执行多个任务，不是对同一个 Thread 实例反复调用 <code>start</code>。</p>
+
+<h2 id="q-153">线程上下文切换是什么？代价来自哪里？</h2>
+
+<p><strong>解答：</strong>线程退出 CPU 的常见原因：主动让出（<code>sleep</code>、<code>wait</code>）、时间片用完、阻塞型系统调用（如 IO）、被终止。前三种会触发切换：保存当前线程的上下文（程序计数器、栈信息、寄存器等），加载下一个线程的上下文。切换本身要消耗 CPU 与内存资源，频繁切换会让整体效率下降，这也是「单核上 CPU 密集型任务开很多线程反而更慢」的原因。</p>
+
+<p><strong>追问：</strong>怎样衡量上下文切换的开销？</p>
+
+<p><strong>追问解答：</strong>先确认切换是否真是瓶颈：观察 CPU 使用率、可运行队列长度、自愿/非自愿上下文切换数、线程状态、锁等待与吞吐/P99，结合 <code>perf</code>、系统指标或 JFR 定位。自愿切换常来自阻塞 I/O/锁等待，非自愿切换可来自时间片用尽；二者都不是“越少越好”的单一指标。优化应针对根因，例如减少锁竞争或过量线程，再在相同负载下比较完成量和尾延迟，而非只比切换次数。</p>
+
+<h2 id="q-154">sleep() 和 wait() 的区别？为什么 wait() 定义在 Object 上？</h2>
+
+<p><strong>解答：</strong>共同点是都能暂停线程。区别：<code>sleep()</code> <strong>不释放锁</strong>，<code>wait()</code> <strong>释放锁并进入等待队列</strong>；<code>wait()</code> 需要同一对象上的 <code>notify()/notifyAll()</code> 唤醒（或 <code>wait(timeout)</code> 超时），<code>sleep()</code> 到时自动醒；<code>sleep()</code> 是 <code>Thread</code> 的静态本地方法，<code>wait()</code> 是 <code>Object</code> 的本地方法。因为 <code>wait()</code> 释放的是「对象锁」，每个对象都拥有对象锁，操作对象比操作线程更自然；而 <code>sleep()</code> 只暂停当前线程、与对象锁无关，所以放在 <code>Thread</code> 中。</p>
+
+<p><strong>追问：</strong><code>wait()</code> 为什么必须在 synchronized 块中调用？</p>
+
+<p><strong>追问解答：</strong><code>Object.wait()</code> 要原子地释放当前对象的监视器并把线程加入该对象等待集，因此调用者必须已持有<strong>同一个对象</strong>的监视器，否则抛 <code>IllegalMonitorStateException</code>。被唤醒后还要重新获取锁才能继续执行；因为可能虚假唤醒或条件已改变，要用 <code>while (!condition) lock.wait()</code>。<code>notify</code>/<code>notifyAll</code> 同样需要持有对应监视器，且通知与业务条件更新应在同一同步协议内。</p>
+
+<h2 id="q-155">并发和并行、同步和异步的区别？单核 CPU 支持多线程吗？</h2>
+
+<p><strong>解答：</strong>并发是同一<strong>时间段</strong>内交替执行，并行是同一<strong>时刻</strong>同时执行，关键在「是否同时」。同步是调用后必须等到结果才返回，异步是调用后立即返回、结果通过回调/通知获得。单核 CPU 也支持多线程：操作系统通过时间片轮转快速切换，让用户感觉任务在同时进行；Java 采用<strong>抢占式调度</strong>，JVM 不负责调度而是委托操作系统，按优先级和时间片分配 CPU。</p>
+
+<p><strong>追问：</strong>单核上跑 CPU 密集型多线程一定更快吗？</p>
+
+<p><strong>追问解答：</strong>通常不会：同一时刻单核只能执行一个 CPU 密集计算，多个线程还会增加调度、上下文切换和缓存干扰。但若任务混有 I/O、锁等待或能与异构计算资源重叠，可能有吞吐收益；超线程和实际 CPU 配额也需区分。比较时固定任务总量、输入和 JVM 预热，测总耗时、CPU 时间及切换数，不能只看某个请求的偶然快慢。</p>
+
+<h2 id="q-156">单核 CPU 上多线程一定更快吗？</h2>
+
+<p><strong>解答：</strong>不一定，取决于任务类型。CPU 密集型任务在单核上多线程会因频繁切换增加开销、降低效率；IO 密集型任务则能在一个线程等待 IO 时让其他线程使用 CPU，从而提高整体吞吐。核心判断是：多线程的价值在于「掩盖等待」和「利用多核」，而不是线程数越多越好。</p>
+
+<p><strong>追问：</strong>那多线程会带来哪些问题？</p>
+
+<p><strong>追问解答：</strong>主要包括共享状态竞态、可见性/排序错误、死锁和活锁、线程池/栈内存耗尽、上下文切换开销、ThreadLocal 泄漏，以及异常难以复现。并发设计先明确哪些状态共享、由谁拥有、哪个操作必须原子，再选择不可变对象、线程封闭、锁或并发容器；不要把 <code>volatile</code> 当万能锁。验证要用受控并发测试、故障注入与线上指标，单次压测没出错不能证明无竞态。</p>
+
+<h2 id="q-157">产生死锁的四个必要条件是什么？</h2>
+
+<p><strong>解答：</strong>① <strong>互斥</strong>：资源同一时刻只能被一个线程占用；② <strong>请求与保持</strong>：请求新资源而阻塞时，不放已持有的资源；③ <strong>不剥夺</strong>：已获得的资源在使用完前不能被强行抢走；④ <strong>循环等待</strong>：多个线程形成头尾相接的等待环。四个条件同时成立才可能死锁，因此破坏任意一个即可预防。</p>
+
+<p><strong>追问：</strong>怎么用代码复现一个死锁？</p>
+
+<p><strong>追问解答：</strong>构造两把不同的锁 A/B：线程 1 先拿 A 再等待 B，线程 2 先拿 B 再等待 A；用 <code>CountDownLatch</code> 在两线程各拿到第一把锁后同步启动第二次获取，可稳定形成循环等待。测试必须设置超时并让进程可退出，随后用线程转储验证两线程的 <code>BLOCKED</code> 关系。修复可统一加锁顺序，或用有时限的 <code>tryLock</code> 失败后释放已持有锁并退避重试。</p>
+
+<h2 id="q-158">如何检测、预防和避免死锁？</h2>
+
+<p><strong>解答：</strong>检测用 <code>jstack &lt;pid&gt;</code> 或 <code>jcmd &lt;pid&gt; Thread.print -l</code> 查看线程栈与锁信息，JVM 会直接列出死锁线程及各自持有/等待的锁，也可用 VisualVM、JConsole；注意 <code>jmap</code> 是堆工具，不是死锁诊断工具。预防就是破坏必要条件：一次性申请全部资源（破坏请求与保持）、申请不到就主动释放已占资源（破坏不剥夺）、按固定顺序申请资源（破坏循环等待，最常用）。避免死锁则是资源分配时用银行家算法等判断是否处于安全状态。</p>
+
+<p><strong>追问：</strong>为什么「按序加锁」在实践中就能规避大部分死锁？</p>
+
+<p><strong>追问解答：</strong>死锁需要形成资源等待环；若所有路径都按同一个全序获取多把锁，等待边只能朝一个方向前进，无法构成环。例如总按较小账户 ID 再较大 ID 加锁，转账方向反过来也保持顺序。前提是<strong>所有</strong>路径遵守规则，包括回调、异常处理和第三方库内部锁；动态资源要有稳定排序键。它防的是锁顺序死锁，不解决数据库资源等待、线程池饥饿等其他问题。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

@@ -4,7 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { buildSite } = require("./build.cjs");
 const root = path.resolve(__dirname, "..");
-const siteFiles = [".nojekyll", "index.html", "assets", "blog", "designs", "feed.xml", "java-guide", "sitemap.xml"];
+// 只发布统一博客、设计预览及站点必需文件，旧版产物即使残留在 dist 中也不进入发布树。
+const siteFiles = [".nojekyll", "404.html", "index.html", "assets", "blog", "designs", "feed.xml", "sitemap.xml"];
 
 // 发布树只含静态站点；脚本、测试、内容源和其他同级项目都不会进入公网目录。
 function selectSiteEntries(tree) {

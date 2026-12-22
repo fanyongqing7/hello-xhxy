@@ -191,10 +191,6 @@ html:has(#site-menu:popover-open){overflow:hidden}
 .category-card[data-category="distributed"]{--art:100% 50%}
 .category-card[data-category="ai"]{--art:0 100%}
 .category-card[data-category="tools-career"]{--art:50% 100%}
-/* 知识库以独立的整行链接收尾，与上方各专题区分。 */
-.knowledge-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 28px;padding:18px 20px;background:var(--soft);border-radius:10px;font-weight:600}
-.knowledge-card svg{color:var(--accent);width:22px;height:22px}
-.knowledge-card span{margin-left:auto;font-size:14px;font-weight:400;color:var(--accent)}
 
 /* 归档保留键盘搜索、标签交叉筛选与结果提示。输入和标签数量增多时自然换行。 */
 .archive-tools{padding:26px 0 14px;border-bottom:1px solid var(--line)}
@@ -202,7 +198,7 @@ html:has(#site-menu:popover-open){overflow:hidden}
 .search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .search input{flex:1;min-width:0;height:44px;border:0;background:none;outline:none;font-size:16px}
 .search kbd{padding:2px 6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font:12px/1.4 var(--mono)}
-.tag-filter{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tag-filter{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;max-height:136px;overflow:auto}
 .tag-chip{padding:5px 10px;border:1px solid var(--line);border-radius:4px;font-size:13px;line-height:1.5}
 .tag-chip:hover{border-color:var(--accent)}
 .tag-chip[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
@@ -213,55 +209,77 @@ html:has(#site-menu:popover-open){overflow:hidden}
 .tag-list li{border-bottom:1px solid var(--line)}
 .tag-list a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 4px}
 .tag-list a:hover{background:var(--soft)}
-.chapter-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:26px;background:var(--line);border:1px solid var(--line)}
-.chapter-card{display:flex;flex-direction:column;gap:8px;padding:24px;background:var(--bg);color:inherit}
-.chapter-card:hover{background:var(--soft);text-decoration:none;color:inherit}
-.chapter-index{font:10px/1.4 var(--mono);letter-spacing:.14em;color:var(--muted)}
-.chapter-card h3{margin:0;font-size:17px;line-height:1.6}
-.chapter-card p{margin:0;color:var(--muted);font-size:12px}
-
-/* 文章的标题、发布日期和标签留在短封面内，目录与正文分别占据阅读栏两侧。 */
-.post-info{font-size:15px}
-.post-info a{border-bottom:1px solid #ffffff94}
-.post-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
-.tag{padding:2px 10px;border-radius:3px;font-size:13px;background:#10294d99;border:1px solid #ffffff69}
-.post-layout{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:40px;align-items:start;padding:36px 0 56px}
-.post-layout:not(:has(.toc)){grid-template-columns:minmax(0,760px);justify-content:center}
+/* 文章横幅保留两边的晚霞与旅行车，标题居中，长标题和标签允许自然换行。 */
+.cover-post{background:#064955 url("roadtrip.webp") center 53%/cover no-repeat;min-height:clamp(290px,40svh,440px);padding-block:76px 60px}
+.cover-post::before{background:linear-gradient(90deg,#0a21372b,#0b24414d 32% 68%,#0a21372b)}
+.cover-post .cover-text{width:min(880px,70vw);text-shadow:0 2px 8px #0d203d82}
+.cover-post h1{font-size:clamp(26px,2.4vw,36px);line-height:1.4}
+.post-info,.post-tags,.post-info>*{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.post-info{gap:4px 18px;font-size:15px}
+.post-info>*{gap:6px}
+.post-tags{gap:7px;margin-top:12px;text-shadow:none}
+.tag{padding:1px 8px;border-radius:3px;font:600 13px/1.7 "PingFang SC",sans-serif;background:#3c74b8}
+.tag-category{background:#bf6025}
+.tag:hover{filter:brightness(1.12)}
+/* 正文在屏幕中心单独占据一张阅读纸，宽屏的目录使用右侧空白。 */
+.cover-post + #main,.cover-post ~ .site-footer{max-width:940px;padding-inline:24px}
+.post-layout{padding:26px 0 48px}
 .post{min-width:0}
+@media(min-width:1210px){
+  /* 给右栏至少留出 194 像素，单独的滚动区域不挤压正文里的表格。 */
+  .cover-post + #main,.cover-post ~ .site-footer{width:min(940px,calc(100% - 432px))}
+  .post-layout{display:grid;grid-template-columns:100% min(254px,calc(50vw - 50% - 54px));gap:32px;align-items:start}
+  .post{grid-area:1/1}
+  .toc{grid-area:1/2;position:sticky;top:74px;margin-top:-18px}
+}
 /* 连续的字段名或 URL 可在必要处换行，代码块和表格仍保留自身的横向滚动。 */
-.post-body{font-size:16px;line-height:1.95;overflow-wrap:anywhere}
-.post-body h1{font-size:26px;line-height:1.4}
-.post-body h2{margin:46px 0 16px;font-size:23px;line-height:1.4;scroll-margin-top:28px}
-.post-body h3{margin:32px 0 12px;font-size:19px;line-height:1.5;scroll-margin-top:28px}
+.post-body{font-size:16.5px;line-height:1.82;overflow-wrap:anywhere}
+.post-body :is(h2,h3,h4,h5){margin:30px 0 13px;font-weight:700;line-height:1.45;scroll-margin-top:32px}
+.post-body h2{font-size:clamp(22px,2vw,28px)}
+.post-body h3{font-size:21px}
+.post-body h4,.post-body h5{font-size:18px}
 .post-body>:first-child{margin-top:0}
-.post-body p{margin:18px 0}
-.post-body ul,.post-body ol{padding-left:1.4em}
-.post-body li{margin:6px 0}
-.post-body a{color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;text-decoration-color:var(--line)}
-.post-body a:hover{text-decoration-color:currentColor}
-.post-body blockquote{margin:26px 0;padding:4px 0 4px 22px;border-left:3px solid var(--accent);color:var(--muted)}
+.post-body p{margin:14px 0}
+.post-body ul,.post-body ol{padding-left:1.45em}
+.post-body li{margin:5px 0}
+.post-body a{color:var(--accent);text-underline-offset:4px}
+.post-body a:hover{text-decoration:underline}
+.post-body blockquote{margin:20px 0;padding:5px 18px;border-left:3px solid var(--accent);background:var(--soft)}
 .post-body blockquote p{margin:8px 0}
-.post-body code{padding:2px 5px;background:var(--soft);font:.875em/1.6 var(--mono);border-radius:2px;overflow-wrap:anywhere}
-.post-body pre{margin:26px 0;padding:22px;overflow:auto;background:var(--code);color:#eceef2;border-radius:2px;font:13px/1.8 var(--mono)}
-.post-body pre code{padding:0;background:none;font-size:inherit;overflow-wrap:normal;word-break:normal;white-space:pre}
+/* 行内术语用浅底暖色区分，代码块保留原始缩进并独立横向滚动。 */
+.post-body code{padding:2px 5px;background:#fff2e5;color:#b04b17;font:.89em/1.65 var(--mono);border-radius:3px;overflow-wrap:anywhere}
+[data-theme=dark] .post-body code{background:#3b3040;color:#ffba86}
+.post-body pre{margin:23px 0;padding:19px 22px;overflow:auto;background:var(--code);color:#eef4fd;border-radius:5px;font:14px/1.8 var(--mono)}
+.post-body pre code,[data-theme=dark] .post-body pre code{padding:0;color:inherit;background:none;font:inherit;overflow-wrap:normal;word-break:normal;white-space:pre}
 /* 表格改为可横向滚动的块，窄屏下由表格自身滚动而不是撑破页面。 */
 .post-body table{display:block;width:100%;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:26px 0;font-size:14px}
 .post-body th,.post-body td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.post-body th{font:11px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink)}
+.post-body th{font-weight:600;white-space:nowrap;background:var(--soft)}
 .post-body hr{margin:44px 0;border:0;border-top:1px solid var(--line)}
-.post-body img{display:block;margin:28px auto;border:1px solid var(--line)}
+/* 正文插图按原比例缩小，公式紧跟前后文字。深色页面为透明公式保留白底。 */
+.post-body img{display:block;margin:22px auto}
+.post-body img[alt="行内公式"]{display:inline-block;vertical-align:middle;margin:0 3px}
+.post-body img[alt$="公式"]{background:white}
 .post-pager{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:64px;background:var(--line);border:1px solid var(--line)}
 .post-pager a{display:grid;gap:6px;padding:20px 22px;background:var(--bg);font-size:14px;line-height:1.5}
 .post-pager a:hover{background:var(--soft);text-decoration:none}
 .post-pager a span{font:10px/1.4 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .post-pager .pager-older{text-align:right}
-/* 长目录在可视范围内独立滚动，避免靠后的章节无法触达。 */
-.toc{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;font-size:13px;line-height:1.6}
-.toc-label{margin:0 0 12px;font-size:15px;font-weight:600}
-.toc a{display:block;padding:6px 0 6px 14px;border-left:2px solid var(--line);color:var(--muted)}
-.toc a:hover{color:var(--accent);border-left-color:var(--accent)}
-.toc .toc-3{padding-left:26px;font-size:12px}
-.toc .toc-top{margin-top:18px;padding-left:0;border-left:0}
+/* 原生折叠目录的标题始终可操作，滚动只发生在目录链接区。 */
+.toc{background:var(--bg);box-shadow:0 2px 12px #11284d14;border:1px solid var(--line);font-size:14px;line-height:1.55}
+.toc summary{cursor:pointer;padding:12px 15px;font-weight:600}
+.toc summary::marker{color:var(--muted);font-size:12px}
+.toc nav{max-height:calc(100svh - 220px);overflow:auto;overscroll-behavior:contain;padding:0 0 10px;scrollbar-width:thin}
+.toc a{display:block;padding:5px 12px;border-left:3px solid transparent;color:var(--ink);overflow-wrap:anywhere}
+.toc a:hover,.toc a[aria-current]{background:var(--soft);color:var(--accent);border-left-color:var(--accent)}
+.toc .toc-3{padding-left:25px}
+.toc .toc-4,.toc .toc-5{padding-left:38px;font-size:13px}
+/* 屏幕容不下两个独立栏时，把目录移至正文之前。 */
+@media(max-width:1209px){
+  .toc{margin-bottom:22px;box-shadow:none}
+  .toc nav{max-height:48svh}
+  .cover-post .cover-text{width:min(810px,88vw)}
+}
 .site-footer{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:18px;min-height:87px;padding-block:24px;color:var(--muted);font-size:13px}
 .back-top{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--soft);color:var(--accent);font-size:18px}
 
@@ -282,8 +300,6 @@ html:has(#site-menu:popover-open){overflow:hidden}
   .cover-scenes img[src$="starlake.webp"]{object-position:29% 50%}
 }
 @media(max-width:900px){
-  .post-layout{display:block;padding:28px 0 44px}
-  .toc{display:none}
   /* 中等宽度改为两列，为较长的中文主题保留单行空间。 */
   .category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -309,11 +325,19 @@ html:has(#site-menu:popover-open){overflow:hidden}
   .category-card h3{font-size:18px}
   .category-count{margin-top:3px}
   .category-card p{grid-column:1;margin-top:6px;font-size:13px}
-  .knowledge-card{padding:16px;gap:4px 10px}
-  .knowledge-card span{width:100%;margin-left:32px;font-size:13px}
   .tag-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
-  .chapter-list,.post-pager{grid-template-columns:1fr}
-  .post-body{font-size:15.5px}
+  .post-pager{grid-template-columns:1fr}
+  /* 竖屏将旅行车留在右侧，并压紧文章信息，避免长标题被截断。 */
+  .cover-post{background-position:91% center}
+  .cover-post::before{background:#0a213775}
+  .cover-post .cover-text{width:100%}
+  .cover-post h1{font-size:21px}
+  .cover-post .post-info{font-size:13px;gap:4px 10px}
+  .cover-post + #main,.cover-post ~ .site-footer{padding-inline:17px}
+  .post-layout{padding-top:18px}
+  .post-body{font-size:16px}
+  .post-body h3{font-size:19px}
+  .post-body pre{padding:15px;font-size:13px}
   .post-pager .pager-older{text-align:left}
   .site-footer{gap:12px;font-size:12px}
 }

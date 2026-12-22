@@ -1,0 +1,33 @@
+<!--
+title: Context Engineering
+date: 2026-12-22
+summary: Context Engineering 和 Prompt Engineering 的区别是什么？它具体管哪些东西？
+tags: [AI, Agent]
+category: ai
+-->
+
+<h2 id="q-1148">Context Engineering 和 Prompt Engineering 的区别是什么？它具体管哪些东西？</h2>
+
+<p><strong>解答：</strong>Prompt Engineering 处理指令的写法——措辞、顺序、格式、语气；Context Engineering 决定这一轮调用<strong>实际带入哪些信息、用什么结构放、什么时候进入窗口、什么时候撤掉</strong>。一个贴切的类比是把它当成 LLM 的内存管理：上下文窗口就是一块有限内存，要决定装什么、换出什么，和操作系统的页面置换是一个思路。它至少覆盖这几块：System Prompt（注意 <code>.claude/rules</code>、<code>AGENTS.md</code>、<code>.cursor/rules</code> 是宿主读取的规则来源，和 API 角色意义上的 System Prompt 不是同一个概念）、User Prompt、Memory（短期是 Session 内滑动窗口，长期不一定是向量库，文件/KV/关系库/图库都可以）、RAG 与 Tools（工具描述、参数 Schema、调用后的 Observation 是保留原文、写摘要还是后续清理）、以及摘要压缩、历史剔除和 Context Caching 这类 Token 管理手段。</p>
+
+<p><strong>追问：</strong>既然现在窗口已经到 100K/200K，为什么上下文还会“失效”？</p>
+
+<p><strong>追问解答：</strong>窗口容量是可放入 token 的上限，不代表每个事实都被准确检索和使用；长上下文有位置偏差、噪声干扰、工具输出覆盖、历史指令冲突与成本/延迟压力。应外化长期状态、按需检索、定期压缩并验证关键约束仍在，而不是靠更大窗口无限追加。</p>
+
+<h2 id="q-1149">跑长任务时上下文快满了，工程上有哪几种撑住的办法？</h2>
+
+<p><strong>解答：</strong>有三种主流手段，适用场景不同。<strong>Compaction</strong>：接近窗口上限时把历史压缩成摘要，再以摘要加新消息继续执行，Anthropic 介绍的 Claude Code 思路是摘要保留架构决策、未解决 Bug 和关键实现细节，移掉冗余工具结果，压缩后再配合最近访问的文件恢复状态；更轻量的做法是只清理已消化的 <code>tool_result</code>，保留 <code>tool_use</code> 记录。<strong>Structured Note-taking</strong>：让 Agent 把关键进展写到外部文件（如 <code>NOTES.md</code>），记录当前进度、已知问题、下一步计划，上下文重置后再读回来继续，本质上是让 Agent 自己写 to-do list。<strong>Sub-agent</strong>：把检索或代码阅读交给独立上下文的子 Agent，子 Agent 即使探索数万 Token，回传主 Agent 的摘要通常只有约 <strong>1000~2000 Token</strong>，详细搜索过程不会长期占用主窗口。</p>
+
+<p><strong>追问：</strong>这三种手段在项目里怎么选？</p>
+
+<p><strong>追问解答：</strong>若指截断、摘要和检索：短期无价值日志可截断；需要保留决策脉络但不需逐字证据可摘要；事实需精确引用和可更新时应存原文、按需检索。可组合：原文在外部存储，工作上下文放摘要和检索指针。按可追溯性、更新频率和 token 预算评估。</p>
+
+<h2 id="q-1150">运行时上下文加载，预检索和 Just-in-Time 怎么选？</h2>
+
+<p><strong>解答：</strong>预检索在调用 LLM 前按 Embedding 相似度一次性取回片段放进 Prompt，优点是快、简单、链路稳定，缺点是<strong>只能依据调用前已知的目标排序</strong>，Agent 调用工具后发现的新线索不会出现在本次结果里，还容易一次性塞入噪声。Just-in-Time（Anthropic 称为 Progressive Disclosure，渐进式披露）先只保留文件路径、SQL、Web 链接这类轻量引用，任务需要时再用工具读取——Claude Code 分析大型代码库就是先靠目录结构、文件名、搜索结果收窄范围，再用 <code>head</code>、<code>tail</code>、<code>grep</code> 逐层深入，连路径语义都能当线索（<code>tests/test_utils.py</code> 和 <code>src/core_logic/test_utils.py</code> 指向不同位置）。代价是工具调用次数和延迟上升，且依赖导航工具能力，导航失效时 Agent 会沿错误路径空转。实践中更常见的是混合策略：<code>CLAUDE.md</code> 这类确定性静态知识预加载，动态内容运行时按需拉取；探索空间大、动态内容多的任务以 JIT 为主，法律文书、财务报表这类稳定材料以预检索为主。</p>
+
+<p><strong>追问：</strong>你怎么证明上下文工程的一次改动确实让 Agent 变好了？</p>
+
+<p><strong>追问解答：</strong>固定模型/工具版本和一组含正常、噪声、冲突、长上下文的任务，做 A/B 对比完成率、事实引用准确率、工具误调用、token/时延和人工复核分歧；按难度分层看改进是否只是更长输出。记录 prompt/context 版本与 trace，避免数据泄漏到评测集。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

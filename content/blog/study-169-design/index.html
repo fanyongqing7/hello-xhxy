@@ -1,0 +1,49 @@
+<!--
+title: Web 实时消息推送
+date: 2026-12-22
+summary: 实时推送有哪些技术方案？
+tags: [系统设计]
+category: system-design
+-->
+
+<h2 id="q-962">实时推送有哪些技术方案？</h2>
+
+<p><strong>解答：</strong>①短轮询：客户端定时请求，实现最简单、实时性差、无效请求多；②长轮询：服务端 hold 住请求直到有数据或超时（如 30 秒）再返回，Nacos 配置推送即用此方式，兼容性最好；③SSE（Server-Sent Events）：基于 HTTP 的单向流，浏览器原生支持 <code>EventSource</code> 并自动重连，适合通知、大模型流式输出；④WebSocket：全双工，适合聊天、协同编辑、行情，需要处理鉴权与心跳；⑤MQTT：IoT 场景。选择依据是方向性（单向/双向）、实时性要求与客户端类型。</p>
+
+<p><strong>追问：</strong>长轮询与短轮询在服务端资源占用上的差别体现在哪？</p>
+
+<p><strong>追问解答：</strong>短轮询定期发请求，空结果也消耗握手/解析/数据库查询，频率越高浪费越大；长轮询保持请求直到事件或超时，减少空请求，但占连接、挂起请求对象和代理超时预算。异步 servlet/事件循环可降低线程占用，仍需连接上限、超时重连和背压。</p>
+
+<h2 id="q-963">WebSocket 的握手和保活机制是怎样的？</h2>
+
+<p><strong>解答：</strong>握手复用 HTTP：客户端发 <code>Upgrade: websocket</code> + <code>Connection: Upgrade</code> + <code>Sec-WebSocket-Key</code>（16 字节随机 Base64），服务端用固定 GUID 拼接后算 SHA-1 并 Base64 得到 <code>Sec-WebSocket-Accept</code> 返回 101 Switching Protocols，之后在同一 TCP 连接上按帧协议双向通信。由于中间代理常会静默断开空闲连接（Nginx 默认 <code>proxy_read_timeout</code> 60s），客户端需定时发 Ping、服务端回 Pong 保活，并配置代理超时。</p>
+
+<p><strong>追问：</strong>Nginx 反代 WebSocket 需要额外配置什么？</p>
+
+<p><strong>追问解答：</strong>需要把 HTTP/1.1 Upgrade/Connection 头转发给上游，并设置合适 <code>proxy_read_timeout</code>、连接超时与负载均衡粘性/共享会话策略；示例通常用 <code>proxy_set_header Upgrade $http_upgrade</code> 和条件 Connection 变量。TLS 终止后还要传原始协议/客户端身份，并测试空闲心跳和滚动发布。</p>
+
+<h2 id="q-964">SSE 和 WebSocket 怎么选？</h2>
+
+<p><strong>解答：</strong>SSE 是单向（服务端→客户端）、基于普通 HTTP、浏览器自动重连、支持 <code>Last-Event-ID</code> 断点续传、实现与运维成本低，适合通知、进度推送、AI 流式回答；WebSocket 是全双工、二进制友好、无 HTTP 头开销（建立后），适合需要客户端高频上行（聊天、游戏、协同编辑）。AI 大模型场景通常选 SSE：数据流动本来就是单向的，且能天然穿透大多数代理。</p>
+
+<p><strong>追问：</strong>SSE 有哪些固有局限（连接数、协议、鉴权）？</p>
+
+<p><strong>追问解答：</strong>SSE 是服务端到客户端单向文本事件流，客户端上行需另发 HTTP；浏览器/HTTP 版本与代理对长连接数、缓冲、超时有约束。EventSource 原生 API 对自定义请求头支持有限，常用 Cookie 或受控 URL 凭证；需 Last-Event-ID 重连、心跳与事件保留。</p>
+
+<h2 id="q-965">集群环境下推送怎么做会话保持与广播？</h2>
+
+<p><strong>解答：</strong>问题在于用户连接落在实例 A，而消息可能在实例 B 产生。方案：①用 Redis Pub/Sub 或消息队列做广播，各实例订阅后只推给本地持有的连接（需维护&quot;用户 → 实例/会话&quot;路由表）；②若用户多端在线，路由表要支持一对多；③网关层用一致性哈希或 <code>ip_hash</code> 让同一用户尽量落到同一实例（简单但扩缩容时会漂移）；④推送前先查在线状态，不在线则落库为离线消息，用户上线后拉取。</p>
+
+<p><strong>追问：</strong>Redis Pub/Sub 不保证投递，消息丢失怎么办？</p>
+
+<p><strong>追问解答：</strong>Pub/Sub 只向当前在线订阅者广播，不保存离线消息或 ACK；若不能丢，应改 Redis Streams/MQ 持久消费组，记录位点/Pending，失败重试并幂等。可把 Pub/Sub 仅作为“有新消息”通知，真实数据放可重放存储；断线后主动补拉。</p>
+
+<h2 id="q-966">推送的可靠性、顺序和鉴权怎么保证？</h2>
+
+<p><strong>解答：</strong>可靠性：应用层 ACK——服务端为每条消息分配序号/msgId，客户端确认后才从待重发队列移除，未确认则超时重发；离线消息落库并按会话维护&quot;最后已读序号&quot;，上线后补拉。顺序：同一会话的消息必须走同一连接/同一分区（按会话 ID 取模），避免多线程乱序。鉴权：WebSocket/SSE 握手时校验 Token（WebSocket 无法自定义 Header 时可放 URL 参数或首帧认证，注意 URL 参数会进日志），连接绑定 userId 并做订阅权限校验，防止越权订阅他人频道。</p>
+
+<p><strong>追问：</strong>为什么很多实现直接在 URL 上带 Token，风险是什么？</p>
+
+<p><strong>追问解答：</strong>URL 可能进入浏览器历史、反向代理/访问日志、分析平台、截图和 Referer，Bearer token 一旦泄露即可被复用。优先用 Authorization 头或受保护 Cookie；WebSocket/EventSource 限制下若需 URL 参数，用一次性、短 TTL、限作用域的票据，并避免日志记录和跨站重定向。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

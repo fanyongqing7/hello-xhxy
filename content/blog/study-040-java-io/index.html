@@ -1,0 +1,33 @@
+<!--
+title: IO 模型（io-model）
+date: 2026-12-22
+summary: 从操作系统角度看，一次传统的 I/O 读取经历哪两个阶段？
+tags: [Java, IO]
+category: java
+-->
+
+<h2 id="q-314">从操作系统角度看，一次传统的 I/O 读取经历哪两个阶段？</h2>
+
+<p><strong>解答：</strong>为保证稳定性和安全性，进程地址空间分为<strong>用户空间</strong>与<strong>内核空间</strong>，应用程序运行在用户空间，只有内核空间才能做系统态级别的资源操作（文件管理、进程通信、内存管理），且用户空间程序不能直接访问内核空间，因此执行 IO 必须通过<strong>系统调用</strong>间接访问内核空间。日常接触最多的是<strong>磁盘 IO</strong>（读写文件）和<strong>网络 IO</strong>。以传统读取为例，应用发起 I/O 调用后通常经历两步：① 内核等待 I/O 设备准备好数据；② 内核把数据从内核空间<strong>拷贝到用户空间</strong>。应用程序只是发起调用，真正的 IO 执行由内核完成——这两步就是理解 5 种 IO 模型差异的基础。</p>
+
+<p><strong>追问：</strong>为什么「拷贝到用户空间」这一步无法省掉？</p>
+
+<p><strong>追问解答：</strong>题干前提不总成立：普通 read/write 需要把内核缓冲内容拷贝到用户缓冲，便于应用处理；但 sendfile、splice 等零拷贝路径可让数据在内核/设备路径传输，避免进入用户空间。若应用必须解密、改写或解析字节，仍需让数据可被应用访问；mmap 则改变映射方式，不等于完全无数据移动。</p>
+
+<h2 id="q-315">五种 IO 模型分别是什么？Java 的 BIO/NIO/AIO 对应哪些？</h2>
+
+<p><strong>解答：</strong>UNIX 下 5 种 IO 模型：<strong>同步阻塞 I/O、同步非阻塞 I/O、I/O 多路复用、信号驱动 I/O、异步 I/O</strong>。<strong>BIO（同步阻塞）</strong>：应用发起 read 后一直阻塞，直到内核把数据拷贝到用户空间，连接数不高时没问题，但面对十万甚至百万级连接无能为力。<strong>同步非阻塞</strong>：应用一直发起 read 调用，数据没准备好时不阻塞、可以切换去做小计算任务再回来轮询，避免了一直阻塞，但<strong>不断轮询会消耗 CPU</strong>。<strong>I/O 多路复用</strong>：线程先发起 <code>select</code> 调用询问内核数据是否就绪，就绪后再发起 read（这次拷贝仍是阻塞的）；支持的系统调用有 <code>select</code>（几乎所有操作系统都支持）和 <code>epoll</code>（Linux 2.6 内核，select 的增强版，优化了 IO 执行效率），通过减少无效系统调用降低 CPU 消耗。<strong>Java 的 NIO</strong>（Java 1.4 引入，<code>java.nio</code>）提供 <code>Channel</code>、<code>Selector</code>、<code>Buffer</code>；其中基于非阻塞 <code>SelectableChannel</code> + <code>Selector</code> 的网络编程对应 I/O 多路复用模型，但<strong>不能把整个 <code>java.nio</code> 包等同于 I/O 多路复用</strong>，它还包含文件 I/O、阻塞通道等 API。<strong>AIO</strong> 通常指 Java 7 NIO.2 引入的异步通道 API（还包含新的文件系统 API）：异步操作直接返回，可通过 <code>Future</code> 获取结果或传 <code>CompletionHandler</code> 在完成后回调，对应 Proactor 式异步模型；目前应用不广泛，Netty 尝试后放弃，因为 Linux 上性能没有多少提升。</p>
+
+<p><strong>追问：</strong>为什么 Netty 最终选择多路复用而不是 AIO？</p>
+
+<p><strong>追问解答：</strong>不能说 Netty 对所有场景“最终只选”一种模型；其主流 NIO 传输用 Selector 多路复用，便于统一管理大量连接、事件循环、背压及跨平台行为。JDK AIO 的平台实现和回调复杂度未必带来稳定收益；某些环境还有 native epoll/kqueue/io_uring 选项。选择要看版本、平台、吞吐和延迟压测。</p>
+
+<h2 id="q-316">为什么 IO 多路复用比同步非阻塞更省 CPU？select 和 epoll 有什么区别？</h2>
+
+<p><strong>解答：</strong>同步非阻塞模型里应用必须<strong>主动、反复地轮询</strong>每个 fd 是否就绪，每轮都是系统调用，fd 多了以后大量调用是无效的，CPU 被白白消耗。多路复用把「检查哪些 fd 就绪」这件事交给内核一次完成：线程发起 <code>select</code>/<code>epoll</code> 询问多个连接的就绪状态，内核返回就绪集合，应用只对就绪的 fd 发起真正的 read，从而<strong>减少无效系统调用、降低 CPU 消耗</strong>，也用一个线程管理大量连接。<code>select</code> 几乎在所有操作系统都支持；<code>epoll</code> 是 Linux 2.6 内核提供的增强版本，优化了 IO 执行效率。要注意 <strong>I/O 多路复用中 read 的数据拷贝阶段仍然是阻塞的</strong>，它优化的是「等待就绪」而不是「拷贝」。</p>
+
+<p><strong>追问：</strong>多路复用下连接数还受什么限制？</p>
+
+<p><strong>追问解答：</strong>受进程/系统文件描述符上限、内存（每连接缓冲与状态）、内核 socket 参数、端口与 NAT 资源、事件循环处理能力及下游容量限制。Selector 只减少“每连接一个阻塞线程”的成本，不提供无限连接能力；大量空闲连接与大量高吞吐连接的瓶颈完全不同。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

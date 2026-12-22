@@ -1,0 +1,41 @@
+<!--
+title: Redis 线程模型与内存管理
+date: 2026-12-22
+summary: Redis 单线程模型是怎么回事？一个线程怎么扛住大量连接？
+tags: [数据库, Redis]
+category: database
+-->
+
+<h2 id="q-741">Redis 单线程模型是怎么回事？一个线程怎么扛住大量连接？</h2>
+
+<p><strong>解答：</strong>Redis 基于 <strong>Reactor 模式</strong>设计了自己的事件处理模型，对应&quot;文件事件处理器&quot;（file event handler），由于它以单线程方式运行，所以我们常说 Redis 是单线程模型。它包含四个部分：多个 socket（客户端连接）、<strong>IO 多路复用程序</strong>（支持大量连接的关键）、文件事件分派器（把 socket 关联到对应事件处理器）、事件处理器（连接应答、命令请求、命令回复）。文件事件处理器用 I/O 多路复用监听多个套接字，当套接字准备好 accept/read/write/close 时产生对应文件事件并调用处理器；这样无需为每个连接创建线程，资源消耗低、也保持了内部单线程设计的简单性（与 Java NIO 的 Selector 思路类似）。</p>
+
+<p><strong>追问：</strong>单线程模型下，哪些操作会阻塞所有后续请求？</p>
+
+<p><strong>追问解答：</strong>主事件循环执行耗时命令时其他命令排队，例如对 bigkey 做同步 DEL/HGETALL、复杂 Lua、巨大 SORT、KEYS 全库扫描；fork、AOF fsync 或网络输出拥塞也可能造成延迟。用 slowlog、latency doctor、命令统计和实例 CPU 定位，避免把“Redis 单线程”误解为整个进程只有一个线程。</p>
+
+<h2 id="q-742">Redis 6.0 为什么引入多线程？后台线程有哪些？</h2>
+
+<p><strong>解答：</strong>Redis 6.0 引入多线程主要是为了<strong>提高网络 IO 读写性能</strong>，这是 Redis 的主要瓶颈之一（Redis 瓶颈主要受限于内存和网络）；多线程只用于网络数据的读写这类耗时操作，<strong>执行命令仍然是单线程顺序执行</strong>，所以不用担心线程安全。它默认禁用（只用主线程），需要把 <code>io-threads</code> 设为 &gt;1（官网建议 4 核设 2~3、8 核设 6），且 io-threads 个数一旦设置不能通过 config 动态修改，开启 ssl 后也不工作；默认只用多线程做 writes，要开启多线程 reads 需设 <code>io-threads-do-reads yes</code>，但官方认为读提升不大、一般不建议开。更早的 Redis 4.0 已支持异步删除大键值对（<code>UNLINK</code>、<code>FLUSHALL ASYNC</code>、<code>FLUSHDB ASYNC</code>）。后台线程方面：<code>bio_close_file</code> 释放 AOF/RDB 临时文件，<code>bio_aof_fsync</code> 负责把内核缓冲区数据 fsync 到磁盘，<code>bio_lazy_free</code> 释放大对象内存。</p>
+
+<p><strong>追问：</strong>既然命令执行仍是单线程，6.0 的多线程会不会引入命令级并发问题？</p>
+
+<p><strong>追问解答：</strong>Redis 6 的 IO 线程主要辅助网络读写/协议处理，命令的主要执行仍由主线程串行处理，单条命令原子性语义不因 IO 线程而变成多命令并发。客户端多命令组合仍可能被其他客户端命令穿插，需 Lua/事务或业务版本控制。后续版本/模块需按实际实现核对。</p>
+
+<h2 id="q-743">过期 key 是怎么删除的？大量 key 同时过期会怎样？</h2>
+
+<p><strong>解答：</strong>Redis 用<strong>过期字典</strong>（可看作 hash 表）保存过期时间：键指向数据库中的 key，值是毫秒精度的 UNIX 时间戳；查询 key 时先 O(1) 判断是否在过期字典中，在则判断是否过期，过期就删除并返回 null。删除策略实际采用<strong>定期删除 + 惰性删除</strong>：惰性删除只在取 key 时检查，对 CPU 友好但可能积压大量过期 key；定期删除周期性<strong>随机抽查</strong>一批设置了过期时间的 key 逐个检查，对内存更友好。Redis 7.2 的具体参数是：执行时间阈值 <strong>25ms</strong>、过期 key 比例 <strong>10%</strong>、每轮随机抽查 <strong>20 个</strong>、频率由 <code>hz</code> 控制（默认 <strong>10</strong>，即每秒 10 次，取值 1~500，官方建议不超过 100），并默认开启 <code>dynamic-hz</code> 自适应。大量 key 集中过期会导致请求延迟增加与内存占用过高——因为定期删除任务跑在<strong>主线程</strong>上，客户端请求必须等它清理完。</p>
+
+<p><strong>追问：</strong>缓解集中过期最常用的两个手段是什么？</p>
+
+<p><strong>追问解答：</strong>给 TTL 加随机抖动，避免大量 key 同时过期；对热点数据做提前刷新/预热或逻辑过期，让失效时有旧值可服务。配合限流、互斥回源和容量冗余应对真正的 Redis 故障。随机 TTL 只能打散计划性过期，不能修复全实例宕机。</p>
+
+<h2 id="q-744">Redis 的内存淘汰策略有哪些？如何保证 Redis 里存的都是热点数据？</h2>
+
+<p><strong>解答：</strong>淘汰只有在运行内存达到 <code>maxmemory</code> 阈值时才触发；64 位系统下 <code>maxmemory</code> 默认为 0（不限制），32 位下默认 3GB，可用 <code>config get maxmemory</code> 查看。策略共 8 种：<code>volatile-lru</code>、<code>volatile-ttl</code>、<code>volatile-random</code>、<code>allkeys-lru</code>、<code>allkeys-random</code>、<strong><code>noeviction</code>（默认，内存不足时新写入直接报错）</strong>，以及 4.0 新增的 <code>volatile-lfu</code>、<code>allkeys-lfu</code>；<code>allkeys-xxx</code> 从所有键中淘汰，<code>volatile-xxx</code> 只从设置了过期时间的键中淘汰。回答&quot;MySQL 2000w 数据、Redis 只存 20w 如何保证是热点数据&quot;：应选 <strong>allkeys-lfu</strong>（或 allkeys-lru）按访问频率淘汰冷数据，从而让有限内存留下热点数据。</p>
+
+<p><strong>追问：</strong>LRU 和 LFU 在这个问题上的差别体现在哪里？</p>
+
+<p><strong>追问解答：</strong>若“这个问题”是内存淘汰，LRU 近似保留近期访问对象，容易受一次性扫描污染；LFU 近似保留长期高频对象，但需要衰减适应新热点。两者只决定内存满时淘汰谁，不解决同时过期、缓存穿透或数据库回源限流。根据热点稳定性和命中率选策略。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

@@ -1,0 +1,41 @@
+<!--
+title: MySQL 事务、锁与隔离级别
+date: 2026-12-22
+summary: 什么是事务？并发事务会带来哪些问题？
+tags: [数据库, MySQL]
+category: database
+-->
+
+<h2 id="q-654">什么是事务？并发事务会带来哪些问题？</h2>
+
+<p><strong>解答：</strong>数据库事务可以把多个 SQL 操作构成一个逻辑整体，遵循&quot;<strong>要么全部执行成功，要么全部不执行</strong>&quot;，目的就是应对数据库中途崩溃、客户端断连、并发写入互相覆盖等问题（没有特指分布式事务时，&quot;事务&quot;通常就指数据库事务）。并发带来的四类问题：<strong>脏读</strong>——读到别的事务未提交的数据，对方一回滚该数据就不存在；<strong>丢失修改</strong>——两事务都读到 A=20，各自减 1 后结果 A=19，先提交者的修改被覆盖；<strong>不可重复读</strong>——同一事务内两次读同一行，中间被其他事务修改，两次结果不同；<strong>幻读</strong>——同一事务内同一范围条件查两次，中间被插入新记录，第二次&quot;凭空&quot;多出记录。</p>
+
+<p><strong>追问：</strong>丢失修改用什么手段解决（悲观锁还是乐观锁/版本号）？</p>
+
+<p><strong>追问解答：</strong>高冲突或必须先读再改的事务可 <code>SELECT ... FOR UPDATE</code> 锁定行并在事务内更新；低冲突可 <code>UPDATE ... WHERE id=? AND version=?</code>，检查 affected rows=1 并递增版本，失败重读重试。单条 <code>UPDATE balance=balance+?</code> 本身也可在行锁下原子执行；选择取决于冲突率与业务重试成本。</p>
+
+<h2 id="q-655">不可重复读和幻读有什么区别？为什么解决幻读需要 Next-Key Lock？</h2>
+
+<p><strong>解答：</strong>不可重复读是<strong>同一条记录</strong>被其他事务修改或删除，导致再次读取时内容或存在性变化；幻读是<strong>同一个范围条件</strong>多次查询时符合条件的记录集合变化，出现新增或消失的记录。幻读可以看作不可重复读的特殊情况，单独区分是因为解决方案不同：执行 delete/update 时可以直接对记录加锁（记录锁只能锁住已存在的记录）；而执行 insert 时要防止插入新记录，必须依赖<strong>间隙锁（Gap Lock）</strong>锁住范围，也就是用 <strong>Next-Key Lock（Record Lock + Gap Lock）</strong> 来保证不出现幻读。</p>
+
+<p><strong>追问：</strong>间隙锁会不会导致并发插入互相阻塞甚至死锁？</p>
+
+<p><strong>追问解答：</strong>会。InnoDB RR 下范围查询/更新可能锁住索引间隙，阻止其他事务在间隙插入；不同事务先持有插入意向/记录锁再申请其他间隙时可能成环。精确命中唯一索引、缩短事务、固定访问顺序或在业务允许时用 RC 可降低冲突；需看死锁日志中的实际索引与锁类型。</p>
+
+<h2 id="q-656">SQL 标准有哪几种隔离级别？MySQL 默认是哪种？隔离级别是靠锁实现的吗？</h2>
+
+<p><strong>解答：</strong>四种级别由低到高：READ-UNCOMMITTED 允许读未提交数据，会有脏读、不可重复读、幻读；READ-COMMITTED 只能读已提交数据，阻止脏读，但不可重复读与幻读仍可能发生（Oracle、SQL Server 的默认级别）；REPEATABLE-READ 保证同一字段多次读取一致（除非本事务自己修改），阻止脏读和不可重复读，是 <strong>MySQL InnoDB 的默认隔离级别</strong>，并通过 MVCC + Next-Key Locks 在很大程度上解决了幻读；SERIALIZABLE 最高，靠加锁实现，并发性能最差。因此隔离级别不是单纯靠锁：SERIALIZABLE 通过锁实现，RC 和 RR 基于 MVCC，而 RR 在当前读场景还需要加锁读来防止幻读，二者是配合关系。查看方式：8.0 之后 <code>SELECT @@transaction_isolation;</code>，8.0 之前 <code>SELECT @@tx_isolation;</code>。</p>
+
+<p><strong>追问：</strong>为什么很多互联网业务会把隔离级别降为 RC？</p>
+
+<p><strong>追问解答：</strong>RC 每语句生成较新的读视图，减少 RR 下部分间隙锁/长快照问题，通常改善写入并发；但同一事务内两次普通查询可能看到不同提交结果，业务必须能接受不可重复读并显式锁定关键不变量。改隔离级别前压测死锁/延迟，检查依赖 RR 的逻辑和复制行为。</p>
+
+<h2 id="q-657">表级锁和行级锁有什么区别？InnoDB 有哪几类行锁？意向锁是干什么的？</h2>
+
+<p><strong>解答：</strong>MyISAM 主要使用表级锁；InnoDB 同时使用表级与行级锁。<strong>InnoDB 的记录锁锁的是索引记录，并非“非索引字段就改用表锁”</strong>：条件未用上合适索引时，执行计划可能扫描并锁住大量索引记录，表现得接近锁全表，但锁类型仍需以实际语句和 <code>performance_schema.data_locks</code> 为准。InnoDB 常见行级锁有记录锁、间隙锁、临键锁（Record+Gap）；加锁范围受隔离级别、索引类型、查询条件与实际访问路径影响，不能仅凭 SQL 文本断定。意向锁是表级锁，用于协调行锁与表锁：加行级共享/排他锁前分别取得 IS/IX 锁。RC、RR 下普通 <code>SELECT</code> 通常是快照读，加锁读读取当前版本并按访问路径加锁。</p>
+
+<p><strong>追问：</strong>快照读在什么情况下会退化成当前读？</p>
+
+<p><strong>追问解答：</strong>普通 SELECT 通常是 MVCC 一致性读；<code>SELECT ... FOR UPDATE</code>、<code>FOR SHARE</code>、UPDATE/DELETE 使用当前读并加锁，不应称为“普通快照读退化”，而是语句语义变了。某些隔离级别或特殊执行场景也有差异。分析时明确 SQL 类型与隔离级别，避免认为所有 SELECT 都锁行。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

@@ -1,0 +1,57 @@
+<!--
+title: CPU 调度与系统负载
+date: 2026-12-22
+summary: 为什么需要 CPU 调度？任务会以哪些方式离开 CPU？
+tags: [操作系统]
+category: os-network
+-->
+
+<h2 id="q-344">为什么需要 CPU 调度？任务会以哪些方式离开 CPU？</h2>
+
+<p><strong>解答：</strong>CPU 核数有限而可运行任务可能很多，一个 Java 服务里业务线程、GC 线程、JIT 线程、Netty 事件循环线程都要跑，同机还有日志采集、监控 Agent 等；8 个逻辑 CPU 同一时刻最多只能让大约 8 个可运行任务占用 CPU，其余只能排队、睡眠或等 I/O，容器环境还要看 CPU quota 而不能只看宿主机核数。任务离开 CPU 有几类原因：最常见的是主动让出（等磁盘 I/O、等锁、等条件变量、等定时器）；另一类是被抢占，时钟中断给了内核检查机会；优先级也会影响，如果系统完全偏向高优先级任务，低优先级任务可能长期拿不到 CPU，这就是饥饿。切换发生时内核要保存当前任务的寄存器、PC、栈指针，再恢复下一个任务，跨进程切换还会带来页表、TLB 和缓存局部性成本。</p>
+
+<p><strong>追问：</strong>如果某台机器 <code>r</code> 长期大于核数，继续扩大线程池会发生什么？</p>
+
+<p><strong>追问解答：</strong><code>vmstat r</code> 是等待 CPU 的可运行任务数；长期高于可用核数说明 CPU 调度拥挤，扩线程通常增加切换、缓存失效和延迟，吞吐不一定提高。先确认容器配额和 CPU throttling，区分忙循环与有效计算，再优化热点、限并发或扩实例。短时 r 高并不必然是故障。</p>
+
+<h2 id="q-345">经典调度算法有哪些，各自的问题是什么？</h2>
+
+<p><strong>解答：</strong>非抢占式有 FCFS（按到达顺序，长任务在前会拖住短任务，即护航效应）和 SJF（优先短任务，可降低平均等待时间，但很难预测任务长度且长任务可能饥饿）；抢占式有时间片轮转 RR（时间片太短放大切换开销，太长又接近 FCFS）、优先级调度（能表达紧急程度，但要处理低优先级饥饿）、多级反馈队列 MLFQ（多个优先级队列，按运行行为调整位置，常主动等待 I/O 的任务保留高优先级，总用完时间片的 CPU 密集任务逐步降级）。这些主要是教材简化模型，真实 Linux 调度的是 task 或调度实体，普通任务长期由 CFS 按权重和 <code>vruntime</code> 分配 CPU。</p>
+
+<p><strong>追问：</strong>RR 的时间片如果设成 1ms，哪些指标会明显变化？</p>
+
+<p><strong>追问解答：</strong>时间片变短可缩短就绪任务的最坏调度等待，但会增加抢占和上下文切换、缓存/TLB 扰动，CPU 有效工作比例可能下降；延迟分布不一定整体改善。实际系统还受优先级、调度类和最小粒度限制，不能假设所有线程严格每 1ms 切一次。</p>
+
+<h2 id="q-346">Linux 的 CFS 和 EEVDF 是怎么选任务的？</h2>
+
+<p><strong>解答：</strong>CFS 围绕 <code>vruntime</code> 展开，它记录任务在公平时间轴上已经运行了多少：任务真实运行一段时间后内核按 nice 值对应的权重折算进虚拟运行时间，调度器倾向选择 <code>vruntime</code> 更小的任务，从而长期按权重分配 CPU。CFS 没有旧调度器的固定 timeslice 概念，更接近&quot;在一段时间内按权重分份额&quot;，用红黑树按虚拟运行时间排序，通常取最左边的任务。Linux 6.6 开始在 fair 调度类中引入 EEVDF，它仍围绕公平份额，但选择任务时引入 lag 和虚拟截止时间：lag 为正说明任务还欠着 CPU，符合条件的任务中虚拟截止时间更早的优先，延迟敏感、请求较短时间片的任务会更早获得机会。在代码和工具输出里这些任务仍归到 fair class，是否已用 EEVDF 要看内核版本和发行版补丁。</p>
+
+<p><strong>追问：</strong>为什么&quot;nice 值调低能抢到更多 CPU&quot;在 CFS 里仍然成立？</p>
+
+<p><strong>追问解答：</strong>CFS 给任务设置权重，较低 nice 对应更高权重，运行时 vruntime 增长相对更慢，竞争下能获得更大 CPU 份额。它是相对份额，不保证独占 CPU；若没有竞争，低权重任务也可用空闲 CPU。容器 cgroup 配额和不同调度类还会覆盖简单的 nice 直觉。</p>
+
+<h2 id="q-347">load average 和 CPU 使用率有什么区别？</h2>
+
+<p><strong>解答：</strong><code>uptime</code> 里的三个数字对应 1、5、15 分钟的平均负载，它们是指数衰减平均值而不是简单算术平均；load average 统计 R 状态的可运行任务和 D 状态的不可中断睡眠任务，因此 load 高不等于 CPU 被打满，也可能是大量任务卡在不可中断等待里（块设备、网络存储、文件系统、Swap）。判断 load 必须结合逻辑 CPU 数：8 个逻辑 CPU 上 load 8 可能只是排满，load 40 通常说明大量任务在排队或不可中断睡眠；64 核机器 load 8 可能还很轻。<code>/proc/loadavg</code> 第四个字段形如 <code>3/1024</code>，斜杠前是当前可运行的内核调度实体数，后面是系统当前调度实体总数。CPU 使用率描述的则是 CPU 时间去向。</p>
+
+<p><strong>追问：</strong>一台 8 核机器 load 40、CPU 却有空闲，你第一步查什么？</p>
+
+<p><strong>追问解答：</strong>先区分 load 中的可运行任务与不可中断睡眠 D 状态任务：<code>vmstat r b</code>、<code>ps</code> 的 STAT/wchan，再看 <code>iostat</code>、磁盘延迟、NFS/存储与内存缺页。Linux load 不等于 CPU 利用率；大量 D 状态等待 IO 可让 load 高而 CPU 空闲。还要确认容器 CPU quota 与宿主指标口径。</p>
+
+<h2 id="q-348"><code>top</code> 里的 <code>us/ni/sy/wa/id/hi/si/st</code> 该怎么读？</h2>
+
+<p><strong>解答：</strong><code>us</code> 是未调整 nice 的用户态时间（业务计算、序列化、压缩、加解密），<code>ni</code> 是调整过 nice 的用户态时间，<code>sy</code> 是内核态时间（系统调用、网络协议栈、文件系统、内核锁竞争），<code>wa</code> 是 I/O wait，<code>id</code> 是空闲，<code>hi/si</code> 是硬中断/软中断时间，<code>st</code> 是虚拟化环境被宿主机拿走的 CPU 时间（云主机上这个值高时先别急着改业务代码）。<code>wa</code> 尤其容易被误读：CPU 并不会真的&quot;等 I/O 完成&quot;，多核系统里等 I/O 的任务也不运行在某个 CPU 上，所以 <code>wa</code> 高只能说明存在 I/O 等待线索，不能直接归因。下一步应该看 <code>vmstat</code> 的 <code>b</code>、<code>bi/bo</code>、<code>si/so</code>，再用 <code>pidstat -d</code> 和 <code>iostat -x</code> 找具体进程与块设备。</p>
+
+<p><strong>追问：</strong><code>wa</code> 高同时 <code>si/so</code> 也高，问题更可能在磁盘还是内存？</p>
+
+<p><strong>追问解答：</strong><code>si/so</code> 是 swap 换入换出，提示物理内存不足或工作集被挤压，产生额外磁盘 IO；wa 高可能是结果。先看 available 内存、swap 活动、major fault、进程 RSS 和设备延迟，再判断是内存压力造成 IO 还是底层盘本身慢。只扩磁盘吞吐未必解决换页根因。</p>
+
+<h2 id="q-349">CPU 报警后完整的排查路径是什么？</h2>
+
+<p><strong>解答：</strong>先把压力类型分出来再下钻，不要一上来就钻 Java 栈。用 <code>uptime</code> 看负载趋势（只有 1 分钟高可能是短时尖刺，三个值都高说明已持续一段时间），再用 <code>top</code> 看 <code>%Cpu(s)</code> 里是 <code>us</code>、<code>sy</code>、<code>wa</code> 还是 <code>si</code> 抬头；<code>us</code> 高就按 <code>H</code> 切线程视图找高 CPU 线程，把线程 ID 转成十六进制去 <code>jstack</code>/<code>jcmd Thread.print</code> 找栈，单次栈只是一瞬间，最好连续抓 2～3 次。<code>sy</code>/<code>si</code> 高就别只盯 Java 栈，用 <code>mpstat -P ALL 1</code> 看是否某几个核特别忙、<code>perf top</code> 看热点符号落在用户态函数、内核网络栈、软中断还是锁路径；load 高且 <code>wa</code> 高则跑 <code>vmstat 1</code> 看 <code>r/b/wa/bi/bo/si/so</code>，再用 <code>iostat -x -y 1</code> 定位块设备。容器里还要看 <code>cpu.max</code>、<code>cpu.stat</code>、<code>memory.events</code> 等 cgroup 指标，宿主机空闲不代表容器还有额度。</p>
+
+<p><strong>追问：</strong>为什么 <code>iostat</code> 的第一行数据在排查时经常要跳过？</p>
+
+<p><strong>追问解答：</strong>默认第一份统计常是自系统启动以来的平均值，掩盖当前高峰；后续按指定间隔输出的才反映采样窗口。用 <code>iostat -x 1</code> 观察多轮，关联 await、util、队列深度和业务延迟；不同版本/参数可能改变首行行为，读表头与手册确认。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

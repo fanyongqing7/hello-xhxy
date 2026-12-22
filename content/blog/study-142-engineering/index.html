@@ -1,0 +1,33 @@
+<!--
+title: 命名规范
+date: 2026-12-22
+summary: 好的命名标准是什么？
+tags: [软件工程]
+category: system-design
+-->
+
+<h2 id="q-836">好的命名标准是什么？</h2>
+
+<p><strong>解答：</strong>见名知意、可读优先：类名用大驼峰名词（<code>OrderService</code>），方法名小驼峰动词短语（<code>calculateTotalPrice</code>），常量全大写下划线（<code>MAX_RETRY_COUNT</code>），包名全小写且不含下划线。布尔值用 <code>is/has/can/should</code> 前缀，避免 <code>flag</code>、<code>data</code>、<code>temp</code>、<code>list2</code> 这类无信息量名字，禁止拼音与中英混排。</p>
+
+<p><strong>追问：</strong>缩写（如 <code>usr</code>、<code>msg</code>）什么时候可以接受？</p>
+
+<p><strong>追问解答：</strong>在团队和领域内含义稳定、上下文明确且能缩短高频变量名时可用，例如 HTTP 的 req/resp；公共 API、数据库列和跨团队协议更应写完整名。<code>usr</code> 可能指 user 或 username，歧义会放大维护成本。命名原则是读者无需猜测，保持项目一致。</p>
+
+<h2 id="q-837">接口和领域对象怎么命名？</h2>
+
+<p><strong>解答：</strong>REST 路径用复数资源名 + 小写短横线（<code>/order-items</code>），查询参数用小驼峰或下划线并全局统一；DTO 按用途区分：<code>XxxRequest</code>/<code>XxxResponse</code>/<code>XxxVO</code>/<code>XxxDTO</code>/<code>XxxQuery</code>，避免一个 <code>UserBean</code> 到处传。枚举值用全大写语义名（<code>OrderStatus.PAID</code>），不要用魔法数字或 <code>1/2/3</code> 注释解释。</p>
+
+<p><strong>追问：</strong>为什么很多团队禁止在接口层复用数据库实体类？</p>
+
+<p><strong>追问解答：</strong>数据库实体含持久化字段和 ORM 注解，直接暴露可能泄露密码哈希/内部状态，也把表结构变更耦合到外部 API。请求 DTO 可校验允许写入字段，响应 DTO 可控制脱敏和版本；映射有成本，但在边界安全和演进上通常值得。小型内部工具也应至少防批量赋值漏洞。</p>
+
+<h2 id="q-838">命名与可维护性的关系？</h2>
+
+<p><strong>解答：</strong>名字是代码中最高频的文档，命名成本在编写时一次付出，收益在每次阅读时兑现。一个含义模糊的名字会让后续改动者必须读完整实现才能定位语义，直接抬高维护成本。重构时&quot;改名&quot;应作为独立小步提交（IDE 的 Rename 可保证安全），避免与逻辑改动混在一起导致评审困难。</p>
+
+<p><strong>追问：</strong>改名时为什么要与逻辑修改分开提交？</p>
+
+<p><strong>追问解答：</strong>纯重命名可单独验证行为不变，让差异审查和回滚更清晰；与逻辑修改混在一起会让评审难分辨真正行为差异，Git blame 追踪也受影响。对外符号改名仍可能破坏 API，需兼容别名或迁移计划，不能因为“只是改名”就不测试。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

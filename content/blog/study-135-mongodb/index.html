@@ -1,0 +1,49 @@
+<!--
+title: MongoDB 索引
+date: 2026-12-22
+summary: MongoDB 索引有什么用？为什么不是索引越多越好？
+tags: [数据库, MongoDB]
+category: database
+-->
+
+<h2 id="q-802">MongoDB 索引有什么用？为什么不是索引越多越好？</h2>
+
+<p><strong>解答：</strong>索引主要用来提高查询效率：没有索引时 MongoDB 必须执行<strong>集合扫描</strong>（逐文档扫描以匹配查询），有合适索引时可以用索引限制需要检查的文档数量，还可以<strong>用索引中的排序直接返回排序结果</strong>。但使用与维护索引是有代价的：写入时要同时更新文档和索引，必然影响写入性能；因此当写操作多而读操作少、或不关心读性能时都<strong>不推荐建立索引</strong>。</p>
+
+<p><strong>追问：</strong>如何判断一个索引是否真的被用上了？</p>
+
+<p><strong>追问解答：</strong>MongoDB 用 <code>explain(&#39;executionStats&#39;)</code> 看 winningPlan 是否 IXSCAN、keysExamined/docsExamined 与返回行数；再结合 indexStats 的长期使用次数。IXSCAN 不等于高效，若扫描键远多于结果或大量 FETCH，仍可能慢。排查覆盖不同参数、排序和低频报表查询。</p>
+
+<h2 id="q-803">MongoDB 支持哪些类型的索引？</h2>
+
+<p><strong>解答：</strong>包括<strong>单字段索引</strong>（建立在单个字段上，索引创建的排序方向无所谓，MongoDB 可以从头或尾遍历）、<strong>复合索引</strong>（多字段，也称组合/联合索引）、<strong>多键索引</strong>（字段是数组时，MongoDB 会为数组的每个值创建索引，因此按数组里的值做条件查询依然会走索引）、<strong>哈希索引</strong>、<strong>文本索引</strong>、<strong>地理位置索引</strong>等，每种类型适用场合不同。其中多键索引是文档数据库的特色：它把&quot;数组字段的每个元素&quot;都变成索引键，代价是一个数组文档会产生多个索引项。</p>
+
+<p><strong>追问：</strong>复合索引中如果包含数组字段会有什么限制？</p>
+
+<p><strong>追问解答：</strong>MongoDB 多键索引会为数组元素生成多个索引项；一个文档在同一个复合多键索引中通常不能让多个被索引字段同时是数组，否则笛卡尔组合膨胀/受限制。数组字段的排序、覆盖查询和唯一性语义也有特殊规则，需按目标版本建测试文档验证。</p>
+
+<h2 id="q-804">MongoDB 复合索引的字段顺序有影响吗？遵循左前缀原则吗？</h2>
+
+<p><strong>解答：</strong><strong>顺序非常重要</strong>：例如复合索引 <code>{userid: 1, score: -1}</code> 会先按 <code>userid</code> 升序排序，然后在每个 <code>userid</code> 值内部再按 <code>score</code> 降序排序；按何种方式排序决定了该索引能否被查询应用到——排序方式与索引不一致时就用不上索引。<strong>MongoDB 的复合索引遵循左前缀原则</strong>：拥有多个键的索引相当于同时拥有这些键的各种<strong>左前缀</strong>组成的索引，例如 <code>{a:1, b:1, c:1, ..., z:1}</code> 等价于也有了 <code>{a:1}</code>、<code>{a:1,b:1}</code>、<code>{a:1,b:1,c:1}</code> 等一系列索引，但<strong>不会有 <code>{b:1}</code> 这类非左前缀的索引</strong>。</p>
+
+<p><strong>追问：</strong>既然有左前缀原则，为什么还要调整复合索引的字段顺序？</p>
+
+<p><strong>追问解答：</strong>复合索引的等值列、排序列、范围列位置影响可利用的连续区间与排序，且不同查询只使用前缀。MongoDB 常用 ESR（Equality, Sort, Range）作为起点，但极高选择性范围也可能优先于排序；还要看写入维护、覆盖能力和查询频率，靠 explain 实测。</p>
+
+<h2 id="q-805">什么是 TTL 索引？它的过期删除准不准时？</h2>
+
+<p><strong>解答：</strong>TTL 索引提供过期机制：为每个文档设置过期时间 <code>expireAfterSeconds</code>，文档达到预设过期时间后会被删除；除 <code>expireAfterSeconds</code> 属性外它与普通索引一样，适合机器生成的事件数据、日志、会话信息这类只需保存有限时间的数据。运行原理是：MongoDB 开启一个<strong>后台线程读取 TTL 索引的值判断文档是否过期</strong>，但<strong>不保证已过期数据立刻被删除</strong>——后台线程<strong>每 60 秒</strong>触发一次删除任务，且如果删除的数据量较大，会出现上一次删除未完成而下一次任务已开启的情况，导致过期数据实际保留时间<strong>超过保留时间 60 秒以上</strong>。因此业务上不能把 TTL 索引当作精确的定时删除。</p>
+
+<p><strong>追问：</strong>需要&quot;精确到秒&quot;的清理该用什么方案？</p>
+
+<p><strong>追问解答：</strong>MongoDB TTL 索引的后台清理并非精确秒级，适合最终过期；若业务要求到点立即不可见，读取时加 <code>expireAt&gt;now</code> 条件或由应用网关拒绝，后台删除异步完成。若必须精确触发副作用，用调度队列/定时任务加幂等处理，不依赖 TTL 删除时刻。</p>
+
+<h2 id="q-806">什么是 MongoDB 的覆盖索引查询？需要满足哪些条件？</h2>
+
+<p><strong>解答：</strong>覆盖查询指查询可以完全由索引满足、无需读取文档本身。按官方文档，满足三个条件即为覆盖查询：<strong>所有的查询字段都是索引的一部分</strong>；<strong>结果中返回的所有字段都在同一索引中</strong>；<strong>查询中没有字段等于 null</strong>。覆盖查询的价值与关系型数据库一致——避免回表读取完整文档、减少 I/O；因此除了过滤条件，SELECT/投影返回的字段也必须落在同一索引里，这与文档中提到的&quot;包含所有查询字段（where、select、order by、group by）&quot;的思路相同。</p>
+
+<p><strong>追问：</strong>为什么&quot;查询中有字段等于 null&quot;会破坏覆盖查询？</p>
+
+<p><strong>追问解答：</strong>MongoDB 索引中的 null 可能对应字段显式为 null，也可能字段不存在；只读索引键无法总是区分，查询或投影需要 FETCH 文档确认，故某些 null 谓词不能成为覆盖查询。结合具体索引类型与 explain 看 docsExamined；业务可用显式存在标志/严格 schema 减少歧义。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

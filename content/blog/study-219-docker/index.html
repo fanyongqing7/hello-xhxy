@@ -1,0 +1,45 @@
+<!--
+title: Docker 入门
+date: 2026-12-22
+summary: 镜像、容器、仓库是什么关系？为什么容器启动能做到秒级？
+tags: [开发工具, Docker]
+category: tools-career
+-->
+
+<h2 id="q-1291">镜像、容器、仓库是什么关系？为什么容器启动能做到秒级？</h2>
+
+<p><strong>解答：</strong>镜像是<strong>只读模板</strong>，由多层 layer 叠加（如 <code>overlay2</code> 上层叠），层可在不同镜像间复用；容器 = 镜像 + 一层<strong>可写层</strong>的运行实例；仓库（Registry）用于分发镜像。秒级启动的关键是<strong>分层 + UnionFS + 写时复制（CoW）</strong>：不需要复制整个根文件系统，只挂一个可写层。代价是容器删除后可写层数据即丢失，因此数据必须放 volume；<code>docker history</code> 可以看清每一层来自哪条指令。</p>
+
+<h2 id="q-1292">Docker 和虚拟机的本质区别是什么？</h2>
+
+<p><strong>解答：</strong>虚拟机由 Hypervisor 虚拟出完整硬件，每个实例带独立内核，隔离强、开销大、启动分钟级；容器<strong>共享宿主内核</strong>，只做视图隔离（namespace）+ 资源限制（cgroup）+ 根文件系统隔离，启动毫秒到秒级、密度高。代价是隔离性弱于 VM：内核漏洞、时钟、<code>/proc</code> 等部分是共享的，容器内也不能跑不同版本的内核（Windows 容器需 Windows 内核）。</p>
+
+<h2 id="q-1293">namespace 和 cgroup 分别负责什么？</h2>
+
+<p><strong>解答：</strong><strong>namespace 决定&quot;看得见什么&quot;</strong>：<code>pid</code>、<code>net</code>、<code>mnt</code>、<code>uts</code>、<code>ipc</code>、<code>user</code>、<code>cgroup</code>，实现进程号、网络栈、挂载点、主机名的隔离。<strong>cgroup 决定&quot;能用多少&quot;</strong>：CPU shares/quota、内存 limit、IO 权重，超限触发 OOM Killer（<code>--memory</code> 是硬限制，<code>--memory-swap</code> 控制交换）。<code>docker run --memory=512m --cpus=1</code> 本质就是替你写 cgroup 文件。只隔离不限流会拖垮宿主机，只限流不隔离会互相干扰。</p>
+
+<p><strong>追问：</strong>容器内存超限被 OOM Kill，退出码通常是多少，和 JVM 的 OOM 有什么区别？</p>
+
+<p><strong>追问解答：</strong>Linux 进程被 SIGKILL 时容器常显示退出码 137（128+9）及 OOMKilled；JVM 抛 OutOfMemoryError 时进程可能仍运行或按启动参数退出，并留下 Java 异常/heap dump。查看容器事件、cgroup memory 和 JVM 日志区分，不能仅凭“内存高”判 Java 堆泄漏。</p>
+
+<h2 id="q-1294"><code>CMD</code> 和 <code>ENTRYPOINT</code> 的区别是什么？</h2>
+
+<p><strong>解答：</strong><code>ENTRYPOINT</code> 是容器的<strong>固定可执行体</strong>，<code>CMD</code> 提供<strong>默认参数</strong>；<code>docker run image foo</code> 会<strong>覆盖 <code>CMD</code></strong> 并追加到 <code>ENTRYPOINT</code> 之后。两者都只在运行时未指定命令时生效，且 Dockerfile 中多个同类指令只有<strong>最后一个</strong>生效。推荐组合：<code>ENTRYPOINT [&quot;java&quot;,&quot;-jar&quot;,&quot;/app.jar&quot;]</code> + <code>CMD [&quot;--spring.profiles.active=prod&quot;]</code>，既有默认行为又允许覆盖参数。用 shell 形式（不带中括号）会经过 <code>/bin/sh -c</code>，PID 1 变成 shell，<strong>收不到 <code>SIGTERM</code></strong>，优雅停机失效。</p>
+
+<h2 id="q-1295">Dockerfile 的关键指令与缓存最佳实践有哪些？</h2>
+
+<p><strong>解答：</strong>核心指令：<code>FROM</code>/<code>RUN</code>/<code>COPY</code>/<code>ADD</code>/<code>CMD</code>/<code>ENTRYPOINT</code>/<code>ENV</code>/<code>WORKDIR</code>/<code>USER</code>/<code>VOLUME</code>/<code>HEALTHCHECK</code>。实践要点：<strong>变化少的层放前面</strong>以最大化命中缓存（先 <code>COPY pom.xml</code> 再 <code>mvn dependency:go-offline</code>，最后 <code>COPY src</code>）；<code>RUN</code> 合并命令并清理 <code>apt</code> 缓存；用 <code>.dockerignore</code> 缩小构建上下文；用 <code>COPY</code> 而不是 <code>ADD</code>（<code>ADD</code> 会解压归档、能拉远程 URL，语义不纯）；<code>WORKDIR</code> 代替 <code>cd</code>。每命中一次缓存就省一次全量重跑，这正是构建加速的核心。</p>
+
+<h2 id="q-1296">多阶段构建解决什么问题？</h2>
+
+<p><strong>解答：</strong>解决&quot;构建工具链污染运行镜像&quot;的问题。<code>FROM maven:3-eclipse-temurin-17 AS builder</code> 里编译打包，再用 <code>FROM eclipse-temurin:17-jre</code> 只 <code>COPY --from=builder /build/target/app.jar</code>。收益：镜像从数百 MB 降到几十 MB（不含 Maven 仓库、源码、构建缓存），攻击面更小，且<strong>源码不进运行时镜像</strong>。这是把镜像做小的第一手段。</p>
+
+<h2 id="q-1297">容器网络模式有哪些，各自适用什么场景？</h2>
+
+<p><strong>解答：</strong><code>bridge</code>（默认）通过 <code>docker0</code> + NAT，需要 <code>-p</code> 暴露端口；<code>host</code> 共享宿主网络栈，无 NAT 但端口直接冲突；<code>none</code> 只有 <code>lo</code>；<code>container:NAME</code> 共享另一容器网络栈（sidecar 场景）；<code>overlay</code>/<code>macvlan</code> 用于跨主机。<strong>用户自定义 bridge 网络自带 DNS</strong>，容器间可用服务名互访，比默认 bridge 的 <code>--link</code>（已废弃）可靠，多容器应用应统一放进一个自定义网络。</p>
+
+<h2 id="q-1298">volume 和 bind mount 怎么选？</h2>
+
+<p><strong>解答：</strong>volume 由 Docker 管理，落在 <code>/var/lib/docker/volumes</code>，跨平台、可用 <code>docker volume</code> 备份/迁移、支持 <code>--mount</code> 的只读与 noexec，<strong>生产首选</strong>；bind mount 直接挂宿主路径，依赖宿主目录结构和权限（SELinux 还要加 <code>:Z</code>），<strong>开发时挂代码最方便</strong>；<code>tmpfs</code> 只存内存，适合敏感临时文件。判断标准：数据需要长期保存且由 Docker 生命周期管理 → volume；需要宿主直接编辑/查看 → bind mount。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

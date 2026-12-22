@@ -1,0 +1,57 @@
+<!--
+title: Redis 持久化：RDB 与 AOF
+date: 2026-12-22
+summary: Redis 有哪几种持久化方式？RDB 到底是什么？
+tags: [数据库, Redis]
+category: database
+-->
+
+<h2 id="q-765">Redis 有哪几种持久化方式？RDB 到底是什么？</h2>
+
+<p><strong>解答：</strong>共三种：<strong>快照（RDB）</strong>、<strong>只追加文件（AOF）</strong>、以及 Redis 4.0 新增的 <strong>RDB + AOF 混合持久化</strong>。RDB 是通过创建快照获得内存数据在<strong>某个时间点</strong>上的副本：创建后可以备份快照、可以把快照复制到其他服务器创建相同数据的副本（Redis 主从结构主要用来提高性能），也可以留在原地供重启时使用。快照持久化是 Redis <strong>默认</strong>采用的持久化方式，配置文件里有默认触发条件（如 3600 秒至少 1 个 key 变化、300 秒 100 个、60 秒 10000 个）。持久化的目的一般有两个：重启或机器故障后恢复数据，以及做数据同步（主从节点通过 RDB 文件同步）。</p>
+
+<p><strong>追问：</strong>RDB 触发条件里的&quot;key 变化&quot;是怎么计数的？</p>
+
+<p><strong>追问解答：</strong>Redis save 规则按指定秒数内发生的修改操作计数并比较阈值，内部脏计数器会随写操作增加；它并非严格统计最终状态不同的“唯一 key 数”。具体触发和计数细节随版本/命令变化，不能按“改了 1000 个不同 key”解释。还需看上次快照时间、BGSAVE 状态和配置。</p>
+
+<h2 id="q-766">bgsave 不会阻塞主线程，那 fork 为什么还被称为阻塞点？</h2>
+
+<p><strong>解答：</strong>生成 RDB 有两个命令：<code>save</code> 是同步保存、<strong>会阻塞主线程</strong>；<code>bgsave</code> 是 fork 出子进程执行、不阻塞主线程处理命令，也是默认选项。但 <strong>fork 操作本身是阻塞的</strong>，且带来额外内存开销（&lt;1GB 数据集时 fork 延迟 &lt;10ms、额外约 10MB 页表复制）。fork 后子进程与父进程共享内存页（标准页 4KB），任一方修改内存页时内核触发 <strong>Copy-on-Write</strong> 复制该页，大数据集 + 高写负载下会产生大量页面复制。更危险的是 Linux 默认开启的 <strong>THP（透明大页，2MB）</strong>：若内存被合并为 2MB 大页，客户端仅修改 10 字节也会复制整个 2MB，COW 开销<strong>放大 512 倍</strong>（2MB/4KB），可能瞬间吸干宿主机内存并触发 <strong>OOM Killer 强杀 Redis</strong>。解决：<code>echo never &gt; /sys/kernel/mm/transparent_hugepage/enabled</code> 或 <code>redis-server --disable-thp yes</code>（6.0+）；监控 <code>rdb_last_bgsave_time_sec</code>（应 &lt;5s）与 <code>rdb_last_cow_size</code>（应 &lt;10% used_memory）。</p>
+
+<p><strong>追问：</strong>为什么 fork 的一瞬间延迟与数据集大小正相关？</p>
+
+<p><strong>追问解答：</strong>fork 虽使用 COW 不立即复制全部数据页，但需复制/建立父进程页表和内核进程结构；映射与页表越大，暂停主线程的时间通常越长。fork 后写入又触发 COW 增加 RSS。THP、内存碎片和宿主压力也影响延迟，用 Redis latest_fork_usec、RSS 与写入速率验证。</p>
+
+<h2 id="q-767">AOF 的工作流程是什么？三种 fsync 策略怎么选？</h2>
+
+<p><strong>解答：</strong>开启 AOF（<code>appendonly yes</code>，默认未开启）后，每条会修改数据的命令都会写入 AOF 缓冲区 <code>server.aof_buf</code>，再写入 AOF 文件（此时还在内核缓冲区、<strong>并未落盘</strong>），最后按 <code>appendfsync</code> 策略决定何时把内核缓冲区同步到硬盘。完整流程五步：<strong>命令追加（append）→ 文件写入（write，延迟写、未同步）→ 文件同步（fsync，持久化核心，阻塞直到写盘完成返回）</strong>，外加重写与加载阶段。三种策略：<code>always</code> —— 主线程 write 后<strong>立即由主线程调用 fsync</strong>（不是后台线程），理论不丢数据但每个写操作都同步阻塞主线程、性能极差；<code>everysec</code> —— write 后立即返回，由后台 <code>aof_fsync</code> 线程每秒 fsync 一次，性能与安全折中，<strong>异常宕机通常丢失最近 1 秒数据</strong>；<code>no</code> —— 由操作系统决定，一般约 30 秒同步一次。只有同步到磁盘才算真正持久化，否则内核缓冲区的数据遇到宕机仍会丢。</p>
+
+<p><strong>追问：</strong>为什么 <code>always</code> 不由后台线程 fsync？</p>
+
+<p><strong>追问解答：</strong>Redis AOF <code>appendfsync always</code> 追求每次写操作在确认前尽量完成同步持久化；若仅交给后台异步 fsync，客户端收到成功时数据仍可能只在 OS 缓存，语义就接近 everysec。具体版本可用批量/线程优化，但必须保留“确认前持久化”的因果关系，且硬件写缓存仍影响绝对承诺。</p>
+
+<h2 id="q-768">AOF 为什么是执行完命令再记录日志？AOF 重写怎么做的？</h2>
+
+<p><strong>解答：</strong>与 MySQL 等关系型数据库&quot;先写日志再执行&quot;不同，Redis AOF 是<strong>执行完命令之后再记录日志</strong>，原因有两点：避免额外的检查开销（AOF 记录日志不会对命令做语法检查）、在命令执行完之后再记录不会阻塞当前命令的执行。<strong>AOF 重写</strong>用于解决 AOF 文件过大的问题：后台自动产生一个新的 AOF 文件，与原有文件保存的数据库状态一样但体积更小；需要注意&quot;重写&quot;是个有歧义的名字，它是<strong>通过读取数据库中的键值对</strong>来生成新文件，并不需要读入或分析现有 AOF 文件。为避免影响正常请求，重写放到<strong>子进程</strong>执行，期间 Redis 维护 <strong>AOF 重写缓冲区</strong>记录所有写命令，子进程完成后把缓冲区内容追加到新文件末尾保证状态一致，最后用新文件替换旧文件——<strong>阻塞就出现在把缓冲区新数据写入新文件（替换前）的那一步</strong>。</p>
+
+<p><strong>追问：</strong>重写期间如果又触发一次重写请求会怎样？</p>
+
+<p><strong>追问解答：</strong>Redis 通常避免同时运行两个 AOF rewrite；请求可能被标记为稍后执行或被拒绝/延迟，具体取决于版本、BGSAVE 状态与配置。正在重写时新写入仍进入增量 AOF/缓冲，完成后原子切换清单。应监控 rewrite_in_progress、scheduled 和磁盘空间，避免反复触发。</p>
+
+<h2 id="q-769">AOF 文件怎么校验数据完整性？</h2>
+
+<p><strong>解答：</strong>核心结论是：<strong>纯 AOF 文件没有校验和机制</strong>，仅通过逐条命令解析验证；<strong>CRC64 校验和只存在于混合持久化文件的 RDB 部分</strong>。原因是 AOF 是高频追加的文本日志，每次追加都重算整个文件 CRC64 会严重拖累 CPU 和磁盘 I/O，所以 Redis 选择重启加载时逐条读取并解析命令语法，一旦发现语法错误（命令不完整、格式错误）就终止加载并报错。混合持久化模式下采用&quot;分段治理&quot;：RDB 快照部分以 <code>REDIS</code> 开头，快照数据末尾附带一个 CRC64 校验和，<strong>严格卡在 RDB 数据块末尾</strong>，仅保障这部分二进制快照的完整性；紧随其后的 AOF 增量部分依然没有校验和，仍用逐条语法解析。相关配置：<code>rdbchecksum</code> 控制是否计算 CRC64（对纯 AOF 增量部分不生效），<code>aof-load-truncated</code> 控制尾部截断时是否自动丢弃并继续启动。</p>
+
+<p><strong>追问：</strong>文件尾部被截断时 <code>aof-load-truncated</code> 两种取值的后果分别是什么？</p>
+
+<p><strong>追问解答：</strong>开启时 Redis 可容忍 AOF 末尾不完整命令，截去损坏尾部并加载前面完整命令，可能丢最后部分写入；关闭时启动通常报错停止，要求人工检查/修复，避免静默丢数据。若损坏发生在文件中间，不应假设这个开关能安全恢复；先备份原始 AOF 再修复。</p>
+
+<h2 id="q-770">RDB 和 AOF 怎么选？4.0 和 7.0 分别优化了什么？</h2>
+
+<p><strong>解答：</strong>RDB 的优势是<strong>文件紧凑</strong>（压缩二进制、保存某个时间点数据集，适合备份与灾难恢复）和<strong>恢复速度快</strong>（直接解析还原，不需逐条执行命令，AOF 则要依次执行每个写命令，恢复大数据集时慢得多）；AOF 的优势是<strong>实时性更好</strong>、丢失窗口更小（≤2 秒）。混合持久化文件结构的对比是：纯 RDB 恢复速度<strong>快（秒级）</strong>、数据丢失窗口<strong>分钟级</strong>；纯 AOF 恢复慢（分钟级）、丢失窗口 ≤2 秒；混合持久化恢复快（秒级）且丢失窗口 ≤2 秒。Redis 4.0 引入混合持久化：AOF 重写时直接把 RDB 内容写到 AOF 文件开头，兼顾快速加载与少丢数据（4.0~6.x 默认关闭需 <code>aof-use-rdb-preamble yes</code>，<strong>7.0+ 默认启用</strong>）。Redis 7.0 引入 <strong>Multi-Part AOF</strong>（默认启用，<code>appenddirname</code> 指定目录）：AOF 拆成最多一个 base 文件（初始全量快照，可为 RDB 或 AOF 格式）与多个 incr 增量文件，由 manifest 跟踪所有部分，从而消除重写时的内存缓冲开销与双重 I/O 写入；代价是整体备份流程更复杂，且 <strong>manifest 文件损坏是核心单点风险</strong>。</p>
+
+<p><strong>追问：</strong>Multi-Part AOF 下为什么&quot;跨文件一致性备份&quot;仍需暂停重写？</p>
+
+<p><strong>追问解答：</strong>base、incremental AOF 与 manifest 共同定义一个一致集合；重写时这些文件会被创建、替换和清理，直接逐个复制可能混入两个版本、遗漏文件。应按 Redis 官方备份流程拿到一致 manifest 与其引用文件，或暂停重写/使用文件系统快照；仅拷贝当前目录所有文件不保证可恢复。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

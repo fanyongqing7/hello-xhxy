@@ -1,0 +1,33 @@
+<!--
+title: MySQL 存储引擎与索引原理
+date: 2026-12-22
+summary: MySQL 支持哪些存储引擎？默认是哪个？插件式架构意味着什么？
+tags: [数据库, MySQL]
+category: database
+-->
+
+<h2 id="q-651">MySQL 支持哪些存储引擎？默认是哪个？插件式架构意味着什么？</h2>
+
+<p><strong>解答：</strong>可用 <code>SHOW ENGINES</code> 查看所有存储引擎，当前（8.x）默认是 <strong>InnoDB</strong>，并且所有存储引擎中只有 InnoDB 是事务性引擎，即只有它支持事务。默认引擎有版本分界：MySQL 5.5.5 之前默认 MyISAM，5.5.5 之后改为 InnoDB。MySQL 的存储引擎是<strong>插件式架构</strong>，可以给不同的表设置不同的引擎以适应不同场景，<strong>存储引擎是基于表而不是基于数据库的</strong>；只要遵循 MySQL 定义的存储引擎接口，还可以自己实现第三方存储引擎——最常用的 InnoDB 最初就是第三方引擎，因过于优秀被 Oracle 收购。</p>
+
+<p><strong>追问：</strong>同一个事务里操作不同引擎的表会有什么问题？</p>
+
+<p><strong>追问解答：</strong>MySQL 一个语句/事务若同时涉及 InnoDB 与非事务引擎如 MyISAM，ROLLBACK 只能撤销支持事务的部分，可能出现一半提交一半回滚；崩溃恢复和复制也复杂。核心业务表应统一事务引擎，并在迁移时检查表 ENGINE，不能以 SQL 写了 BEGIN 就认为所有表原子。</p>
+
+<h2 id="q-652">MyISAM 和 InnoDB 有什么区别？现在还有必要用 MyISAM 吗？</h2>
+
+<p><strong>解答：</strong>可从 8 个维度对比：行级锁（InnoDB 支持行锁+表锁、默认行锁，MyISAM 只有表级锁，并发写性能差）；事务（InnoDB 支持四个隔离级别与 commit/rollback，MyISAM 不支持）；外键（InnoDB 支持，MyISAM 不支持）；崩溃恢复（InnoDB 依赖 redo log 崩溃后能恢复到崩溃前状态，MyISAM <strong>崩溃后无法安全恢复</strong>，这是最大缺陷）；MVCC（InnoDB 支持，MyISAM 不支持）；索引实现（都用 B+Tree，但 InnoDB 数据文件本身就是索引文件、叶子节点存完整记录，MyISAM 索引文件与数据文件分离）；性能（InnoDB 读写混合与只读模式下的处理能力随 CPU 核数近似线性增长，MyISAM 因读写不能并发与核数无关）；缓存（InnoDB 用 Buffer Pool 缓存数据页和索引页，MyISAM 用 Key Cache 只缓存索引页）。</p>
+
+<p><strong>追问：</strong>为什么&quot;MyISAM 比 InnoDB 快&quot;的说法不可靠？</p>
+
+<p><strong>追问解答：</strong>旧基准可能只测简单只读、无并发或特定缓存命中，忽略 InnoDB 的行锁、MVCC、缓冲池、崩溃恢复与事务能力。不同版本的优化也持续变化。应按目标读写比例、并发、索引和耐久要求压测；即便某微基准快，也不代表适合生产业务。</p>
+
+<h2 id="q-653">索引为什么快？为什么 InnoDB 用 B+ 树而不是哈希或 B 树？</h2>
+
+<p><strong>解答：</strong>索引快的核心是<strong>大幅减少磁盘 I/O</strong>：它本质是排好序的数据结构（类比书的目录），能直接定位而不必全表扫描。B+ 树做了两方面优化：树&quot;矮胖&quot;，千万级数据的索引树高度通常只有 3-4 层，最多 3-4 次磁盘 I/O 就能定位，而全表扫描可能成千上万次。不用哈希是因为哈希只擅长<strong>精确等值查询</strong>（理论 O(1)），不支持范围查询与排序，且有哈希冲突（注意提问时要区分引擎，MEMORY 引擎同时支持哈希和 B 树）。不用 B 树而用 B+ 树的关键两点：B+ 树只有叶子节点存数据/数据指针、非叶子节点只存索引键，因此扇出更大、树更矮，I/O 更少；B+ 树任何查询都必须走到叶子节点，查询路径长度固定<strong>性能更稳定</strong>，而 B 树可能在非叶子节点就命中、也可能要走到底，性能不稳定。</p>
+
+<p><strong>追问：</strong>既然哈希等值查询是 O(1)，为什么不用自适应哈希索引替代 B+ 树？</p>
+
+<p><strong>追问解答：</strong>自适应哈希索引是 InnoDB 基于热点 B+ 树页自动建立的内存辅助结构，只适合某些等值模式；范围扫描、排序、前缀查询仍需 B+ 树。哈希表还受冲突、内存和维护竞争影响，O(1) 是平均情形。索引选择要匹配查询形状，不能用等值复杂度替代全功能。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

@@ -1,0 +1,73 @@
+<!--
+title: 线程池深度（并发面试题·下）
+date: 2026-12-22
+summary: 线程池的核心线程会被回收吗？空闲时处于什么状态？
+tags: [Java, 线程池]
+category: java
+-->
+
+<h2 id="q-175">线程池的核心线程会被回收吗？空闲时处于什么状态？</h2>
+
+<p><strong>解答：</strong>默认不会回收核心线程，目的是减少反复创建线程的开销。若线程池是周期性使用、空闲期明显，可调用 <code>allowCoreThreadTimeOut(true)</code> 回收空闲核心线程——前提是 <code>keepAliveTime &gt; 0</code>，否则抛 <code>IllegalArgumentException</code>；开启时会 <code>interruptIdleWorkers()</code> 清理所有空闲线程。空闲状态取决于 <code>getTask()</code> 中的 <code>timed = allowCoreThreadTimeOut || wc &gt; corePoolSize</code>：<code>timed == true</code> 用 <code>poll(keepAliveTime)</code>，超时未取到任务则线程退出（TERMINATED）并被移出工作线程集合；<code>timed == false</code> 用 <code>take()</code> 一直阻塞，线程停在 <code>WAITING</code>；有任务入队时被唤醒变为 RUNNABLE。</p>
+
+<p><strong>追问：</strong>核心线程退出后再提交任务，线程池会怎样？</p>
+
+<p><strong>追问解答：</strong>若启用 <code>allowCoreThreadTimeOut(true)</code>、线程异常退出，或核心线程尚未预启动，后续 <code>execute</code> 会按当前 <code>workerCount</code> 与 <code>corePoolSize</code> 判断，必要时新建工作线程；线程池并不要求核心线程对象永久存活。若线程池已 <code>shutdown</code>，提交会走拒绝策略。排查“任务没执行”时还要看线程工厂是否创建失败、队列是否积压及拒绝回调是否静默丢弃。</p>
+
+<h2 id="q-176">线程池有哪些拒绝策略？饱和时想尽量不丢任务该怎么选？</h2>
+
+<p><strong>解答：</strong>四种：<code>AbortPolicy</code>（默认，抛 <code>RejectedExecutionException</code>）、<code>CallerRunsPolicy</code>（在提交任务的调用线程中直接 <code>r.run()</code>，线程池已关闭则丢弃）、<code>DiscardPolicy</code>（静默丢弃）、<code>DiscardOldestPolicy</code>（丢弃队列中最老的未处理任务）。在「线程池仍在运行 + 调用线程可以接受同步执行任务」的前提下，可选 <code>CallerRunsPolicy</code> 来施加反压、尽量不丢任务，但它<strong>不保证任何情况下都不丢</strong>：线程池关闭后任务会被丢弃，进程崩溃更无法靠内存中的策略恢复。需要强保证时应配合持久化或消息队列。</p>
+
+<p><strong>追问：</strong><code>DiscardPolicy</code> 在生产里有什么隐患？</p>
+
+<p><strong>追问解答：</strong>它在饱和或关闭时直接丢弃任务且不抛异常，调用方可能误认为提交成功，支付通知、审计和状态变更因此永久遗漏；若通过 <code>submit</code> 得到 Future，等待者甚至可能一直等不到结果。只有明确允许丢失、且有丢弃计数与告警的非关键任务才可能使用。关键任务应显式失败、回压或写入可恢复队列，并验证拒绝发生时业务结果。</p>
+
+<h2 id="q-177">CallerRunsPolicy 有什么风险？如何解决？</h2>
+
+<p><strong>解答：</strong>它的实现是 <code>if (!e.isShutdown()) r.run();</code>，即由提交任务的线程（可能是 Web 主线程/业务线程）同步执行被拒绝的任务。如果这个任务非常耗时，就会阻塞主线程，拖慢甚至卡死整个提交流程。典型例子：最大线程数 2、队列大小 1 的池，第 4 个任务就会走拒绝策略并被调用线程执行。解决思路：拒绝策略只用于施加短暂背压，优先做容量规划（队列别太浅）、为慢任务单独隔离线程池、或把任务落到本地队列/消息队列异步重试；也可以自定义拒绝策略记录日志 + 丢弃 + 告警，避免阻塞业务线程。</p>
+
+<p><strong>追问：</strong>反压的本质是什么？为什么不能无限排队？</p>
+
+<p><strong>追问解答：</strong>反压是把下游处理能力不足的信号传回上游，使提交速率、并发或请求量降到可承受范围；有界队列、限流、快速拒绝和调用方执行都是不同形式。无限排队只是把过载变成越来越长的等待、占用内存和超时后仍执行的无效工作，最终可能触发雪崩。设队列容量要结合输入峰值、服务速率和最大等待预算，并在压测中验证恢复时间。</p>
+
+<h2 id="q-178">线程池处理任务的流程是怎样的？可以预热吗？</h2>
+
+<p><strong>解答：</strong>四步：① 运行线程数 &lt; <code>corePoolSize</code> → 直接新建线程执行；② 运行线程数 ≥ core 且 &lt; max → 任务入 <code>workQueue</code> 排队；③ 入队失败（队列满）且线程数 &lt; <code>maximumPoolSize</code> → 新建线程执行；④ 已达 max → 交给 <code>RejectedExecutionHandler.rejectedExecution()</code>。注意「先排队、队满才扩到 max」这一顺序是很多参数误配的根源。预热可以用 <code>prestartCoreThread()</code>（启动 1 个并返回是否成功）或 <code>prestartAllCoreThreads()</code>（启动全部核心线程并返回启动数量），提前创建线程以避免首批请求的建线程开销。</p>
+
+<p><strong>追问：</strong>为什么 <code>CachedThreadPool</code> 用的是 <code>SynchronousQueue</code>？</p>
+
+<p><strong>追问解答：</strong><code>SynchronousQueue</code> 不存储任务，只在有空闲工作线程接手时完成直接移交；若没有可接手的线程，<code>ThreadPoolExecutor</code> 会继续创建线程，符合 cached pool“按需扩张、空闲后回收”的设计。代价是默认最大线程数非常大，持续高于下游吞吐的提交会造成大量平台线程和内存消耗。业务异步池应明确并发上限与拒绝策略，不应因“没有排队”就认为安全。</p>
+
+<h2 id="q-179">用 execute() 还是 submit()？任务抛异常后线程是销毁还是复用？</h2>
+
+<p><strong>解答：</strong><code>execute()</code> 无返回值、异常直接抛出；<code>submit()</code> 返回 <code>Future</code>、异常被封装进 <code>Future</code>。异常后行为不同：<code>execute()</code> 提交的任务若异常未被捕获，会导致该线程终止，线程池检测到后<strong>创建一个新线程</strong>替代，以保持配置的线程数；<code>submit()</code> 提交的任务异常不会直接打印，调用 <code>Future.get()</code> 时抛 <code>ExecutionException</code>，<strong>线程不会终止、继续复用</strong>。因此用 <code>submit()</code> 时容易「异常丢失」（不 get 就看不到），要么在任务内部 try-catch，要么显式处理 <code>Future</code>。</p>
+
+<p><strong>追问：</strong>用 <code>submit()</code> 完全不调用 <code>get()</code> 会有什么后果？</p>
+
+<p><strong>追问解答：</strong><code>submit</code> 会把任务异常保存在返回的 <code>Future</code> 中；若忽略 Future，异常通常不会像 <code>execute</code> 中未捕获异常那样直接暴露到线程的异常处理器，失败可能静默。未完成或已取消的 Future 还可能长期持有任务相关对象。应使用 <code>get</code>/完成回调、统一监控任务结果，或明确用 <code>execute</code> 并配置异常记录；不应只依赖日志里“没有报错”判断任务成功。</p>
+
+<h2 id="q-180">线程池大小怎么设定？</h2>
+
+<p><strong>解答：</strong>经验公式：<strong>CPU 密集型 N+1</strong>（N 为核数，多出的 1 个用于在偶发缺页中断/暂停时补位），<strong>IO 密集型 2N</strong>（线程等待 IO 时不占 CPU，可以多配）。更严谨的公式是 <code>最佳线程数 = N * (1 + WT/ST)</code>，其中 WT 为线程等待时间、ST 为线程计算时间，可用 VisualVM 观察 WT/ST 比例；CPU 密集时 WT/ST≈0 得到 N，IO 密集时等待占比高所以在 2N 量级。线程数过小会导致任务堆积甚至队列 OOM，过大则加剧上下文切换（切换是纳秒级但频繁发生，属于系统中开销最大的操作之一）。公式只是起点，最终要按线上压测与监控动态调整。</p>
+
+<p><strong>追问：</strong>为什么单纯按公式配置很容易出错？</p>
+
+<p><strong>追问解答：</strong><code>线程数≈CPU核数×(1+等待/计算)</code> 等公式把负载简化成稳定平均值，忽略尾延迟、突发流量、数据库连接池、下游限额、锁竞争和容器 CPU 配额。若等待来自下游过载，增加线程只会让等待更严重。公式可作初始量级估计，最终要用真实任务模型压测吞吐、P99、队列等待、拒绝率和依赖资源水位。</p>
+
+<h2 id="q-181">怎么实现线程池参数的动态修改？</h2>
+
+<p><strong>解答：</strong><code>ThreadPoolExecutor</code> 提供了 setter：<code>setCorePoolSize</code>、<code>setMaximumPoolSize</code>、<code>setKeepAliveTime</code>、<code>setRejectedExecutionHandler</code>，配合配置中心就能在运行时调整。需要特别注意 <code>corePoolSize</code>：调小后超出新核心数的现有线程会在下一次空闲时终止；调大时若队列中已有任务，线程池会按需启动新线程。麻烦的是<strong>队列容量没有 setter</strong>，美团的做法是自定义 <code>ResizableCapacityLinkedBlockingQueue</code>，把 <code>LinkedBlockingQueue</code> 中 <code>capacity</code> 字段的 <code>final</code> 去掉使其可变。动态调参解决的是「参数上线即固化、只能重启调整」的问题，但必须配合监控指标（活跃线程数、队列长度、拒绝次数、任务耗时）才能闭环。</p>
+
+<p><strong>追问：</strong>调大队列容量会带来什么副作用？</p>
+
+<p><strong>追问解答：</strong>短时突发可被缓冲，但长期入队快于出队时，容量越大只会让任务排队更久、占更多堆内存，甚至在业务 deadline 已过后才开始执行；线程池也可能更晚创建非核心线程。若拒绝策略从不触发，过载信号被隐藏。调整前先分离排队耗时与执行耗时，计算最大可接受等待和实际消费速率，再决定扩线程、扩实例、限流或缩短下游耗时。</p>
+
+<h2 id="q-182">如何设计一个按优先级执行的线程池？</h2>
+
+<p><strong>解答：</strong>把任务队列换成 <code>PriorityBlockingQueue</code>（<code>ThreadPoolExecutor</code> 构造函数的 <code>workQueue</code> 参数可传入）。它是有优先级的<strong>无界</strong>阻塞队列，相当于线程安全的 <code>PriorityQueue</code>，底层是小顶堆、值最小者先出队；要让任务可排序有两种方式：任务实现 <code>Comparable</code> 并重写 <code>compareTo</code>，或在构造 <code>PriorityBlockingQueue</code> 时传 <code>Comparator</code>（推荐）。三个风险：无界队列可能堆积导致 OOM（可继承并重写 <code>offer</code>，超过阈值返回 false 实现有界）；低优先级任务可能饥饿（可把等待过久的任务移出重入并提升优先级）；排序 + 可重入锁并发控制会降低性能。</p>
+
+<p><strong>追问：</strong>为什么说这个问题的本质是考阻塞队列？</p>
+
+<p><strong>追问解答：</strong>线程池的任务进入路径是“核心线程未满先建线程 → 尝试入工作队列 → 队列拒绝后再建非核心线程 → 达上限后拒绝”，因此队列类型和容量直接决定线程扩张与拒绝时机。无界队列会让 <code>maximumPoolSize</code> 基本不起作用，<code>SynchronousQueue</code> 则几乎不储存任务。只背七个参数却不画出队列与线程数的交互，就无法解释生产中的积压和过载。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

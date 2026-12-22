@@ -1,0 +1,105 @@
+<!--
+title: Java 集合面试题总结（上）
+date: 2026-12-22
+summary: List、Set、Queue、Map 四者有什么区别？
+tags: [Java, 集合]
+category: java
+-->
+
+<h2>集合体系与选型</h2>
+
+<h3 id="q-84"><code>List</code>、<code>Set</code>、<code>Queue</code>、<code>Map</code> 四者有什么区别？</h3>
+
+<p><strong>解答：</strong><code>List</code> 存储的元素有序且可重复，是&quot;对付顺序的好帮手&quot;；<code>Set</code> 注重独一无二，元素不可重复；<code>Queue</code> 按特定排队规则确定先后顺序，元素有序且可重复，是&quot;实现排队功能的叫号机&quot;；<code>Map</code> 用键值对存储，类似 y=f(x)，key 无序不可重复、value 无序可重复，每个键最多映射一个值。要注意&quot;无序&quot;是针对 <code>HashMap</code> 这类实现（键值对之间没有显式关联顺序）而言的，<code>LinkedHashMap</code>（双向链表）和 <code>TreeMap</code>（红黑树）通过额外数据结构维护键值对顺序，是有序的。</p>
+
+<p><strong>追问：</strong><code>HashSet</code> 和 <code>HashMap</code> 的关系是什么，为什么说 <code>HashSet</code> 底层就是 <code>HashMap</code>？</p>
+
+<p><strong>追问解答：</strong><code>HashSet</code> 在常见 JDK 实现中把元素存为底层 <code>HashMap</code> 的 key，value 是同一个哨兵对象；<code>add(e)</code> 本质上看 <code>put(e, PRESENT)</code> 是否已有旧值。因此去重依赖 key 的 <code>hashCode</code> 与 <code>equals</code>，时间复杂度和碰撞风险也与 <code>HashMap</code> 相近。它只暴露集合语义，不允许调用者通过 Set 读取那个占位 value；序列化与克隆等细节仍由 <code>HashSet</code> 自己处理。</p>
+
+<h3 id="q-85">常见集合的底层数据结构分别是什么？怎么选型？</h3>
+
+<p><strong>解答：</strong><code>List</code> 中 <code>ArrayList</code>/<code>Vector</code> 用 <code>Object[]</code> 数组、<code>LinkedList</code> 用双向链表（JDK 1.6 前是循环链表，1.7 取消循环）；<code>Set</code> 中 <code>HashSet</code> 基于 <code>HashMap</code>、<code>LinkedHashSet</code> 内部是 <code>LinkedHashMap</code>、<code>TreeSet</code> 是红黑树；<code>Queue</code> 中 <code>PriorityQueue</code> 用 <code>Object[]</code> 实现小顶堆、<code>DelayQueue</code> 基于 <code>PriorityQueue</code>、<code>ArrayDeque</code> 是可扩容的动态双向数组；<code>Map</code> 中 <code>HashMap</code> 是数组+链表/红黑树、<code>LinkedHashMap</code> 在其上增加双向链表维护插入/访问顺序、<code>Hashtable</code> 是数组+链表、<code>TreeMap</code> 是红黑树。选型思路：需要按键取值就用 <code>Map</code>（要排序选 <code>TreeMap</code>、不需要用 <code>HashMap</code>、要线程安全用 <code>ConcurrentHashMap</code>）；只存元素值就用 <code>Collection</code>（要唯一用 <code>Set</code>，否则用 <code>List</code>，再比较各实现的特点）。</p>
+
+<p><strong>追问：</strong>相比数组，集合的优势体现在哪三点？</p>
+
+<p><strong>追问解答：</strong>第一是容量管理：多数集合可按需增长，而数组长度固定；第二是更丰富的语义与操作，例如去重、按键查找、排序视图和队列；第三是可通过接口按场景替换实现，如 <code>List</code> 换不同存储结构。不过集合也有对象头、装箱、指针追踪等额外成本；大规模基本类型或固定长度、强调连续内存时，数组可能更合适。选型应看访问模式与实际基准，而非“集合总比数组高级”。</p>
+
+<h2>List</h2>
+
+<h3 id="q-86"><code>ArrayList</code> 和数组（<code>Array</code>）有什么区别？</h3>
+
+<p><strong>解答：</strong><code>ArrayList</code> 内部基于动态数组，比静态数组更灵活：它按实际元素动态扩容，也可用 <code>trimToSize()</code> 主动缩小底层数组，而数组创建后长度不可变；<code>ArrayList</code> 可用泛型保证类型安全，数组不行；<code>ArrayList</code> 只能存对象（基本类型需用包装类），数组可以直接存基本类型；<code>ArrayList</code> 提供 <code>add()</code>、<code>remove()</code> 等丰富 API，数组只能按下标访问、不具备动态增删能力；<code>ArrayList</code> 创建时无需指定大小，数组必须指定。</p>
+
+<p><strong>追问：</strong><code>ArrayList</code> 为什么不能像数组那样直接存 <code>int</code>？</p>
+
+<p><strong>追问解答：</strong><code>ArrayList&lt;E&gt;</code> 的泛型参数必须是引用类型，不能写 <code>ArrayList&lt;int&gt;</code>，所以常用 <code>ArrayList&lt;Integer&gt;</code>；元素需要装箱成 <code>Integer</code>，还可能发生拆箱与额外分配。<code>int[]</code> 可以直接存原始值，内存连续、开销更低。若需要动态长度又有大量原始类型数据，可评估专用 primitive collection 库或自行维护 <code>int[]</code>，但先用内存/性能数据证明有必要。</p>
+
+<h3 id="q-87"><code>ArrayList</code> 与 <code>LinkedList</code> 有什么区别？</h3>
+
+<p><strong>解答：</strong>两者都不保证线程安全。底层数据结构上 <code>ArrayList</code> 用 <code>Object[]</code> 数组、<code>LinkedList</code> 用双向链表。增删是否受位置影响：<code>ArrayList</code> 尾部 <code>add(E e)</code> 是 O(1)（但触发扩容时需一次 O(n) 复制），<code>add(int index, E)</code> 需要移动平均 n/2 个元素为 O(n)；<code>LinkedList</code> 头尾增删（<code>addFirst</code>/<code>addLast</code>/<code>removeFirst</code>/<code>removeLast</code>）只需改指针为 O(1)，但指定位置增删要先遍历定位（有头尾指针可从较近一端出发，平均遍历 n/4 个元素）为 O(n)。随机访问上 <code>ArrayList</code> 实现了 <code>RandomAccess</code>（<code>get(int index)</code> O(1)），<code>LinkedList</code> 不支持；内存上 <code>ArrayList</code> 在结尾预留容量造成浪费，<code>LinkedList</code> 每个元素都要额外存前驱后继指针。实践结论是项目中几乎不用 <code>LinkedList</code>，其作者 Josh Bloch 自己都说从不使用它，且不要下意识认为链表最适合增删。</p>
+
+<p><strong>追问：</strong><code>RandomAccess</code> 是空接口，它到底如何影响 <code>Collections.binarySearch</code> 的行为？</p>
+
+<p><strong>追问解答：</strong>它是标记接口，不提供方法，但 JDK 算法可用 <code>instanceof RandomAccess</code> 选择策略：支持高效按索引访问的列表走索引式二分；不支持的列表（如 <code>LinkedList</code>）可能使用迭代器式遍历，避免每次 <code>get(mid)</code> 都从头或尾走链。即便算法仍返回同样的插入点/命中结果，时间成本可能不同；二分查找还要求列表已按同一比较器排序。</p>
+
+<h3 id="q-88"><code>ArrayList</code> 插入和删除元素的时间复杂度分别是多少？</h3>
+
+<p><strong>解答：</strong>插入：头部插入需要所有元素依次后移，O(n)；尾部插入在容量未达极限时是 O(1)，容量已满需要扩容时先做一次 O(n) 的数组复制再添加；指定位置插入要移动目标位置之后的元素，平均 n/2 个，O(n)。删除：头部删除所有元素前移，O(n)；尾部删除 O(1)；指定位置删除需要把目标元素之后的元素整体前移填补空位，平均移动 n/2 个，O(n)。</p>
+
+<p><strong>追问：</strong>为什么说&quot;尾部追加均摊是 O(1)&quot;，均摊分析怎么算？</p>
+
+<p><strong>追问解答：</strong>大多数 <code>ArrayList.add</code> 只写入一个数组槽位，成本 O(1)；偶尔扩容会复制已有 n 个元素，单次 O(n)。若容量按常数倍增长，n 次追加触发的复制量形成几何级数，总计 O(n)，再加 n 次常规写入仍是 O(n)，所以平均到每次为 O(1)。这不是说每次追加都恒定时间；延迟敏感场景应预估容量，降低偶发大复制和 GC 压力。</p>
+
+<h2>fail-fast 与 fail-safe</h2>
+
+<h3 id="q-89">集合中的 fail-fast 和 fail-safe 是什么？举例说明。</h3>
+
+<p><strong>解答：</strong>两者是集合框架处理并发修改的两种设计哲学：fail-fast（快速失败）思想是遇到非预期情况立即停止运行，尽早暴露错误、降低故障级联风险；fail-safe（安全失败）则即使面对意外也尝试恢复并继续运行，适合不确定或不稳定的环境。<code>java.util</code> 下大部分集合（<code>ArrayList</code>、<code>HashMap</code>）线程不安全，通过维护 <code>modCount</code> 记录修改次数，迭代期间比对 <code>expectedModCount</code> 与 <code>modCount</code> 是否一致来提前发现并发操作：<code>ArrayList</code> 迭代器每次 <code>next()</code> 都会执行 <code>checkForComodification</code>，一旦发现集合在迭代器不知情时被修改就立刻抛 <code>ConcurrentModificationException</code>。<code>fail-safe</code> 的经典实现是 <code>CopyOnWriteArrayList</code>：写时复制，<code>getArray</code> 拿到引用后 <code>Arrays.copyOf</code> 出快照，在快照上完成增删再把底层 <code>array</code> 指向新数组，因此迭代不会被并发修改干扰，代价是遍历时拿不到实时结果。</p>
+
+<p><strong>追问：</strong>为什么 <code>CopyOnWriteArrayList</code> 的迭代器不会抛 <code>ConcurrentModificationException</code>，它对应的是哪个版本的数组？</p>
+
+<p><strong>追问解答：</strong>创建迭代器时会捕获当时的底层数组引用；写操作复制出新数组并原子发布，旧数组不被原地修改，所以迭代器稳定遍历创建时的快照，不需要 fail-fast。代价是它看不到后续新增/删除，且旧数组在迭代器存活期间仍占内存。需要“立刻看到刚发生的写”或强一致遍历的业务不能仅凭它线程安全就选用它。</p>
+
+<h2>Set、Queue 与阻塞队列</h2>
+
+<h3 id="q-90"><code>Comparable</code> 和 <code>Comparator</code> 有什么区别？</h3>
+
+<p><strong>解答：</strong><code>Comparable</code> 出自 <code>java.lang</code>，只有一个 <code>compareTo(Object obj)</code> 方法，由元素自身实现（自然排序）；<code>Comparator</code> 出自 <code>java.util</code>，有 <code>compare(Object o1, Object o2)</code> 方法，由外部比较器实现（定制排序）。需要对集合自定义排序时就重写 <code>compareTo()</code> 或 <code>compare()</code>；若同一个对象需要两种排序方式（例如 song 按歌名、按歌手各排一次），可以重写 <code>compareTo()</code> 再配合自制 <code>Comparator</code>，或者直接用两个 <code>Comparator</code> 加两参数版 <code>Collections.sort()</code>。</p>
+
+<p><strong>追问：</strong><code>TreeSet</code> 判断元素重复用的是 <code>compareTo()</code> 还是 <code>equals()</code>？</p>
+
+<p><strong>追问解答：</strong><code>TreeSet</code> 基于 <code>TreeMap</code> 的排序关系判断键是否等价：比较结果为 0 就视为同一个位置，即使 <code>equals</code> 返回 false 也不能同时放入。若排序与 <code>equals</code> 不一致，会出现“按 Set 的直觉不相等，却被去重”的现象；例如只按年龄比较两个不同用户。比较器应与业务上的相等语义一致，或明确采用业务键排序，并用相同排序规则构造和查询。</p>
+
+<h3 id="q-91">无序性和不可重复性的含义是什么？<code>HashSet</code>、<code>LinkedHashSet</code>、<code>TreeSet</code> 怎么选？</h3>
+
+<p><strong>解答：</strong>无序性不等于随机性，是指元素在底层数组中并非按数组索引顺序添加，而是根据哈希值决定位置；不可重复性是指添加元素时按 <code>equals()</code> 判断，返回 false 才算重复，因此需要同时重写 <code>equals()</code> 和 <code>hashCode()</code>（实际流程是先比 <code>hashCode</code> 定位桶、再在桶内用 <code>equals</code> 精确比较）。三者都实现 <code>Set</code>、都能保证唯一、都不是线程安全，区别在底层结构：<code>HashSet</code> 是哈希表（基于 <code>HashMap</code>），不保证插入与取出顺序；<code>LinkedHashSet</code> 是链表+哈希表，插入与取出满足 FIFO；<code>TreeSet</code> 是红黑树，元素有序，支持自然排序和定制排序。所以不关心顺序用 <code>HashSet</code>，要 FIFO 用 <code>LinkedHashSet</code>，要自定义排序规则用 <code>TreeSet</code>。</p>
+
+<p><strong>追问：</strong>只重写 <code>equals()</code> 不重写 <code>hashCode()</code> 时，<code>HashSet</code> 会出现什么现象？</p>
+
+<p><strong>追问解答：</strong>两个按业务字段 <code>equals</code> 为真的不同对象，若继承 <code>Object.hashCode</code> 得到不同哈希值，可能被分配到不同桶，<code>HashSet</code> 甚至不会比较它们的 <code>equals</code>，结果同时保留两者或 <code>contains</code> 失败。这违反“相等对象哈希必须相等”的契约。修复时应从相同且稳定的身份字段同时生成两者，并避免入 Set 后修改参与计算的字段。</p>
+
+<h3 id="q-92"><code>Queue</code> 和 <code>Deque</code> 有什么区别？<code>ArrayDeque</code> 与 <code>LinkedList</code> 怎么选？</h3>
+
+<p><strong>解答：</strong><code>Queue</code> 是单端队列，只能一端插入另一端删除，一般遵循 FIFO；它按&quot;因容量问题导致操作失败后的处理方式&quot;分为两类方法：抛异常的是 <code>add(E e)</code>、<code>remove()</code>、<code>element()</code>，返回特殊值的是 <code>offer(E e)</code>、<code>poll()</code>、<code>peek()</code>。<code>Deque</code> 是双端队列，两端都能插入删除，并扩展出 <code>addFirst</code>/<code>offerFirst</code>、<code>addLast</code>/<code>offerLast</code>、<code>removeFirst</code>/<code>pollFirst</code>、<code>removeLast</code>/<code>pollLast</code>、<code>getFirst</code>/<code>peekFirst</code>、<code>getLast</code>/<code>peekLast</code> 两套方法，还提供 <code>push()</code>/<code>pop()</code> 可模拟栈。<code>ArrayDeque</code> 与 <code>LinkedList</code> 都实现 <code>Deque</code>：前者基于可变长数组和双指针、不支持存 <code>null</code>、JDK 1.6 引入，插入时可能扩容但均摊仍是 O(1)；后者基于链表、支持 <code>null</code>、JDK 1.2 就有，每次插入都要申请新堆空间、均摊性能更慢。因此实现队列/栈优先用 <code>ArrayDeque</code>。</p>
+
+<p><strong>追问：</strong>为什么 <code>ArrayDeque</code> 不允许存 <code>null</code>，这对 <code>poll()</code> 判空有什么意义？</p>
+
+<p><strong>追问解答：</strong><code>poll()</code> 在队列为空时以 <code>null</code> 表示“没有元素”；若允许把 <code>null</code> 当作有效元素，就无法区分空队列与取出了一个 null。<code>ArrayDeque</code> 因而拒绝 null，保持这个返回值约定无歧义。需要表达“存在但值为空”时用显式包装/状态对象；不要把 <code>null</code> 当队列任务，否则消费端很难定义完成、丢弃与重试语义。</p>
+
+<h3 id="q-93"><code>PriorityQueue</code> 的要点是什么？<code>BlockingQueue</code> 有哪四种操作处理方式？</h3>
+
+<p><strong>解答：</strong><code>PriorityQueue</code> 在 JDK 1.5 引入，出队顺序与优先级相关、总是优先级最高的元素先出队：底层用可变长数组实现二叉堆，通过堆元素的上浮和下沉在 O(logn) 内完成插入与删除堆顶；非线程安全且不支持存 <code>null</code>；不提供 <code>Comparator</code> 时元素需实现 <code>Comparable</code>，提供时元素需能被该比较器比较；默认是小顶堆，可传入 <code>Comparator</code> 自定义优先级。<code>BlockingQueue</code> 继承 <code>Queue</code>，对插入和移除分别提供四种处理方式：抛出异常、返回特殊值、持续阻塞、超时等待，其中 <code>take()</code> 在队列为空时阻塞、<code>put()</code> 在容量受限的队列已满时阻塞，常用于生产者-消费者模型。</p>
+
+<p><strong>追问：</strong>用 <code>PriorityQueue</code> 求第 K 大元素，应该建大顶堆还是小顶堆，为什么？</p>
+
+<p><strong>追问解答：</strong>维护容量为 K 的<strong>小顶堆</strong>：堆顶是当前 K 个最大值里最小的那个，也就是候选第 K 大。遍历新元素时，堆未满直接入；满后仅当新值大于堆顶才弹顶并入堆。时间 O(n log K)、额外空间 O(K)；若用大顶堆存全部 n 个元素，可连续弹出 K 次，但空间 O(n)，且不适合数据流场景。K=0、K&gt;n 和重复值的定义要先说清。</p>
+
+<h3 id="q-94">常用的 <code>BlockingQueue</code> 实现类有哪些？<code>ArrayBlockingQueue</code> 和 <code>LinkedBlockingQueue</code> 有什么区别？</h3>
+
+<p><strong>解答：</strong>常见实现有：<code>ArrayBlockingQueue</code>（数组实现的有界队列，创建时必须指定容量，支持公平与非公平两种锁访问机制）、<code>LinkedBlockingQueue</code>（单向链表实现的可选有界队列，不指定容量则默认 <code>Integer.MAX_VALUE</code>，仅支持非公平）、<code>PriorityBlockingQueue</code>（支持优先级排序的无界队列，元素须实现 <code>Comparable</code> 或传入 <code>Comparator</code>，不能插入 null）、<code>SynchronousQueue</code>（不存储元素的同步队列，每个插入必须等待对应删除，用于线程间直接传递数据）、<code>DelayQueue</code>（延迟队列，元素到达指定延迟时间才能出队）。两者对比：底层结构是数组 vs 链表；有界性上 <code>ArrayBlockingQueue</code> 必须有界而 <code>LinkedBlockingQueue</code> 默认&quot;无界&quot;（实为 <code>Integer.MAX_VALUE</code>）；锁是否分离是关键差异——<code>ArrayBlockingQueue</code> 生产消费共用同一把锁，<code>LinkedBlockingQueue</code> 用 <code>putLock</code> 和 <code>takeLock</code> 分离，可减少生产者与消费者的锁争夺；内存上前者创建即分配数组（往往比实际需要更大），后者随元素增加动态分配节点。</p>
+
+<p><strong>追问：</strong><code>LinkedBlockingQueue</code> 默认容量为 <code>Integer.MAX_VALUE</code> 有什么实际风险？</p>
+
+<p><strong>追问解答：</strong>它并非真的能存到这个数量：若生产速度长期大于消费速度，队列会持续分配节点，先耗尽堆或让 GC、排队延迟飙升。线程池使用这种近似无界队列时，任务更倾向排队而非扩到 <code>maximumPoolSize</code>，拒绝策略也可能直到内存接近耗尽才触发。应按峰值持续时间、可接受等待和下游吞吐设置显式容量，并监控队列长度、最老任务年龄及拒绝率。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

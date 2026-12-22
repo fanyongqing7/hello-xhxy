@@ -1,0 +1,125 @@
+<!--
+title: Java 基础面试题总结（上）
+date: 2026-12-22
+summary: JVM、JDK、JRE 三者是什么关系？JDK 9 之后为什么不再强调这个区分？
+tags: [Java, 语言基础]
+category: java
+-->
+
+<p><strong>一、Java 基础与集合</strong></p>
+
+<blockquote>
+<p>面向面试的知识点问答：每篇文档提炼为「提问 + 解答 + 追问」，覆盖 Java 基础与集合容器两大块。</p>
+</blockquote>
+
+<h2>JVM / JDK / JRE 与平台无关性</h2>
+
+<h3 id="q-1">JVM、JDK、JRE 三者是什么关系？JDK 9 之后为什么不再强调这个区分？</h3>
+
+<p><strong>解答：</strong>JVM 是执行字节码的虚拟机（JVM 规范有多种实现，HotSpot 只是其一，另有 J9、Zing、JRockit）；JRE = JVM + Java 基础类库，只够运行程序；JDK = JRE + javac、javadoc、jdb、jconsole、javap 等开发工具，用于开发、编译与调试。JDK 9 引入模块化系统，把 JDK 重新组织成 94 个模块，并配套 <code>jlink</code> 生成只含所需模块的自定义运行时镜像，从而替代&quot;一套通吃的 JRE&quot;；JDK 11 起 Oracle 不再单独提供 JRE 下载。</p>
+
+<p><strong>追问：</strong>反射属于运行时类库，为什么用反射本身并不需要安装完整 JDK？</p>
+
+<p><strong>追问解答：</strong>反射 API（如 <code>Class</code>、<code>Method</code>）属于 Java 运行时可用的标准类库；执行已编译程序时，虚拟机与所需模块足够，不需要 <code>javac</code> 等开发工具。JDK 9 以后还可以用 <code>jlink</code> 制作含所需模块的运行时镜像；但若程序运行时动态调用编译器 API、附加诊断工具或依赖未打包模块，就必须把相应模块/工具一起提供，不能笼统说“任何场景都只需最小运行时”。</p>
+
+<h2>字节码与&quot;编译与解释并存&quot;</h2>
+
+<h3 id="q-2">什么是字节码？为什么说 Java 语言&quot;编译与解释并存&quot;？</h3>
+
+<p><strong>解答：</strong>字节码是 JVM 能理解、以 <code>.class</code> 为扩展名的中间代码，它不面向特定处理器、只面向虚拟机，因此同一份字节码无需重新编译即可在不同平台的不同 JVM 实现上运行，兼顾了执行效率与可移植性。Java 源码先由编译器整体编译成字节码，字节码既可由 JVM 解释执行，也可在运行时由 JIT 把热点代码编译为机器码并复用，所以语言同时具备编译与解释两种执行方式（JVM 规范并不强制实现必须包含解释器或 JIT）。这种混合方式缩小了编译型与解释型语言的差距：解释执行保证可移植性与启动速度，JIT 依据运行时收集的信息持续优化热点代码以提升长期吞吐。</p>
+
+<p><strong>追问：</strong>以 HotSpot 为例，什么样的代码才会被判定为热点代码并交给 JIT？</p>
+
+<p><strong>追问解答：</strong>HotSpot 主要利用方法调用计数器和循环回边计数器识别高频执行的方法或循环；分层编译还会收集类型分布等 profile，再决定优化级别。阈值受 JDK 版本、编译模式和运行参数影响，并非固定“执行 N 次就编译”。JIT 可能基于当前 profile 做内联和推测优化，假设失效时可以去优化回到解释执行，所以观察一次编译日志比背阈值更可靠。</p>
+
+<h2>Oracle JDK vs OpenJDK</h2>
+
+<h3 id="q-3">Oracle JDK 和 OpenJDK 有什么区别？生产上怎么选？</h3>
+
+<p><strong>解答：</strong>OpenJDK 是 2006 年 Sun 开源的参考实现、完全开源，Oracle JDK 基于 OpenJDK 构建并含少量闭源/特有组件（如 JFR、JMC）。功能上 Java 11 之后两者基本一致；许可证上 Oracle JDK 随版本/更新而变（NFTC 或 OTN，商业使用需注意免费期），OpenJDK 构建用 GPLv2 + Classpath Exception；LTS 方面 Java 8/11/17/21/25 是 Oracle LTS，Oracle 计划每两年发一个 LTS。实践建议选 OpenJDK 或其发行版，如 Amazon Corretto、Alibaba Dragonwell，便于按需修改且商业免费。</p>
+
+<p><strong>追问：</strong>BCL 与 OTN 协议的差别是什么？</p>
+
+<p><strong>追问解答：</strong>BCL 是较早 Oracle Java SE 发行版使用过的二进制许可，OTN 许可允许的免费用途更有限，尤其不能把“可免费下载”直接等同于“生产商业使用免费”。许可随具体 JDK 大版本、更新版本、发布渠道和时间变化；Oracle 已说明 BCL 不再用于新发布的版本。生产选型应核对<strong>所下载二进制文件对应的许可文本</strong>、支持期和商业使用场景，必要时请法务确认；不能只凭“Oracle JDK/OpenJDK”名称判断。参考：<a href="https://www.oracle.com/java/technologies/javase/jdk-faqs.html">Oracle JDK License FAQ</a>。</p>
+
+<h2>Java 与 C++ 的差异</h2>
+
+<h3 id="q-4">Java 和 C++ 有哪些主要区别？</h3>
+
+<p><strong>解答：</strong>Java 不提供指针直接访问内存、更安全；类是单继承（但接口可多继承），C++ 支持多重继承；Java 有 GC 自动内存管理，不需要手动释放；C++ 同时支持方法重载与操作符重载，Java 只支持方法重载，因为操作符重载会增加复杂度，与 Java 的初始设计思想不符。</p>
+
+<p><strong>追问：</strong>为什么说 Java 的&quot;跨平台&quot;如今已不是最大卖点？</p>
+
+<p><strong>追问解答：</strong>字节码和 JVM 仍提供重要的可移植性，但容器、云平台和跨平台语言已降低部署差异。实际选型通常更看重生态、GC/JIT、监控工具、团队经验和长期维护成本。跨平台也有边界：JNI、本地库、文件路径、字符编码、时区及操作系统行为仍可能让同一份 Java 代码在不同环境下表现不同，因此发布前仍要在目标运行环境测试。</p>
+
+<h2>基本数据类型与包装类型</h2>
+
+<h3 id="q-5">Java 的 8 种基本数据类型分别是什么，位宽、默认值和取值范围如何？</h3>
+
+<p><strong>解答：</strong>6 种数字类型（<code>byte</code> 8 位 1 字节、<code>short</code> 16 位、<code>int</code> 32 位、<code>long</code> 64 位、<code>float</code> 32 位、<code>double</code> 64 位）+ <code>char</code>（16 位，0~65535）+ <code>boolean</code>（JVM 规范未规定位数，逻辑上 1 位）。整型默认值 0/0L、<code>char</code> 为 <code>&#39;\u0000&#39;</code>、<code>float</code>/<code>double</code> 为 0f/0d、<code>boolean</code> 为 <code>false</code>。最大正数之所以是 <code>2^n-1</code> 而非 <code>2^n</code>，是因为补码中最高位表示符号位，再加 1 就会溢出成负数。</p>
+
+<p><strong>追问：</strong>整数字面量默认是什么类型？<code>long</code> 字面量为什么要加 <code>L</code>？</p>
+
+<p><strong>追问解答：</strong>十进制整数字面量通常先按 <code>int</code> 类型解析，超出 <code>int</code> 可表示范围时需写 <code>L</code> 使其成为 <code>long</code> 字面量，例如 <code>2147483648L</code>；只把左侧变量声明为 <code>long</code>，无法挽救右侧已经越界的 <code>int</code> 字面量。<code>L</code> 比小写 <code>l</code> 更易与数字 <code>1</code> 区分。十六进制、八进制和二进制字面量还有按位模式解释的细节，讨论边界值时应以具体字面量和编译结果为准。</p>
+
+<h3 id="q-6">基本类型和包装类型有哪些本质区别？</h3>
+
+<p><strong>解答：</strong>用途上包装类型可用于泛型而基本类型不行，方法参数、对象属性也更常用包装类型；存储上基本类型局部变量在当前栈帧的局部变量表中，包装类型是对象、实例通常分配在堆上（JIT 可通过逃逸分析与标量替换消除实际分配）；空间上基本类型小得多；默认值上成员变量包装类型为 <code>null</code>、基本类型有非 null 默认值；比较上基本类型 <code>==</code> 比值，包装类型 <code>==</code> 比引用（或都为 <code>null</code>），比较数值要用 <code>equals()</code>/<code>compareTo()</code>。&quot;基本类型都存在栈中&quot;是常见误区：实例字段属于堆中对象的一部分。</p>
+
+<p><strong>追问：</strong>为什么 JLS 规定成员变量有默认值，而局部变量必须&quot;明确赋值&quot;？</p>
+
+<p><strong>追问解答：</strong>对象和数组分配后会进行默认初始化，字段因此有确定的初值；局部变量由编译器做 definite assignment 分析，读取前必须证明所有可能控制路径都已赋值。这能在编译期发现分支遗漏，而不是让未赋值的临时状态悄悄流入业务逻辑。例如 <code>if (flag) x=1; return x;</code> 无法编译，因为 <code>flag=false</code> 时没有赋值路径；“默认值”也不应被当作业务字段初始化策略。</p>
+
+<h3 id="q-7">自动装箱与拆箱的原理是什么？包装类型的缓存机制又是怎么回事？</h3>
+
+<p><strong>解答：</strong>装箱是把基本类型包装成引用类型、拆箱是反向转换：看字节码可知装箱调用包装类的 <code>valueOf()</code>、拆箱调用 <code>xxxValue()</code>，例如 <code>Integer i = 10</code> 等价于 <code>Integer i = Integer.valueOf(10)</code>，<code>int n = i</code> 等价于 <code>int n = i.intValue()</code>。正因为装箱走 <code>valueOf()</code> 才有缓存机制：<code>Byte</code>/<code>Short</code>/<code>Integer</code>/<code>Long</code> 缓存 <code>[-128,127]</code>，<code>Character</code> 缓存 <code>[0,127]</code>，<code>Boolean</code> 直接返回预定义 <code>TRUE</code>/<code>FALSE</code>，<code>Float</code>/<code>Double</code> 不实现缓存；<code>Integer</code> 可用 <code>-XX:AutoBoxCacheMax</code> 调整缓存上限但改不了下限 -128。因此 <code>Integer i1 = 40</code> 命中缓存而 <code>new Integer(40)</code> 一定新建对象，<code>i1 == new Integer(40)</code> 为 <code>false</code>，整型包装类之间比较数值一律用 <code>equals()</code>；另外频繁拆装箱会明显影响性能，应避免在循环里做无意义的装箱拆箱。</p>
+
+<p><strong>追问：</strong>为什么不建议把 <code>AutoBoxCacheMax</code> 设置得过大？</p>
+
+<p><strong>追问解答：</strong>缓存更大的 <code>Integer</code> 范围会预先保留更多包装对象，增加启动和常驻堆内存开销；它只在特定装箱路径与实现版本下有收益，不能保证所有包装类型或 <code>new</code> 对象都受益。更危险的是让代码依赖 <code>==</code> 在某个数值范围“恰好相等”：配置变化后逻辑会变。业务比较包装值应使用 <code>equals</code> 或拆箱后比较；先用分配分析证明装箱是瓶颈，再决定是否调参。</p>
+
+<h2>浮点精度与超大整数</h2>
+
+<h3 id="q-8">为什么浮点数运算会精度丢失？怎么解决？超过 long 的数据又该怎么表示？</h3>
+
+<p><strong>解答：</strong><code>float</code>/<code>double</code> 是有限位宽的二进制格式，很多十进制小数（如 0.2）转成二进制是无限循环，只能舍入成有限位，因此有精度损失；而 0.5、0.25 这类有限二进制小数可以精确表示。解决方法是用 <code>BigDecimal</code>，它能精确表示十进制数并支持显式指定精度与舍入规则（注意仍可能发生舍入，且不要用 <code>double</code> 构造），涉及钱的业务通常必须用它。超过 <code>long</code>（64 位最大整数）范围时用 <code>BigInteger</code>，其内部用 <code>int[]</code> 存储任意大小整数，代价是运算效率相对较低。</p>
+
+<p><strong>追问：</strong><code>BigDecimal</code> 用哪些构造/运算方式才安全？</p>
+
+<p><strong>追问解答：</strong>表示十进制常量优先用字符串构造或明确的 <code>BigDecimal.valueOf</code>，不要直接 <code>new BigDecimal(0.1)</code>，因为 <code>0.1</code> 已先被表示成近似的二进制 <code>double</code>。乘除时明确精度、舍入模式与币种最小单位；<code>divide</code> 对无限循环小数若未指定舍入可能抛 <code>ArithmeticException</code>。每次运算返回新对象，必须接住返回值，并用覆盖边界、负数、税率及中间精度的用例验证最终金额。</p>
+
+<h2>变量、方法与参数</h2>
+
+<h3 id="q-9">成员变量与局部变量有什么区别？静态方法和实例方法又有何不同？</h3>
+
+<p><strong>解答：</strong>语法上成员变量属于类、可被 <code>public/private/static</code> 等修饰，局部变量是方法内或代码块中定义或作为参数、不能被访问控制和 <code>static</code> 修饰，二者都可被 <code>final</code> 修饰；存储上静态成员属于类、实例字段是对象状态的一部分，局部变量和参数在当前栈帧的局部变量表中；生存期上成员变量随对象创建而存在、局部变量随方法调用产生与消亡；默认值上成员变量自动获得类型默认值（<code>final</code> 成员必须显式赋值），局部变量不自动赋值。静态方法可用 <code>类名.方法名</code> 或 <code>对象.方法名</code> 调用（不推荐后者，容易混淆），实例方法只能用对象调用，因此静态方法无需创建对象；静态方法访问本类成员时只能访问静态成员，实例方法没有该限制，根本原因是静态方法在静态上下文执行、没有隐式 <code>this</code>，而不是&quot;类加载&quot;或&quot;成员是否已分配内存&quot;。当然，若显式传入对象引用，静态方法仍可访问该对象的实例成员。</p>
+
+<p><strong>追问：</strong>静态变量被所有实例共享，使用时要注意什么并发问题？</p>
+
+<p><strong>追问解答：</strong>共享不等于线程安全。多个线程执行 <code>count++</code> 包含读、加、写，可能丢失更新；即使用 <code>volatile</code> 保证可见性，也不能让复合更新原子化。可根据业务使用 <code>AtomicLong</code>/<code>LongAdder</code>、锁或不可变快照；同时明确统计值是否需要实时精确，因为 <code>LongAdder</code> 在并发更新时的 <code>sum()</code> 不是全局原子快照。静态可变状态还会增加测试间污染和类加载器生命周期问题。</p>
+
+<h3 id="q-10">重载和重写的区别是什么？</h3>
+
+<p><strong>解答：</strong>重载发生在同一个类（或父子类）中，方法名必须相同而参数列表必须不同（类型、个数、顺序至少一项不同），与返回值和访问修饰符无关，是编译时静态绑定；重写发生在父子类之间，方法名与参数列表必须完全相同，子类返回类型必须相同或是父类返回类型的子类、异常范围不能变大、访问权限不能变小，运行期动态分派，遵循&quot;两同两小一大&quot;。父类方法被 <code>private/final/static</code> 修饰时不能被重写（<code>static</code> 方法只能被重新声明），构造方法无法被重写。返回类型为 <code>void</code> 或基本类型时重写不可修改，引用类型可以返回其子类。</p>
+
+<p><strong>追问：</strong>为什么重载被称为编译时多态，重写被称为运行时多态？</p>
+
+<p><strong>追问解答：</strong>重载方法的选择主要根据编译期已知的参数静态类型、可适用性与最具体规则决定，运行时对象实际子类不会重新选择另一个重载签名。重写则在方法签名已确定后，按接收者实际类型做动态分派。例如 <code>Animal a=new Dog(); f(a)</code> 选 <code>f(Animal)</code>，而 <code>a.speak()</code> 可执行 <code>Dog.speak()</code>；静态、私有和构造方法不按普通实例方法的重写机制分派。</p>
+
+<h3 id="q-11">自增自减运算符和移位运算符分别有哪些考点？</h3>
+
+<p><strong>解答：</strong><code>++a</code>/<code>--a</code> 是前缀形式，先自增/自减再使用变量；<code>a++</code>/<code>a--</code> 是后缀形式，先使用当前值再自增/自减，口诀是&quot;符号在前就前加/减，符号在后就后加/减&quot;，笔试题按语句顺序逐步展开、区分&quot;取值&quot;与&quot;写回&quot;即可。移位运算符有三种：<code>&lt;&lt;</code> 左移、高位丢弃低位补 0，相当于乘 2 的 n 次方；<code>&gt;&gt;</code> 带符号右移、正数高位补 0 负数补 1；<code>&gt;&gt;&gt;</code> 无符号右移、空位一律补 0。<code>double</code>/<code>float</code> 不能移位，只支持 <code>int</code> 和 <code>long</code>，<code>short</code>/<code>byte</code>/<code>char</code> 会先提升为 <code>int</code>；位移量达到或超过位宽时会先取余，<code>int</code> 以 32 为基数（<code>x&lt;&lt;42</code> 等于 <code>x&lt;&lt;10</code>、<code>x&lt;&lt;32</code> 等于不移位），<code>long</code> 以 64 为基数。</p>
+
+<p><strong>追问：</strong>执行 <code>i = i++</code> 之后 i 的值是多少，为什么？</p>
+
+<p><strong>追问解答：</strong>后缀 <code>i++</code> 的表达式值是递增前的旧值，递增副作用先把变量写成旧值加一，随后赋值语句又把旧值写回 <code>i</code>，最终 <code>i</code> 不变。以 <code>i=3</code> 为例，右侧求值产生 3，变量临时变成 4，最后赋值回 3。别把“表达式值”和“变量副作用”混为一谈；实际代码应避免这种同时读写同一变量、可读性差的写法。</p>
+
+<h3 id="q-12">什么是可变长参数？重载时会优先匹配固定参数还是可变参数？</h3>
+
+<p><strong>解答：</strong>可变长参数从 Java 5 开始支持，允许调用方法时传入不定长度的参数，但只能作为方法的最后一个参数，其前面可以没有也可以有其他参数。编译后可变参数实际会被转换成数组，因此当 <code>method(1)</code> 同时存在固定参数版本与 <code>method(int...)</code> 版本时会优先匹配固定参数方法，因为它的匹配度更高。</p>
+
+<p><strong>追问：</strong>变长参数方法传入 <code>null</code> 时可能发生什么歧义？</p>
+
+<p><strong>追问解答：</strong>可变参数在方法内部是数组；<code>foo((String[]) null)</code> 表示整个参数数组为 <code>null</code>，而 <code>foo((String) null)</code> 表示传入一个元素为 <code>null</code> 的数组。直接写 <code>foo(null)</code> 可能被当作前者并触发编译警告；若同时存在多个不相关的可适用重载，还可能出现编译期调用歧义。API 设计应避免让 <code>null</code> 承担两种语义，调用方必要时显式强转并在被调方校验数组是否为 <code>null</code>。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

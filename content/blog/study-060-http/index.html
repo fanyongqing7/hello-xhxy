@@ -1,0 +1,49 @@
+<!--
+title: HTTP 版本演进与队头阻塞
+date: 2026-12-22
+summary: HTTP/1.0 和 HTTP/1.1 有哪些主要区别？
+tags: [计算机网络, HTTP]
+category: os-network
+-->
+
+<h2 id="q-429">HTTP/1.0 和 HTTP/1.1 有哪些主要区别？</h2>
+
+<p><strong>解答：</strong>状态码方面，HTTP/1.0 仅定义了 16 种状态码，HTTP/1.1 新增了大量状态码（仅错误响应就新增 24 种），例如 <code>100 Continue</code>（允许客户端在发送较大请求体前确认服务器是否愿意接收）、<code>206 Partial Content</code>（范围请求标识）、<code>409 Conflict</code>、<code>410 Gone</code>。缓存方面，HTTP/1.0 机制简单，靠 <code>Expires</code> 与 <code>Last-Modified</code>/<code>If-Modified-Since</code> 判断，未修改返回 <code>304 Not Modified</code>、已修改返回 <code>200</code> 和新资源；HTTP/1.1 在此基础上增加了 <code>Cache-Control</code> 等更灵活细致的特性。连接方面，HTTP/1.0 默认短连接，每访问一个资源就重新建一次 TCP 连接，页面上几十个资源会产生大量握手挥手报文；HTTP/1.1 默认长连接（要关闭需显式 <code>Connection: close</code>），HTTP 的长短连接实质上是 TCP 的长短连接，且需要客户端和服务端都支持；Apache 这类服务器还会用超时时间控制空闲连接的关闭。Host 头方面，DNS 允许多个主机名绑定同一个 IP，但 HTTP/1.0 请求报文不带主机名，服务器无法知道客户端想访问哪个站点，HTTP/1.1 因此把 <code>Host</code> 加入请求头（强制）。带宽优化方面，HTTP/1.1 引入范围请求（<code>Range</code>/<code>Content-Range</code>/206，可断点续传、可多重范围请求）、<code>Expect: 100-continue</code> 预确认、以及内容编码与传输编码的区分（<code>Content-Encoding</code> 是端到端编码，<code>Transfer-Encoding</code> 是逐跳传输编码，<code>Accept-Encoding</code> 由客户端声明可处理的编码）。</p>
+
+<p><strong>追问：</strong>有了 <code>Cache-Control</code>，<code>Expires</code> 还有存在必要吗？</p>
+
+<p><strong>追问解答：</strong>在理解 Cache-Control 的 HTTP/1.1 缓存中，max-age 通常优先于 Expires；Expires 仍可服务旧客户端/中间件或表达绝对过期时间。两者同时发时应保持一致，避免代理时钟偏差和歧义。还要区分共享缓存的 s-maxage、私有数据的 private/no-store 及验证器。</p>
+
+<h2 id="q-430">强缓存和协商缓存的判断流程是什么？</h2>
+
+<p><strong>解答：</strong>浏览器解析完 URL 后会先检查 HTTP 缓存是否已有该资源的有效副本。第一步是强缓存：检查 <code>Cache-Control</code>（如 <code>max-age</code>）或 <code>Expires</code> 头，判断缓存是否仍在有效期内——有效就直接使用缓存，跳过后续所有网络请求。强缓存未命中时进入协商缓存：浏览器向服务器发送验证请求，携带 <code>If-Modified-Since</code>（值为上次响应里的 <code>Last-Modified</code>）或 <code>If-None-Match</code>（值为 ETag），服务器判断资源是否变化：未变化返回 <code>304 Not Modified</code>，浏览器继续使用本地副本；已变化返回 <code>200 OK</code> 和新资源。只要命中缓存，整个访问过程就在此结束、无需发起网络请求，这也是&quot;为什么打开过的页面明显更快&quot;的直接原因。</p>
+
+<p><strong>追问：</strong><code>Last-Modified</code> 精度只到秒，这会带来什么问题？ETag 怎么弥补？</p>
+
+<p><strong>追问解答：</strong>同一秒内多次修改可能得到相同 Last-Modified，导致 If-Modified-Since 错误地返回 304；时间戳还受时钟/文件复制影响。ETag 可基于版本号或内容哈希标识资源表示，If-None-Match 优先验证；但弱 ETag、不同节点生成策略和压缩变体要保持一致，否则缓存命中率下降。</p>
+
+<h2 id="q-431">HTTP/2 相比 HTTP/1.1 有哪些关键变化？</h2>
+
+<p><strong>解答：</strong>多路复用：HTTP/2 在同一连接上可以同时传输多个请求和响应、互不干扰，而 HTTP/1.1 是串行方式，浏览器为了控制资源通常还会为同一域名建立 6~8 个并行 TCP 连接。二进制帧：HTTP/2 使用二进制帧传输，比 HTTP/1.1 的文本报文更紧凑高效，减少传输数据量与带宽消耗。头部压缩：HTTP/1.1 只支持 body 压缩、header 不压缩，HTTP/2 用专门为头部设计的 HPACK 算法压缩头部，减少网络开销。服务器推送：HTTP/2 可以在客户端请求一个资源时把相关资源一并推送，减少客户端请求次数和延迟。队头阻塞：HTTP/2 用多路复用解决了 HTTP/1.1 的应用层队头阻塞，但它依然跑在单条 TCP 连接上，TCP 层丢包仍会阻塞连接上的所有流。另外要注意，HTTP/2 中 <code>Connection</code>、<code>Keep-Alive</code>、<code>Transfer-Encoding</code> 等 connection-specific 头部是被禁止使用的，带有这些头部的消息会被视为不合法。</p>
+
+<p><strong>追问：</strong>浏览器为什么在 HTTP/1.1 下限制同域名 6~8 个连接，而 HTTP/2 下反而不需要？</p>
+
+<p><strong>追问解答：</strong>HTTP/1.1 多个并发请求通常靠多个 TCP 连接避免每连接串行或队头等待，浏览器设并发上限以控制服务器/客户端资源，具体数字是实现策略。HTTP/2 在单连接上多路复用流，减少对大量连接的依赖，但仍有并发流、流控与 TCP 丢包导致的限制，不是“无限并发”。</p>
+
+<h2 id="q-432">HTTP/2 和 HTTP/3 有什么区别？</h2>
+
+<p><strong>解答：</strong>传输协议上 HTTP/2 基于 TCP，HTTP/3 把 HTTP 语义映射到 QUIC，而 QUIC 构建在 UDP 之上、在传输层实现可靠交付、拥塞控制、流量控制和 TLS 1.3 安全保护。连接建立上，HTTP/2 的 HTTPS 连接要先建 TCP 再做 TLS 握手；HTTP/3 把传输参数协商和 TLS 1.3 握手结合在 QUIC 建连过程中，新连接通常 1-RTT，0-RTT 只适用于持有先前连接状态的恢复场景且早期数据存在重放风险（比较延迟时要统一采用&quot;何时可发送首个请求&quot;或&quot;何时收到首字节&quot;等同一指标，不能混用）。头部压缩上 HTTP/2 用 HPACK，HTTP/3 用更高效的 QPACK。队头阻塞上 HTTP/2 的多个流复用同一个 TCP 连接，TCP 丢包会阻塞这条连接上的所有流；QUIC 在流之间提供独立的可靠有序交付，某个流的数据丢失后该流等待缺失数据恢复，但通常不会阻止其他流继续前进。连接迁移上 QUIC 用独立于 IP/端口四元组的 Connection ID 标识连接（QUIC v1 可用零长度到 20 字节的 Connection ID，端点还可以签发和退役多个），网络地址变化后可以验证新路径并维持同一逻辑连接。安全与错误恢复上，HTTP/3 在丢包、延迟时能更快恢复重传，而 HTTP/2 仍依赖 TCP 的错误恢复机制；不过也不能说 QUIC 加密了整个数据包的全部报文头——IP/UDP 头和部分 QUIC 头字段仍然可见，Version Negotiation 等报文也不具备同样的密码学保护。</p>
+
+<p><strong>追问：</strong>为什么 HTTP/3 的 0-RTT 只适合可安全重放的请求？</p>
+
+<p><strong>追问解答：</strong>0-RTT 数据在完整握手确认前发送，攻击者可能重放被截获的早期数据；例如转账、下单若没有幂等键可能重复执行。适合只读或严格幂等的请求，并需服务端实现反重放、限额及降级到正常握手。即便请求方法是 GET，也要确认服务端没有副作用。</p>
+
+<h2 id="q-433">HTTP/1.1 的队头阻塞和 HTTP/2 的队头阻塞有什么不同？</h2>
+
+<p><strong>解答：</strong>HTTP/1.1 的队头阻塞在应用层，根因是无法多路复用：一个 TCP 连接里资源的请求和响应按顺序处理，如果一个大文件正在传输，后续的小资源（小 CSS 文件）必须等前面传输完才能发送；浏览器虽然会开多个并行连接（一般限制 6 个），但每个连接仍受顺序请求-响应机制约束，所以应用层队头阻塞仍会发生。HTTP/2 虽然用多路复用解决了应用层的队头阻塞，却依然受 TCP 层队头阻塞影响：HTTP/2 用帧机制把每个资源分割成小块并分配唯一流 ID，多个资源的数据可以在同一 TCP 连接中交错传输；但 TCP 要求数据按顺序交付，如果某个数据包在传输过程中丢失，即使后续数据包已经到达，也必须等丢失的数据包重传后才能继续处理。举例来说，如果 HTTP/2 的一个 TCP 数据包中携带了 JS 和 CSS 两个资源的数据而这个包丢了，后续数据包中所有资源的数据都要等它重传，所有流都被阻塞。缓解方式也不同：HTTP/1.1 靠开更多并行连接，HTTP/2 则要减少丢包或改用基于 UDP 的 QUIC。</p>
+
+<p><strong>追问：</strong>HTTP/2 的队头阻塞为什么在高丢包网络下表现尤其明显？</p>
+
+<p><strong>追问解答：</strong>HTTP/2 多个流复用一条 TCP 连接；TCP 必须按字节序交付，某个包丢失会阻塞后续字节，哪怕它们属于其他 HTTP 流。丢包越频繁、RTT 越高，跨流等待越明显。HTTP/3 的 QUIC 各流可独立交付，但仍受共享拥塞控制和链路带宽限制。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>

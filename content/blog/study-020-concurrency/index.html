@@ -1,0 +1,57 @@
+<!--
+title: JMM 与 happens-before（jmm）
+date: 2026-12-22
+summary: 什么是指令重排序？为什么单线程没问题、多线程会出问题？
+tags: [Java, 并发]
+category: java
+-->
+
+<h2 id="q-202">什么是指令重排序？为什么单线程没问题、多线程会出问题？</h2>
+
+<p><strong>解答：</strong>重排序指系统执行代码时不一定是源码顺序，常见有两类：<strong>编译器优化重排</strong>（编译器/JVM/JIT 在不改变单线程语义的前提下调整语句顺序）和<strong>指令并行重排</strong>（处理器用指令级并行 ILP 重叠执行多条指令，无数据依赖时改变机器指令顺序）；此外内存子系统也可能表现为「重排序」（本地内存与主存内容不一致）。关键结论：<strong>指令重排序可以保证串行语义一致，但没有义务保证多线程间的语义一致</strong>，所以多线程下可能出错。对应手段不同：编译器层面禁止特定类型的编译器重排，处理器层面通过插入内存屏障（Memory Barrier/Fence）约束顺序和可见性——不同处理器架构实现不同，不能简单理解为「把缓存刷到物理内存」或「让缓存全部失效」。</p>
+
+<p><strong>追问：</strong><code>as-if-serial</code> 语义保证的是什么？</p>
+
+<p><strong>追问解答：</strong>编译器和处理器可以重排单线程操作，只要该线程可观察结果与按程序顺序执行一致；例如无依赖的计算可换序。它不提供跨线程可见性或原子性：另一个线程可能观察到中间状态。跨线程顺序须依靠同步动作形成 happens-before。</p>
+
+<h2 id="q-203">JMM 是怎么抽象线程与主内存关系的？</h2>
+
+<p><strong>解答：</strong>JMM 规定了共享变量必须存储在主内存中，并把变量划分为：<strong>主内存</strong>抽象线程间可共享的变量（实例字段、静态字段、数组元素；方法局部变量、形参、异常处理参数不共享），<strong>本地内存</strong>是每个线程私有的、保存了已读/写共享变量的副本（是抽象概念，涵盖缓存、写缓冲区、寄存器及编译器优化）。线程间通信必须经过主内存两步：线程 1 把本地内存中修改过的副本同步到主内存，线程 2 再从主存读取。JMM 还定义了 lock/unlock/read/load/use/assign/store/write 八种同步操作及配套规则（了解即可）；只有通过 volatile、锁、线程启动/终止等建立 happens-before 关系时，写入才获得可见性保证。Java 5 通过 JSR-133 修订并增强了 volatile、final 和 happens-before 语义。</p>
+
+<p><strong>追问：</strong>本地内存是真实存在的硬件吗？</p>
+
+<p><strong>追问解答：</strong>JMM 的“工作内存/本地内存”是描述线程读写共享变量的抽象，不对应一块固定硬件。实现可能涉及寄存器、CPU 缓存、写缓冲、编译器优化和主存；不能把“刷新到主存”机械理解成每次真实 DRAM 写入。讨论可见性应以 happens-before 为准。</p>
+
+<h2 id="q-204">Java 内存区域和 JMM 有什么区别？</h2>
+
+<p><strong>解答：</strong>这是两个完全不同的东西。<strong>JVM 内存区域（运行时数据区）</strong>和虚拟机的运行时分区相关，定义 JVM 运行时如何分区存储数据，比如堆主要存放对象实例、栈存放栈帧。<strong>Java 内存模型（JMM）</strong>和并发编程相关，抽象线程与主内存之间的关系（共享变量必须存主内存），规定从 Java 源码到 CPU 可执行指令的转化要遵守哪些并发原则和规范，目的是简化多线程编程、增强可移植性。一个管「内存怎么分区」，一个管「多线程下读写如何可见、有序」。</p>
+
+<p><strong>追问：</strong>volatile 变量存放在运行时数据区的哪里？</p>
+
+<p><strong>追问解答：</strong>volatile 是字段的访问语义，不是独立存储区域。实例字段随对象位于堆中的对象布局，静态字段由类相关存储承载；JIT 可能使用寄存器和缓存，但必须满足 volatile 读写的可见性及顺序规则。它不让复合的 i++ 自动变成原子操作。</p>
+
+<h2 id="q-205">happens-before 原则的定义和设计思想是什么？</h2>
+
+<p><strong>解答：</strong>JSR 133 引入 happens-before 描述两个操作之间的内存可见性：若 A happens-before B，则 A 的执行结果对 B 可见，且 A 的执行顺序排在 B 之前；但这<strong>不意味着实现必须按该顺序执行</strong>——若重排序后结果与按 happens-before 执行一致，JMM 允许重排序。设计思想是平衡：程序员想要易于理解的强内存模型，编译器/处理器想要少约束的弱内存模型，于是约定「只要不改变单线程程序和正确执行的多线程程序的执行结果，随便重排序；会改变结果的，必须禁止」。要注意它表达的核心含义不是「时间上更早发生」，而是<strong>前一个操作的结果对后一个操作可见，无论是否在同一线程内</strong>。</p>
+
+<p><strong>追问：</strong>有 happens-before 关系的两个操作一定会真的按顺序执行吗？</p>
+
+<p><strong>追问解答：</strong>不要求机器指令严格按源码顺序执行。happens-before 约束的是可观察结果：如果 A happens-before B，B 必须看到 A 应可见的效果，且不得观察到违反该关系的重排；JIT 与 CPU 仍可进行不改变这种语义的优化。不要把它等同于墙上时钟的先后。</p>
+
+<h2 id="q-206">happens-before 有哪些常见规则？</h2>
+
+<p><strong>解答：</strong>最常用的 5 条：① <strong>程序顺序规则</strong>——同一线程内书写在前的操作 happens-before 书写在后的操作；② <strong>监视器锁规则</strong>——对监视器的解锁 happens-before 随后对同一监视器的加锁；③ <strong>volatile 变量规则</strong>——对 volatile 变量的写 happens-before 随后对同一变量的读；④ <strong>传递规则</strong>——A hb B 且 B hb C，则 A hb C；⑤ <strong>线程启动规则</strong>——<code>Thread.start()</code> happens-before 该线程的每一个动作。列表还包括线程终止、线程中断等规则。两个冲突访问之间若无法由完整规则推导出 happens-before 关系，就构成数据竞争，其可见性和顺序不能按单线程直觉保证。</p>
+
+<p><strong>追问：</strong>传递规则和 volatile 规则结合能推导出什么结论？</p>
+
+<p><strong>追问解答：</strong>线程 A 先写普通字段 data，再写 volatile 标志 ready；线程 B 读到该次 ready 写之后再读 data。由程序顺序、volatile 写读同步关系和传递性，A 的 data 写 happens-before B 的读取，因此安全发布成立。前提是 B 确实读到对应或后续写，且 data 没有未同步的后续修改。</p>
+
+<h2 id="q-207">并发编程的原子性、可见性、有序性分别靠什么保证？</h2>
+
+<p><strong>解答：</strong><strong>原子性</strong>：一次或多次操作要么全部执行且不受干扰，要么都不执行——<code>synchronized</code> 和各种 Lock 通过互斥保证，原子类通过 CAS（可能配合 volatile/final）保证。<strong>可见性</strong>：一个线程修改共享变量后其他线程立即可见——<code>synchronized</code>、<code>volatile</code>、各种 Lock 都能实现；volatile 的写与后续读之间建立 happens-before，JVM 必须保证相应可见性与顺序语义，但具体实现不要求每次都访问物理主存。<strong>有序性</strong>：代码执行顺序未必等于书写顺序——volatile 会约束与其读写相关、可能破坏其内存语义的重排序，但并不是禁止所有指令重排序优化。</p>
+
+<p><strong>追问：</strong>只满足可见性不满足原子性会出什么问题？</p>
+
+<p><strong>追问解答：</strong>多个线程都能及时看到当前 count，仍可能同时读取 7、各自算出 8 并写回，丢掉一次增量。volatile count++ 就是典型例子；需要 AtomicInteger.incrementAndGet、锁或按业务拆分的 LongAdder。判断正确性要区分“看得到值”和“读改写不可分割”。</p>
+
+<p><a href="./study-000-overview.html">专题目录</a> · <a href="./study-240-references.html">资料来源与版权说明</a></p>
