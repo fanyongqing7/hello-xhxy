@@ -40,6 +40,11 @@ test("所有公开 HTML 正文都按目录归类，共用阅读页且站内链�
   // 正文位置决定分类，最终访问地址仍然只取文章目录名。
   for (const { file, name, group, child } of articles) {
     const { meta } = parsePost(fs.readFileSync(file, "utf8"), file);
+    // 明确以面试为主题的文章必须放在同一个源码目录，避免归档后又散落到技术分类。
+    // 只检查标题和面试系列标签，正文偶尔提到面试的常规技术笔记仍允许留在原专题。
+    if (/面试|面经/.test(meta.title) || meta.tags.some(tag => ["面试", "面试准备", "面试自测"].includes(tag))) {
+      assert.equal(group + "/" + child, "growth/interview", file);
+    }
     const page = join(output, "blog", name);
     // 草稿只有源码，不应拥有可公开访问的 URL 或参与任一层级的分类统计。
     assert.equal(fs.existsSync(page), !meta.draft, name);
