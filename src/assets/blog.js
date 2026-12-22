@@ -34,6 +34,52 @@
     }
   });
 
+  // 仅首页轮播。等本地图片完成加载再生成选项，慢网或禁用脚本时先显示 CSS 中的海湾落日。
+  const scenes = cover.querySelector(".cover-scenes");
+  if (scenes) {
+    // 跳过损坏或无法下载的图片，避免某一轮出现空白封面。
+    window.addEventListener("load", () => {
+      const images = Array.from(scenes.children).filter(image => image.naturalWidth > 0);
+      // 全部失败时保留封面底色和原有导航，不显示不能使用的切换按钮。
+      if (!images.length) return;
+      const controls = cover.querySelector(".scene-controls");
+      const pause = controls.querySelector(".scene-pause");
+      let current = 0;
+
+      // 按图片顺序建立可键盘操作的按钮，名称来自本地构建模板。
+      const buttons = images.map((image, index) => {
+        const button = document.createElement("button");
+        button.dataset.scene = image.dataset.name;
+        button.ariaLabel = button.title = "切换到" + image.dataset.name;
+        // 手动选图只切换画面，保留读者选择的暂停状态。
+        button.addEventListener("click", () => showScene(index));
+        controls.insertBefore(button, pause);
+        return button;
+      });
+
+      // 切换到已加载的图片，同步更新读屏状态和画面下方的选中标记。
+      function showScene(index) {
+        current = index;
+        // 所有选项共享同一序号，始终只保留一张当前图。
+        images.forEach((image, i) => {
+          image.classList.toggle("current", i === current);
+          buttons[i].setAttribute("aria-pressed", String(i === current));
+        });
+      }
+
+      // 随机选择开场画面，仅有一张可用图片时无需切换控件。
+      showScene(Math.floor(Math.random() * images.length));
+      controls.hidden = images.length < 2;
+      // 复用背景缓慢推进的动画周期，离开首屏或减少动态效果时不产生轮换事件。
+      scenes.addEventListener("animationiteration", () => showScene((current + 1) % images.length));
+      // 暂停时保留当前进度，再次点击从原处继续播放背景和光点。
+      pause.addEventListener("click", () => {
+        const paused = cover.classList.toggle("scene-paused");
+        pause.ariaLabel = pause.title = paused ? "播放背景动画" : "暂停背景动画";
+      });
+    });
+  }
+
   // 仅首页有寄语。保留 HTML 里的原句，其他短句也使用全角中文，方便按字宽逐格显示。
   const quote = document.querySelector(".cover-quote span");
   if (quote) {

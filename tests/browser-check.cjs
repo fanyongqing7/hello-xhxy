@@ -22,6 +22,34 @@ assert.equal(expectedQuestions, 1413);
     assert.equal(await page.locator(".post-row,.post-title,.post-summary,.read-more").count(), 0);
     assert.equal(await page.locator("#categories a.category-card").count(), 9);
     assert.equal(await page.locator(".knowledge-card").count(), 1);
+    // 宽屏首页应有背景飘带，三张封面均须从本地成功加载，避免切换后出现空图。
+    assert.equal(await page.locator(".page-ribbons").count(), 1);
+    const scenes = page.locator(".cover-home .cover-scenes img");
+    const controls = page.locator(".scene-controls button[data-scene]");
+    assert.equal(await scenes.count(), 3);
+    assert.equal(await controls.count(), 3);
+    // 图片地址与固有宽度共同验证离线资源可读，加载失败的图片宽度为零。
+    for (const image of await scenes.all()) {
+      assert(await image.evaluate(img => img.currentSrc.startsWith("file:") && img.naturalWidth > 0));
+    }
+    // 宽屏可见时，两组背景动画都必须实际播放，不能只插入静止的装饰节点。
+    for (const layer of [".page-ribbons", ".cover-particles"]) {
+      assert.equal(await page.locator(layer).evaluate(element => getComputedStyle(element, "::before").animationPlayState), "running");
+      assert.notEqual(await page.locator(layer).evaluate(element => getComputedStyle(element, "::before").animationName), "none");
+    }
+    // 暂停时背景和气泡同时停住，再次播放后快进到下一轮，验证自动换图。
+    const pause = page.locator(".scene-pause");
+    await pause.click();
+    assert.equal(await page.locator(".cover-particles").evaluate(element => getComputedStyle(element, "::before").animationPlayState), "paused");
+    await pause.click();
+    const previousScene = await page.locator(".cover-scenes .current").getAttribute("src");
+    // 仅推进底图的缩放周期，保留浏览器真实派发的轮换事件。
+    await page.locator(".cover-scenes").evaluate(element => {
+      const pan = element.getAnimations()[0];
+      pan.currentTime = pan.effect.getTiming().duration * 1.01;
+    });
+    // 新图应与随机开场图不同，图片切换不依赖用户点击。
+    await page.waitForFunction(src => document.querySelector(".cover-scenes .current").getAttribute("src") !== src, previousScene, { timeout: 2000 });
     // 用浏览器的动画时间轴检查半句、整句和回删，避免依赖定时截屏或等待一整轮。
     const quote = page.locator(".cover-quote span");
     const first = await quote.textContent();
@@ -70,6 +98,19 @@ assert.equal(expectedQuestions, 1413);
     assert((await quote.textContent()).trim());
     // 静态模式下浏览器不应为寄语创建任何动画。
     assert.equal(await quote.evaluate(element => element.getAnimations().length), 0);
+    // 减少动态效果时，封面和粒子层都应停止动画，但保留手动选图能力。
+    for (const layer of [".cover-scenes", ".cover-particles"]) {
+      // 包括元素的前后伪元素和图片，防止静态模式下仍在播放气泡或转场。
+      assert.equal(await page.locator(layer).evaluate(element => element.getAnimations({ subtree: true }).length), 0);
+    }
+    // 逐一点击三个开关，确保当前图片与唯一按下的按钮始终对应，无需假设初始图序号。
+    for (let index = 0; index < 3; index++) {
+      await controls.nth(index).click({ timeout: 3000 });
+      assert.equal(await page.locator(".cover-scenes img.current").count(), 1);
+      assert.match(await scenes.nth(index).getAttribute("class"), /\bcurrent\b/);
+      assert.equal(await page.locator('.scene-controls [aria-pressed="true"]').count(), 1);
+      assert.equal(await controls.nth(index).getAttribute("aria-pressed"), "true");
+    }
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const openMenu = page.getByRole("button", { name: "打开菜单" });
     await openMenu.click();
@@ -90,6 +131,8 @@ assert.equal(expectedQuestions, 1413);
     await page.setViewportSize({ width: 1440, height: 1000 });
     // 文章页：正文标题锚点、目录和上下篇导航应与 Markdown 一致。
     await page.goto(new URL("blog/hello-blog.html", root).href);
+    // 宽屏文章页与首页共享背景飘带，不依赖首页轮播容器。
+    assert.equal(await page.locator(".page-ribbons").count(), 1);
     assert.equal(await page.locator(".post-body h2").count(), 3);
     assert.equal(await page.locator(".toc a.toc-2").count(), 3);
     assert.match(await page.locator(".post-body").innerText(), /主题花园/);
@@ -210,6 +253,8 @@ assert.equal(expectedQuestions, 1413);
     await staticPage.goto(new URL("index.html", root).href);
     // 脚本不可用时保留构建产出的原句，避免封面出现空白行。
     assert.equal(await staticPage.locator(".cover-quote").innerText(), "把问题想清楚，把答案写下来。");
+    // 没有脚本接管换图时隐藏开关，避免留下无法响应的操作。
+    assert(!(await staticPage.locator(".scene-controls").isVisible()));
     await staticPage.locator(".menu-button").press("Enter");
     await staticPage.locator(".site-nav a", { hasText: "全部文章" }).click({ timeout: 3000 });
     assert.equal(await staticPage.locator(".post-row:visible").count(), 12);

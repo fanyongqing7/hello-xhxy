@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="220" viewBox="0 0 1600 220" preserveAspectRatio="none">
+  <!-- 相邻三角形共用折边。首尾的两个顶点等高，平铺滚动到下一段时不会断开。 -->
+  <path fill="#46d997" d="M0 102 145 168 0 127Z"/>
+  <path fill="#81e9ae" d="M0 102 145 168 172 84Z"/>
+  <path fill="#48d8b9" d="M145 168 172 84 250 150Z"/>
+  <path fill="#90e7dc" d="M172 84 250 150 366 130Z"/>
+  <path fill="#56d4dd" d="M250 150 366 130 486 32Z"/>
+  <path fill="#34bfdc" d="M366 130 486 32 468 107Z"/>
+  <path fill="#92e0ff" d="M486 32 468 107 630 48Z"/>
+  <path fill="#69b8f1" d="M468 107 630 48 738 126Z"/>
+  <path fill="#6785ec" d="M630 48 738 126 694 150Z"/>
+  <path fill="#a2a9fa" d="M738 126 694 150 832 204Z"/>
+  <path fill="#baa0fa" d="M738 126 832 204 977 94Z"/>
+  <path fill="#d488ed" d="M832 204 977 94 1038 112Z"/>
+  <path fill="#f3a1c5" d="M977 94 1038 112 1184 20Z"/>
+  <path fill="#ff859a" d="M1038 112 1184 20 1156 92Z"/>
+  <path fill="#ffaa84" d="M1184 20 1156 92 1287 76Z"/>
+  <path fill="#ffca71" d="M1156 92 1287 76 1406 161Z"/>
+  <path fill="#e2dc60" d="M1287 76 1406 161 1440 96Z"/>
+  <path fill="#aee775" d="M1406 161 1440 96 1600 127Z"/>
+  <path fill="#79dea3" d="M1440 96 1600 127 1600 102Z"/>
+</svg>

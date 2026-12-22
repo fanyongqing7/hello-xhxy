@@ -210,9 +210,9 @@ async function buildBlog(root = path.resolve(__dirname, ".."), guide = null, dir
     return data[key];
   });
   // 封面与正文由各页面分别生成，只有首页使用全屏高度。菜单统计只计入已发布的文章。
-  const pageData = (rootPath, active, { title, description, canonical, ogType = "website", cover, body, extraHead = "" }) => ({
+  const pageData = (rootPath, active, { title, description, canonical, ogType = "website", cover, body, scenery = "", extraHead = "" }) => ({
     pageTitle: escape(title), description: escape(description), canonical, ogType,
-    cover, coverClass: active === "home" ? "cover-home" : "cover-inner",
+    scenery, cover, coverClass: active === "home" ? "cover-home" : "cover-inner",
     stats: published.length + " 篇文章 · " + categories.length + " 个分类" + (guide ? " · " + guide.count + " 个问答" : ""),
     root: rootPath, nav: navItems(rootPath, active), body, extraHead, year: String(new Date().getFullYear())
   });
@@ -242,6 +242,16 @@ async function buildBlog(root = path.resolve(__dirname, ".."), guide = null, dir
 
   // 首页只展示主题目录和汇总入口，不将单篇文章的标题、摘要或链接写入首页 HTML。
   const renderHome = () => {
+    // 仅首页加载轮播插画，内页继续使用一张短封面。图片说明用于生成可访问的选图按钮。
+    const scenery = `
+    <div class="cover-scenes" aria-hidden="true">
+      <img src="./assets/woodland.webp" alt="" data-name="林间溪流">
+      <img src="./assets/sunset.webp" alt="" data-name="海湾落日">
+      <img src="./assets/starlake.webp" alt="" data-name="雪山星湖">
+    </div>
+    <div class="scene-controls" role="group" aria-label="切换封面" hidden>
+      <button class="scene-pause" aria-label="暂停背景动画"></button>
+    </div>`;
     // 先输出完整寄语供无脚本访问，只有首页会轮播。下箭头与菜单共用分类锚点。
     const cover = `
       <h1>Hello xhxy</h1>
@@ -283,7 +293,7 @@ async function buildBlog(root = path.resolve(__dirname, ".."), guide = null, dir
       title: "Hello xhxy · 把问题写清楚",
       description: "随笔、笔记与 JavaGuide 问答库。记录 Java、系统设计、AI 工程和日常思考。",
       canonical: SITE,
-      cover, body
+      scenery, cover, body
     }));
   };
 

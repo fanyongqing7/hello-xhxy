@@ -1,19 +1,19 @@
 /* 博客公共配色。纸面、正文和辅助文字随主题切换，插画与侧栏保留各自的色调。 */
 :root{
   --bg:#fff;--ink:#323b48;--muted:#647080;--line:#e3e8ef;--soft:#f1f5fa;
-  --page:#f7f9fc;--dot:#dce4ef;--accent:#346aa9;--code:#1c2434;
+  --page:#fcfdff;--accent:#346aa9;--code:#1c2434;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
   --hand:"Bradley Hand","Segoe Print","Kaiti SC","STKaiti",cursive;
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#1b2231;--ink:#e5eaf2;--muted:#b2bdcf;--line:#344053;--soft:#263247;
-  --page:#131a26;--dot:#263347;--accent:#9ec9ff;--code:#0f1520;
+  --page:#131a26;--accent:#9ec9ff;--code:#0f1520;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
-body{margin:0;color:var(--ink);background:radial-gradient(var(--dot) .8px,transparent 1px) 0 0/22px 22px var(--page);font:16px/1.8 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+body{isolation:isolate;margin:0;color:var(--ink);background:var(--page);font:16px/1.8 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
 a{color:inherit;text-decoration:none;transition:color .18s,background-color .18s,border-color .18s}
 a:hover{color:var(--accent)}
 img{max-width:100%;height:auto}
@@ -29,10 +29,27 @@ svg[aria-hidden]{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColo
 .skip-link:focus{top:12px;color:var(--bg)}
 #main:focus{outline:none}
 
-/* 首页覆盖首屏；内页复用同一幅本地插画，长标题可自然增加封面高度。 */
+/* 只有宽于阅读栏的屏幕才绘制纸面和彩带。固定层在正文后方，裁掉超出视口的部分。 */
+.page-ribbons{display:none}
+@media(min-width:961px){
+  .page-ribbons{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:url("paper.svg") repeat;opacity:.46}
+  [data-theme="dark"] .page-ribbons{opacity:.31}
+  /* 两条折带反向错开漂移，横向恰好移动一个图案周期，循环时位置和颜色连续。 */
+  .page-ribbons::before,.page-ribbons::after{content:"";position:absolute;left:0;top:55%;width:calc(100% + 1600px);height:clamp(140px,24vh,240px);background:url("ribbon.svg") 0 0/1600px 100% repeat-x;animation:ribbon-flow 38s linear infinite}
+  .page-ribbons::after{top:15%;height:16vh;opacity:.65;animation-duration:51s;animation-delay:-19s;animation-direction:reverse}
+  @keyframes ribbon-flow{
+    0%{transform:translate(0,0)}
+    25%{transform:translate(-400px,-13vh) scaleY(.72)}
+    50%{transform:translate(-800px,5vh) scaleY(1.12)}
+    75%{transform:translate(-1200px,-4vh) scaleY(.8)}
+    100%{transform:translate(-1600px,0)}
+  }
+}
+
+/* 首页覆盖首屏，内页复用静态插画，长标题可自然增加封面高度。 */
 .cover{position:relative;display:grid;place-items:center;color:#fff;background:#15477e url("sunset.webp") center center/cover no-repeat;text-align:center}
-.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(#09193435,transparent 24%,#10245010 62%,#07142d29);pointer-events:none}
-.cover-home{min-height:100vh;min-height:100svh;padding:76px 16px 96px}
+.cover::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#09193435,transparent 24%,#10245010 62%,#07142d29);pointer-events:none}
+.cover-home{overflow:clip;min-height:100vh;min-height:100svh;padding:76px 16px 96px}
 .cover-inner{min-height:clamp(280px,40svh,440px);padding:90px 20px 62px;background-position:50% 62%}
 .cover-inner::before{background:#071a3b66}
 [data-theme="dark"] .cover::before{background:#06102c73}
@@ -53,6 +70,36 @@ svg[aria-hidden]{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColo
 }
 .cover a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .cover :focus-visible{outline-color:#fff}
+/* 背景始终在标题下方。旧画面保留到新画面完全展开，慢速切换时不露出底图。 */
+.cover-scenes,.cover-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cover-scenes{z-index:0;transform-origin:32% 55%}
+/* 横向超宽时优先保留画面下方的人物、栈桥和小狗。 */
+.cover-scenes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 76%;opacity:0;transition:opacity 0s 1.5s}
+.cover-scenes .current{z-index:1;opacity:1;transition:none}
+/* 底部的短线标出正在展示的插画，按钮保留比可见标记更大的点击范围。 */
+.scene-controls{position:absolute;z-index:2;right:24px;bottom:28px;display:flex;align-items:center;padding:0 5px;border-radius:24px;color:#fff;background:#0c214958}
+.scene-controls button{display:grid;place-items:center;width:32px;height:36px;border-radius:50%}
+.scene-controls [data-scene]::before{content:"";width:7px;height:7px;border-radius:8px;background:#ffffffa8;transition:width .25s,background-color .25s}
+.scene-controls [aria-pressed=true]::before{width:23px;background:#fff}
+.scene-controls button:hover{background:#ffffff26}
+.scene-pause::before{content:"";width:4px;height:12px;border-inline:3px solid}
+.scene-paused .scene-pause::before{width:0;height:0;border:7px solid transparent;border-right:0;border-left:11px solid}
+@media(prefers-reduced-motion:no-preference){
+  /* 每次缓慢推近或拉远后换图，五条蒙版交替上下揭开，新画面同时淡入。 */
+  .cover-scenes{animation:scene-pan 12s ease-in-out infinite alternate}
+  @keyframes scene-pan{to{transform:scale(1.055)}}
+  .cover-scenes .current{--strip:linear-gradient(#000,#000);mask-image:var(--strip),var(--strip),var(--strip),var(--strip),var(--strip);mask-position:0 top,25% bottom,50% top,75% bottom,100% top;mask-repeat:no-repeat;animation:scene-reveal 1.5s ease-in-out}
+  @keyframes scene-reveal{from{mask-size:20.1% 0;opacity:0}to{mask-size:20.1% 100%;opacity:1}}
+  /* 远处光点缓慢上升，近处较大的气泡集中在底边，向上逐渐淡出。 */
+  .cover-particles{z-index:1;mask-image:linear-gradient(#0003,#0003 56%,#000 97%)}
+  .cover-particles::before,.cover-particles::after{content:"";position:absolute;inset:0 -24px -320px;background:url("motes.svg") repeat;animation:rise 13s linear infinite}
+  .cover-particles::after{background-position:125px 64px;background-size:300px 160px;opacity:.65;animation-duration:9s}
+  @keyframes rise{50%{transform:translate(18px,-160px)}to{transform:translateY(-320px)}}
+  /* 滚出封面或主动暂停时冻结背景，避免在读文章时继续轮播。 */
+  :is(.past-cover,.scene-paused) .cover-scenes,:is(.past-cover,.scene-paused) .cover-particles::before,:is(.past-cover,.scene-paused) .cover-particles::after{animation-play-state:paused}
+}
+/* 减少动态效果时仍可点选插画，隐藏不再适用的暂停键。 */
+@media(prefers-reduced-motion:reduce){.scene-controls .scene-pause{display:none}}
 .scroll-down{position:absolute;bottom:22px;left:calc(50% - 26px);display:grid;place-items:center;width:52px;height:52px}
 .scroll-down svg{width:100%;height:100%;stroke-width:1.2;filter:drop-shadow(0 2px 4px #12233f);animation:drift 2.6s ease-in-out infinite}
 @keyframes drift{50%{transform:translateY(7px)}}
@@ -229,6 +276,10 @@ html:has(#site-menu:popover-open){overflow:hidden}
 /* 竖屏向插画左侧对齐，保留人物与小狗，站名上移到开阔的天空区域。 */
 @media(max-aspect-ratio:6/5){
   .cover-home{background-position:32% 50%;align-items:start;padding-top:min(28svh,calc(44svh - 135px))}
+  /* 依各幅画面中人物的位置裁切竖屏，给标题上方和下方都留出空间。 */
+  .cover-scenes img{object-position:32% 50%}
+  .cover-scenes img[src$="woodland.webp"]{object-position:24% 50%}
+  .cover-scenes img[src$="starlake.webp"]{object-position:29% 50%}
 }
 @media(max-width:900px){
   .post-layout{display:block;padding:28px 0 44px}
@@ -240,6 +291,9 @@ html:has(#site-menu:popover-open){overflow:hidden}
   #main,.site-footer{padding-inline:18px}
   .menu-button{top:14px;left:14px;gap:6px;padding:0 11px;height:34px;font-size:12px}
   .theme-switch{top:16px;right:14px;width:58px;height:30px}
+  /* 窄屏保留中心的向下箭头和独立的选图触控区域。 */
+  .scene-controls{right:12px;bottom:31px}
+  .scene-controls button{width:27px;height:34px}
   /* 缩小字距，让最长的寄语在 320px 宽的手机上也能完整显示。 */
   .cover .cover-quote{letter-spacing:.05em;font-size:16px}
   .cover-inner{min-height:245px;padding:72px 18px 38px;background-position:34% 54%}
@@ -268,5 +322,6 @@ html:has(#site-menu:popover-open){overflow:hidden}
   .cover-home{padding-block:64px}
   .cover-home h1{font-size:44px}
   .scroll-down{bottom:4px}
+  .scene-controls{bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
